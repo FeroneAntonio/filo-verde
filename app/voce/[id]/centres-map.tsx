@@ -5,7 +5,6 @@ import Link from "next/link"
 import { ArrowUpRight, ChevronLeft, ChevronRight, MapPin, Minus, Plus, Search } from "lucide-react"
 import { normalizeCatalog } from "@/lib/catalog-types"
 import { cityCoordinates, distanceKm } from "@/lib/geo"
-import outline from "./italy-outline.json"
 import styles from "./centres-map.module.css"
 
 export type MapCentre = {
@@ -38,16 +37,21 @@ type Marker = Point & { rows: MapRow[] }
 type Camera = Point & { zoom: number }
 type Drag = { pointerId: number; x: number; y: number; camera: Camera }
 
-const italy: Camera = { x: outline.width / 2, y: outline.height / 2, zoom: 1 }
+const extent = { width: 426, height: 540, west: 6, south: 35.3, east: 19.1, north: 47.65 }
+const italy: Camera = { x: extent.width / 2, y: extent.height / 2, zoom: 1 }
 const cityZoom = 7
 const maxZoom = 20
 
 function project([lat, lon]: [number, number]): Point {
   return {
-    x: (lon - outline.west) / (outline.east - outline.west) * outline.width,
-    y: (outline.north - lat) / (outline.north - outline.south) * outline.height,
+    x: (lon - extent.west) / (extent.east - extent.west) * extent.width,
+    y: (extent.north - lat) / (extent.north - extent.south) * extent.height,
   }
 }
+
+// Limiti geografici del ritaglio Natural Earth II in EPSG:4326, anche oltre l’Italia.
+const terrainTopLeft = project([52, -12])
+const terrainBottomRight = project([32, 37])
 
 function markersFor(rows: MapRow[], selectedId: string | undefined, scale: number) {
   // Il punto del centro selezionato ha precedenza quando più indicatori si sovrappongono.
@@ -74,7 +78,7 @@ function mapsHref(centre: MapCentre) {
 }
 
 function withinMap(x: number, y: number) {
-  return { x: Math.max(0, Math.min(outline.width, x)), y: Math.max(0, Math.min(outline.height, y)) }
+  return { x: Math.max(0, Math.min(extent.width, x)), y: Math.max(0, Math.min(extent.height, y)) }
 }
 
 export default function CentresMap({ heading, centres, origin, city, note, controls, id }: CentresMapProps) {
@@ -109,7 +113,7 @@ export default function CentresMap({ heading, centres, origin, city, note, contr
   const visiblePage = Math.min(page, pageCount - 1)
   const firstIndex = visiblePage * centresPerPage
   const visibleRows = rows.slice(firstIndex, firstIndex + centresPerPage)
-  const scale = Math.min(size.width / outline.width, size.height / outline.height) * camera.zoom
+  const scale = Math.min(size.width / extent.width, size.height / extent.height) * camera.zoom
   const offset = { x: size.width / 2 - camera.x * scale, y: size.height / 2 - camera.y * scale }
   const markers = markersFor(rows, selectedId, scale)
   const centred = selected?.point && Math.hypot(camera.x - selected.point.x, camera.y - selected.point.y) < 1
@@ -317,17 +321,15 @@ export default function CentresMap({ heading, centres, origin, city, note, contr
               onPointerCancel={endDrag}
               onLostPointerCapture={endDrag}
             >
-              <svg
-                className={styles.geometry}
-                width={outline.width}
-                height={outline.height}
-                viewBox={`0 0 ${outline.width} ${outline.height}`}
-                style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})` }}
+              <div
+                className={styles.terrain}
+                style={{
+                  width: terrainBottomRight.x - terrainTopLeft.x,
+                  height: terrainBottomRight.y - terrainTopLeft.y,
+                  transform: `translate(${offset.x + terrainTopLeft.x * scale}px, ${offset.y + terrainTopLeft.y * scale}px) scale(${scale})`,
+                }}
                 aria-hidden="true"
-                focusable="false"
-              >
-                <path d={outline.path} fillRule="evenodd" vectorEffect="non-scaling-stroke" />
-              </svg>
+              />
               {markers.map((marker) => {
                 const [first] = marker.rows
                 const count = marker.rows.length

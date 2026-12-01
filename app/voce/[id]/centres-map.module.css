@@ -112,7 +112,7 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: #e7f2f4;
+  background: #78abce;
 }
 
 .stage[data-zoomed] {
@@ -123,24 +123,17 @@
   cursor: grabbing;
 }
 
-.geometry {
+.terrain {
   position: absolute;
   inset: 0 auto auto 0;
-  display: block;
-  max-width: none;
+  background: url("/italy-terrain.webp") center / 100% 100% no-repeat;
   transform-origin: 0 0;
   pointer-events: none;
 }
 
-.stage:not([data-dragging]) .geometry,
+.stage:not([data-dragging]) .terrain,
 .stage:not([data-dragging]) .marker {
   transition: transform .6s var(--ease), left .6s var(--ease), top .6s var(--ease);
-}
-
-.geometry path {
-  fill: #f5faf2;
-  stroke: #51816d;
-  stroke-width: 1.4;
 }
 
 .marker {
