@@ -41,8 +41,14 @@ Il Fascicolo Sanitario Elettronico è operativo e il suo potenziamento è ancora
 ## Regole del bando
 Non commerciale. Nessun marchio né nome commerciale: dagli studi si mostrano fase, centri e identificativo, non titoli o promotori. Nessuna diagnosi: i sintomi non vengono interpretati. Nessun intervento sui farmaci. Solo dati aperti (ClinicalTrials.gov) o sintetici, dichiarati come tali. Rimandi a medico, farmacista, SSN e 112 in ogni pagina.
 
-## Tecnologie
-Next.js 16 (App Router), React 19, TypeScript, CSS senza framework, icone Lucide, API pubblica ClinicalTrials.gov v2 con cache di un’ora e un’istantanea datata come riserva se la rete non risponde, test con `node:test`.
+## Tecnologie integrate
+
+- **ClinicalTrials.gov API v2** alimenta gli studi in reclutamento e il confronto tra paesi. In caso di timeout o limite di richieste, l’app legge l’istantanea locale e ne mostra data e fonte. [Documentazione del registro](https://clinicaltrials.gov/data-api/api)
+- **Classificazioni e registri istituzionali** alimentano un unico indice interrogabile per nome, codice, sigla e sinonimo. Include ICD‑11 OMS, Orphanet, ISSalute, ICD‑10 Istat e nomenclature AIFA ed EMA. Il percorso ASL usa i dati ministeriali su comuni e recapiti. [Fonti e condizioni dei dati](data/fonte/catalogo-2026-12-01-note.md)
+- **iCalendar (RFC 5545)** permette di importare scadenze e avvisi nel proprio calendario. Il browser genera il file `.ics` sul dispositivo. [Standard IETF](https://www.rfc-editor.org/rfc/rfc5545)
+- **Web Speech API** dà voce ai testi usando la sintesi italiana locale, quando disponibile. [Specifiche Web Speech API](https://webaudio.github.io/web-speech-api/#dom-speechsynthesisvoice-localservice)
+
+La piattaforma usa Next.js 16 (App Router), React 19, TypeScript, CSS, Lucide e `node:test`.
 
 ## Avvio
 
