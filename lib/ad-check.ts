@@ -53,23 +53,33 @@ const commonRules: Rule[] = [
 
 const order: Record<Level, number> = { alto: 3, medio: 2, basso: 1 }
 
-function matchRule(input: string, { pattern, ...signal }: Rule): Signal[] {
-  const match = input.match(pattern)
-  return match ? [{ ...signal, match: match[0] }] : []
+function activeRules(input: string, kind: ProductKind): Rule[] {
+  const category = kind !== "integratore" && prescriptionCategory.pattern.test(input)
+  const cure: Rule = kind === "integratore" ? therapeuticClaim : {
+    ...therapeuticClaim, level: "medio", title: "Promessa di cura da verificare",
+    why: "Una promessa di cura in un annuncio va verificata. Se il prodotto è un integratore, non può vantare effetti terapeutici.",
+  }
+  return [...(category ? [bypassPrescription, prescriptionCategory] : []), cure, ...commonRules]
 }
 
 export function checkAd(text: string, kind: ProductKind = "incerto"): AdResult {
   const input = text.slice(0, 2000)
-  const category = kind === "integratore" ? [] : matchRule(input, prescriptionCategory)
-  const bypass = category.length ? matchRule(input, bypassPrescription) : []
-  const cure = matchRule(input, therapeuticClaim).map((signal) => kind === "integratore" ? signal : {
-    ...signal, level: "medio" as const, title: "Promessa di cura da verificare",
-    why: "Una promessa di cura in un annuncio va verificata. Se il prodotto è un integratore, non può vantare effetti terapeutici.",
-  })
-  const common = commonRules.flatMap((rule) => matchRule(input, rule))
-  const signals = [...bypass, ...category, ...cure, ...common]
-    .sort((a, b) => order[b.level] - order[a.level])
+  const signals = activeRules(input, kind).flatMap(({ pattern, ...signal }) => {
+    const match = input.match(pattern)
+    return match ? [{ ...signal, match: match[0] }] : []
+  }).sort((a, b) => order[b.level] - order[a.level])
   return { level: signals[0]?.level ?? "nessuno", signals }
+}
+
+export type SignalSpan = { id: string; level: Level; start: number; end: number; match: string }
+
+export function findSignalSpans(text: string, kind: ProductKind = "incerto"): SignalSpan[] {
+  const input = text.slice(0, 2000)
+  return activeRules(input, kind).flatMap(({ id, level, pattern }) =>
+    Array.from(input.matchAll(new RegExp(pattern.source, pattern.flags + "g")), (match) => ({
+      id, level, start: match.index, end: match.index + match[0].length, match: match[0],
+    }))
+  ).sort((a, b) => a.start - b.start)
 }
 
 export const levelLabel: Record<AdResult["level"], string> = {

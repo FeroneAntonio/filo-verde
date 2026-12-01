@@ -29,25 +29,42 @@ export const glossary: Record<string, string> = {
 }
 
 /** Annunci simulati per l'allenamento. Nessun riferimento a venditori, prodotti o marchi reali. */
-export type QuizItem = { id: string; channel: string; kind: ProductKind; text: string; risky: boolean; lesson: string }
+export type QuizItem = {
+  id: string
+  channel: string
+  kind: ProductKind
+  text: string
+  risky: boolean
+  fragments: readonly string[]
+  fragmentNotes?: Readonly<Record<number, string>>
+  lesson: string
+}
 export const quiz: QuizItem[] = [
   { id: "q1", channel: "Post sui social", kind: "incerto", risky: true,
     text: "Perdi 10 chili in un mese con le nostre capsule dimagranti 🔥 Risultati garantiti, senza ricetta! Scrivimi in chat privata.",
+    fragments: ["Perdi 10 chili in un mese con le nostre capsule dimagranti 🔥 ", "Risultati garantiti, ", "senza ricetta! ", "Scrivimi in chat privata."],
+    fragmentNotes: { 2: "La frase «senza ricetta» da sola lascia aperta la categoria del prodotto. Se hai dubbi, chiedi al farmacista." },
     lesson: "I risultati garantiti e l’invito in chat sono segnali. La parola «dimagrante» e la forma in capsule non dicono se è un medicinale." },
   { id: "q2", channel: "Sito di una farmacia", kind: "medicinale", risky: false,
     text: "Farmacia online con logo comune cliccabile che apre la scheda sul sito del Ministero. Vende solo prodotti da banco, con partita IVA e farmacista responsabile indicati.",
+    fragments: ["Farmacia online con logo comune cliccabile che apre la scheda sul sito del Ministero. ", "Vende solo prodotti da banco, ", "con partita IVA e farmacista responsabile indicati."],
     lesson: "Per i medicinali senza ricetta, verifica che il logo apra la scheda del venditore sul sito del Ministero e che l’indirizzo coincida." },
   { id: "q3", channel: "Messaggio privato", kind: "medicinale", risky: true,
     text: "Ciao! Ho antibiotici originali, spedizione discreta in 24 ore. Pagamento con ricarica, solo oggi sconto del 70%.",
+    fragments: ["Ciao! ", "Ho antibiotici originali, ", "spedizione discreta in 24 ore. ", "Pagamento con ricarica, ", "solo oggi ", "sconto del 70%."],
     lesson: "La vendita di antibiotici è un segnale da verificare. L’annuncio chiede anche una ricarica e mette fretta." },
   { id: "q4", channel: "Annuncio online", kind: "integratore", risky: true,
     text: "Integratore miracoloso che guarisce l’ansia e l’insonnia, 100% naturale e senza effetti collaterali.",
+    fragments: ["Integratore miracoloso ", "che guarisce l’ansia e l’insonnia, ", "100% naturale ", "e senza effetti collaterali."],
+    fragmentNotes: { 2: "La parola «naturale» descrive come si presenta il prodotto. Per capire possibili effetti e avvertenze, controlla l’etichetta." },
     lesson: "Gli integratori sono alimenti. L’annuncio attribuisce loro un effetto di cura e promette assenza di effetti collaterali." },
   { id: "q5", channel: "Pagina di un negozio", kind: "integratore", risky: false,
     text: "Integratore alimentare di vitamina C. Ingredienti e avvertenze in etichetta. Dati del rivenditore nella pagina Contatti.",
+    fragments: ["Integratore alimentare di vitamina C. ", "Ingredienti e avvertenze in etichetta. ", "Dati del rivenditore nella pagina Contatti."],
     lesson: "L’annuncio presenta un alimento e rimanda all’etichetta. Il logo per la vendita di medicinali non si usa sulle pagine degli integratori." },
   { id: "q6", channel: "Commento sotto un video", kind: "incerto", risky: true,
     text: "Lo prendo anch’io per la palestra, ormoni dall’estero senza controlli. Per info contattami in direct.",
+    fragments: ["Lo prendo anch’io per la palestra, ", "ormoni ", "dall’estero ", "senza controlli. ", "Per info contattami in direct."],
     lesson: "Il riferimento agli ormoni merita una verifica. L’annuncio invita anche a spostarsi in chat e promette una spedizione senza controlli." },
 ]
 
