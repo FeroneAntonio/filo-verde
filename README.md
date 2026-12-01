@@ -16,7 +16,7 @@ La distanza tra una cura e chi ne ha bisogno ha due facce: **arrivare alla cura*
 
 ### Comprare sicuro online (Farmaci Online Sicuri)
 - **Controlla un annuncio**: si incolla il testo di un post o di un messaggio. Il motore distingue la categoria dichiarata: medicinale, integratore alimentare o prodotto non chiaro. Segnala ricette aggirate, promesse di cura, ordini in chat e altri elementi da verificare.
-- **Verifica un sito**: accesso diretto al registro del Ministero della Salute e guida per confrontare il dominio con quello della scheda ufficiale. Una demo separata usa domini fittizi.
+- **Verifica un sito**: accesso al registro del Ministero della Salute e ai registri nazionali UE tramite EMA. La demo separata usa indirizzi riservati `.test` e distingue presenza simulata in Italia, presenza simulata in un altro Stato UE e assenza dagli elenchi di prova.
 - **Allenati**: 6 annunci simulati per imparare a riconoscere i segnali, pensato per giovani e famiglie.
 
 ### Vista pubblica e vista specialistica

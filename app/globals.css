@@ -223,6 +223,7 @@ textarea { resize: vertical; width: 100%; }
 
 /* Online */
 .privacy-note { font-size: .92rem; color: var(--green); font-weight: 700; }
+.registry-badge { justify-self: start; }
 .result { display: grid; gap: .9rem; padding: 1.4rem; border-radius: var(--radius); animation: rise .35s var(--pop) both; }
 .result[data-tone="danger"] { background: var(--red-bg); color: #4d1408; }
 .result[data-tone="warn"] { background: var(--amber-bg); color: #3d2600; }

@@ -51,24 +51,6 @@ export const quiz: QuizItem[] = [
     lesson: "Il riferimento agli ormoni merita una verifica. L’annuncio invita anche a spostarsi in chat e promette una spedizione senza controlli." },
 ]
 
-/** Elenco SIMULATO per la demo: nessun sito reale viene giudicato. */
-export const demoDomains = ["farmacia-demo.test", "negozio-demo.test", "archivio-demo.test"] as const
-export type DomainResult = "match" | "absent" | "unavailable" | "unsupported" | "invalid"
-
-export function checkDomain(input: string): DomainResult {
-  const value = input.trim()
-  if (!value || value.length > 512 || /[\s\\<>"']/u.test(value)) return "invalid"
-  let url: URL
-  try { url = new URL(/^https?:\/\//iu.test(value) ? value : `https://${value}`) } catch { return "invalid" }
-  if (url.username || url.password || url.port || !/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/u.test(url.hostname)) return "invalid"
-  switch (url.hostname.replace(/^www\./u, "")) {
-    case demoDomains[0]: return "match"
-    case demoDomains[1]: return "absent"
-    case demoDomains[2]: return "unavailable"
-    default: return "unsupported"
-  }
-}
-
 /** Canali di accesso precoce per l'area medico: procedure sintetiche, fa fede il testo AIFA vigente. */
 export type Channel = { id: string; title: string; law: string; source: SourceId; when: string; steps: string[]; documents: string[]; contacts: string[] }
 export const channels: Channel[] = [

@@ -2,7 +2,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { checkAd } from "../lib/ad-check.ts"
 import { buildIcs, isValidDate } from "../lib/calendar.ts"
-import { checkDomain, quiz } from "../lib/content.ts"
+import { quiz } from "../lib/content.ts"
 import { cityInRegion } from "../lib/conditions.ts"
 import { fetchTrialReport, normalizeStudy, topPhase } from "../lib/trials.ts"
 
@@ -23,15 +23,6 @@ test("sconto basso non è un segnale", () => assert.equal(checkAd("sconto del 10
 test("testo lunghissimo viene troncato senza errori", () => assert.ok(checkAd("a".repeat(100000))))
 test("il quiz è coerente con il motore: ogni annuncio rischioso ha almeno un segnale", () => {
   for (const q of quiz) assert.equal(checkAd(q.text, q.kind).level !== "nessuno", q.risky, q.id)
-})
-
-test("verifica domini simulati", () => {
-  assert.equal(checkDomain("farmacia-demo.test"), "match")
-  assert.equal(checkDomain("https://www.negozio-demo.test/offerte"), "absent")
-  assert.equal(checkDomain("archivio-demo.test"), "unavailable")
-  assert.equal(checkDomain("esempio.it"), "unsupported")
-  assert.equal(checkDomain("<script>"), "invalid")
-  assert.equal(checkDomain("user:pass@farmacia-demo.test"), "invalid")
 })
 
 test("calendario .ics valido con allarme", () => {
