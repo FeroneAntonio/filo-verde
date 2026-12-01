@@ -80,8 +80,7 @@ export default function Header() {
     <header className="site-header">
       <div className="shell masthead">
         <Link className="wordmark" href="/" scroll={false} onNavigate={navigateHome}>
-          <Logo size={40} tone="white" />
-          <strong>Filo Verde</strong>
+          <Logo />
         </Link>
         <nav id="menu-principale" className="mainnav" aria-label="Menu principale" data-open={open}>
           <ul>

@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import { Bricolage_Grotesque } from "next/font/google"
 import localFont from "next/font/local"
 import { headers } from "next/headers"
 import Link from "next/link"
@@ -17,9 +16,6 @@ const sans = localFont({
   ],
   variable: "--font-sans",
 })
-// Bricolage Grotesque solo per la scritta del marchio: Next lo scarica al build e lo serve dal nostro dominio.
-const brand = Bricolage_Grotesque({ subsets: ["latin"], weight: ["700"], variable: "--font-brand" })
-
 export const metadata: Metadata = {
   title: { default: "Filo Verde · Il filo che ti accompagna fino alla cura", template: "%s · Filo Verde" },
   description: "Studi clinici dai registri pubblici spiegati in parole semplici, aiuto pratico per curarsi lontano da casa e un controllo prima di comprare medicinali online. Accanto al medico, mai al suo posto.",
@@ -29,7 +25,7 @@ export default async function Layout({ children }: Readonly<{ children: React.Re
   // Leggere le intestazioni rende la pagina dinamica: serve perché Next applichi il nonce CSP del proxy.
   await headers()
   return (
-    <html lang="it" className={`${sans.variable} ${brand.variable}`} data-easy="off">
+    <html lang="it" className={sans.variable} data-easy="off">
       <body>
         <Providers>
           <a className="skip" href="#contenuto">Vai al contenuto</a>
@@ -39,7 +35,7 @@ export default async function Layout({ children }: Readonly<{ children: React.Re
           <footer className="site-footer">
             <div className="shell footer">
               <div className="footer-brand">
-                <Link className="wordmark" href="/"><Logo size={40} tone="white" /><span><strong>Filo Verde</strong></span></Link>
+                <Link className="wordmark" href="/"><Logo width={164} /></Link>
                 <p><strong>Filo Verde orienta, non sostituisce il medico.</strong> Per ogni dubbio chiedi al medico, al farmacista o ai servizi del SSN.</p>
                 <p>In emergenza chiama il <a href="tel:112">112</a>.</p>
               </div>

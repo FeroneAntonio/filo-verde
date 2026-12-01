@@ -35,7 +35,7 @@ Next.js 16 (App Router) · React 19 · TypeScript · CSS a mano (`app/globals.cs
 | `lib/content.ts` | Testi: documenti di viaggio, glossario, quiz simulato, domini demo, canali di accesso precoce |
 | `lib/calendar.ts` | Generatore `.ics` (RFC 5545) lato browser |
 | `lib/sources.ts` | Fonti istituzionali + data di consultazione |
-| `app/logo.tsx` · `app/icon.svg` | Logo a filo (perimetro di una croce, tracciato all'apertura) |
+| `app/logo.tsx` · `app/icon.svg` · `public/brand/` | Marchio Filo Verde, favicon e varianti per il PDF della visita. |
 | `data/fonte/` | Catalogo dati di Codex compresso (`.json.gz`) + note di integrazione. **Non importarlo nel bundle del browser**; ricerca lato server via POST |
 | `scripts/build-catalog.ts` · `lib/catalog.ts` | Generazione degli indici, ricerca sul server, dettaglio, dati ASL e studi da snapshot |
 | `app/api/cerca/` · `app/api/asl/` · `app/api/studi/` | POST per catalogo, comuni e studi. Lo scambio con il registro può usare una cache server di un’ora e uno snapshot datato. |

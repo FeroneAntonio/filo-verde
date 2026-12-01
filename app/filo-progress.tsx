@@ -1,4 +1,4 @@
-import { crossPath } from "./logo"
+const crossPath = "M12 4.5 Q12 3 13.5 3 L18.5 3 Q20 3 20 4.5 L20 12 L27.5 12 Q29 12 29 13.5 L29 18.5 Q29 20 27.5 20 L20 20 L20 27.5 Q20 29 18.5 29 L13.5 29 Q12 29 12 27.5 L12 20 L4.5 20 Q3 20 3 18.5 L3 13.5 Q3 12 4.5 12 L12 12 Z"
 
 export function FiloProgress({ points, max }: { points: number; max: number }) {
   return (

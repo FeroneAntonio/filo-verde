@@ -337,7 +337,6 @@ button.frag:hover { border-color: var(--primary); }
 /* Scheda per il medico */
 .sheet { border-radius: var(--radius-xl); background: var(--bg); border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden; }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.6rem; background: var(--dark); color: #fff; font-weight: 700; }
-.sheet-head span:first-child { display: inline-flex; align-items: center; gap: .6rem; }
 .sheet-body { display: grid; gap: 1rem; padding: 1.75rem; }
 .sheet-body h2 { font-size: 1.6rem; }
 .questions { display: grid; counter-reset: q; }
@@ -371,7 +370,6 @@ button.frag:hover { border-color: var(--primary); }
 .footer a:hover { color: var(--lime); }
 .footer :focus-visible { outline-color: #ffd54f; }
 .footer-brand { display: grid; gap: .75rem; }
-.footer-brand .wordmark strong { color: #fff; font-size: 1.3rem; }
 .footer-bottom { border-top: 1px solid rgb(255 255 255 / .14); padding: 1rem 0; font-size: .85rem; }
 
 
@@ -385,10 +383,9 @@ button.frag:hover { border-color: var(--primary); }
 .site-header { position: sticky; top: 0; z-index: 40; color: #fff; background: linear-gradient(100deg, #005f3c 0%, #007a4d 55%, #008a57 100%); box-shadow: 0 6px 24px -12px rgb(0 60 38 / .6); }
 .site-header :focus-visible { outline-color: #ffd54f; }
 .masthead { display: flex; align-items: center; gap: 1.5rem; min-height: 4.75rem; }
-.wordmark { display: inline-flex; align-items: center; gap: .65rem; color: inherit; text-decoration: none; }
+.wordmark { display: inline-flex; align-items: center; justify-self: start; color: inherit; text-decoration: none; }
 .wordmark:hover { color: inherit; }
-.wordmark strong { font-family: var(--font-brand), var(--font-sans), sans-serif; font-size: 1.6rem; line-height: 1; letter-spacing: -.03em; white-space: nowrap; }
-.logo { flex: none; }
+.logo { display: block; flex: none; height: auto; }
 .mainnav { flex: 1; align-self: stretch; }
 .mainnav ul { display: flex; justify-content: center; gap: .5rem; height: 100%; }
 .mainnav li { display: flex; }
@@ -592,9 +589,7 @@ button.frag:hover { border-color: var(--primary); }
 @media (max-width: 40rem) {
   .masthead { min-height: 4rem; gap: .5rem; }
   .mainnav { left: -1rem; right: -1rem; }
-  .wordmark { gap: .45rem; }
-  .wordmark strong { font-size: 1.25rem; }
-  .wordmark .logo { width: 30px; height: 30px; }
+  .masthead .logo { width: 150px; }
   .header-tools { gap: .35rem; }
   .easy-toggle span, .menu-toggle span, .sheet-link span, .profile-chip span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .easy-toggle, .menu-toggle, .sheet-link, .profile-chip { justify-content: center; min-inline-size: 2.75rem; padding: 0 .4rem; }

@@ -79,7 +79,7 @@ export default function Sheet() {
         <div><button type="submit" className="button" disabled={!question.trim()}>Aggiungi alla scheda</button></div>
       </form>
       <article className="sheet">
-        <header className="sheet-head"><span><Logo size={24} tone="white" />Filo Verde</span><span>Scheda per il medico</span></header>
+        <header className="sheet-head"><Logo width={118} /><span>Scheda per il medico</span></header>
         <div className="sheet-body">
           <h2>Domande da fare alla prossima visita</h2>
           {sheet.length === 0 && <p className="hint print-hide">Puoi scrivere una domanda qui sopra o aggiungerla dal «Percorso di cura» con «Chiedi al medico».</p>}

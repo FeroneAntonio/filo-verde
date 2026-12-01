@@ -17,8 +17,6 @@ export type VisitData = {
 
 const A4 = { width: 595.28, height: 841.89 }
 const margin = 48
-const cross = "M12 4.5 Q12 3 13.5 3 L18.5 3 Q20 3 20 4.5 L20 12 L27.5 12 Q29 12 29 13.5 L29 18.5 Q29 20 27.5 20 L20 20 L20 27.5 Q20 29 18.5 29 L13.5 29 Q12 29 12 27.5 L12 20 L4.5 20 Q3 20 3 18.5 L3 13.5 Q3 12 4.5 12 L12 12 Z"
-
 export async function buildVisitPdf(data: VisitData): Promise<Uint8Array> {
   const [{ PDFDocument, rgb }, { default: fontkit }] = await Promise.all([import("pdf-lib"), import("@pdf-lib/fontkit")])
   const color = (hex: string): RGB => rgb(...([1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]))
@@ -27,8 +25,15 @@ export async function buildVisitPdf(data: VisitData): Promise<Uint8Array> {
 
   const pdf = await PDFDocument.create()
   pdf.registerFontkit(fontkit)
-  const load = (file: string) => fetch(`/fonts/${file}`).then((response) => response.arrayBuffer())
-  const [regularBytes, boldBytes] = await Promise.all([load("AtkinsonHyperlegible-Regular.ttf"), load("AtkinsonHyperlegible-Bold.ttf")])
+  const load = (path: string) => fetch(path).then((response) => {
+    if (!response.ok) throw new Error("Risorsa PDF non disponibile")
+    return response.arrayBuffer()
+  })
+  const [regularBytes, boldBytes, whiteLogo, colorLogo] = await Promise.all([
+    load("/fonts/AtkinsonHyperlegible-Regular.ttf"), load("/fonts/AtkinsonHyperlegible-Bold.ttf"),
+    load("/brand/logo-white.png").then((bytes) => pdf.embedPng(bytes)),
+    load("/brand/logo-color.png").then((bytes) => pdf.embedPng(bytes)),
+  ])
   const regular = await pdf.embedFont(regularBytes, { subset: true })
   const bold = await pdf.embedFont(boldBytes, { subset: true })
   const date = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "long", year: "numeric" }).format(data.createdAt)
@@ -57,17 +62,13 @@ export async function buildVisitPdf(data: VisitData): Promise<Uint8Array> {
     page.drawText(value, { x, y, size, font, color: fill })
   }
 
-  function logo(x: number, top: number, size: number, stroke: RGB) {
-    page.drawSvgPath(cross, { x, y: top, scale: size / 32, borderColor: stroke, borderWidth: 2.6 })
-  }
-
   // Pagine successive: intestazione sottile con il nome, per non perdere il filo se i fogli si separano.
   function newPage() {
     page = pdf.addPage([A4.width, A4.height])
     page.drawRectangle({ x: 0, y: A4.height - 6, width: A4.width, height: 6, color: green })
     y = A4.height - 34
-    logo(margin, y + 14, 16, green)
-    page.drawText("Filo Verde · Scheda per la visita", { x: margin + 24, y, size: 10, font: bold, color: green })
+    page.drawImage(colorLogo, { x: margin, y: y - 2, ...colorLogo.scaleToFit(82, 16) })
+    page.drawText("Scheda per la visita", { x: margin + 92, y, size: 10, font: bold, color: green })
     if (data.patient) {
       const who = data.patient.name
       page.drawText(who, { x: A4.width - margin - regular.widthOfTextAtSize(who, 10), y, size: 10, font: regular, color: muted })
@@ -87,12 +88,11 @@ export async function buildVisitPdf(data: VisitData): Promise<Uint8Array> {
     y -= 26
   }
 
-  // Intestazione della prima pagina: fascia verde con logo a filo.
+  // Intestazione della prima pagina con il marchio bianco.
   page.drawRectangle({ x: 0, y: A4.height - 118, width: A4.width, height: 118, color: dark })
   page.drawRectangle({ x: A4.width * .62, y: A4.height - 118, width: A4.width * .38, height: 118, color: green })
   page.drawRectangle({ x: 0, y: A4.height - 122, width: A4.width, height: 4, color: lime })
-  logo(margin, A4.height - 40, 40, white)
-  page.drawText("Filo Verde", { x: margin + 52, y: A4.height - 66, size: 20, font: bold, color: white })
+  page.drawImage(whiteLogo, { x: margin, y: A4.height - 73, ...whiteLogo.scaleToFit(218, 38) })
   page.drawText("Scheda per la visita", { x: margin, y: A4.height - 100, size: 13, font: regular, color: tint })
   const created = `Creata il ${date}`
   page.drawText(created, { x: A4.width - margin - bold.widthOfTextAtSize(created, 11), y: A4.height - 66, size: 11, font: bold, color: white })
