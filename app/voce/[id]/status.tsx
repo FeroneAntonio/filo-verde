@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { ArrowUpRight, Building2, CircleCheck, Clock, FlaskConical, Hospital as HospitalIcon, MapPin } from "lucide-react"
+import { cityInRegion, regions } from "@/lib/conditions"
 import { cityCoordinates, distanceKm } from "@/lib/geo"
 import { displayTitle, sourceInfo } from "@/lib/catalog-types"
 import type { CaseKey, Hospital, Molecule, Resolution } from "@/lib/regulatory"
@@ -65,6 +66,7 @@ export default function StatusSection({ resolution, hospitals, title, sheetId }:
   const origin = profile?.kind === "cittadino" ? [profile.domicile.lat, profile.domicile.lng] as [number, number]
     : profile?.kind === "professionista" ? cityCoordinates(profile.order) : undefined
   const regionCode = profile?.kind === "cittadino" ? profile.domicile.regionCode : undefined
+  const region = profile?.kind === "professionista" ? regions.find((item) => cityInRegion(profile.order, item)) : undefined
   const { primary, available, pending, other, trials } = resolution
   const info = caseInfo[primary]
   const Icon = info.icon
@@ -93,7 +95,8 @@ export default function StatusSection({ resolution, hospitals, title, sheetId }:
         <span className="badge">{specialist ? "Vista specialistica" : "Vista pubblica"}</span>
       </header>
 
-      {ingredients.length > 0 && <IngredientProgressSection items={ingredients} specialist={specialist} origin={origin}
+      {ingredients.length > 0 && <IngredientProgressSection items={ingredients} specialist={specialist} origin={origin} region={region}
+        showMatrix={resolution.type === "CONDITION"}
         heading={resolution.type === "CONDITION" ? "Principi attivi" : "Sviluppo clinico e regolatorio"} />}
 
       {primary !== "SSN_AVAILABLE" && report && <ResearchTimeline report={report} />}

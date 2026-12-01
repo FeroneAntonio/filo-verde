@@ -2,9 +2,30 @@ import archive from "../data/ingredient-trials.json"
 import type { IngredientProgress } from "./molecule-progress"
 import type { SearchScenario } from "./search-orchestrator"
 import { scenarioReferences } from "./search-references"
+import { t1dIngredients, teplizumabProgress } from "./t1d-ingredients"
 import type { Study } from "./trials"
 
 const studyIndex = archive.byName as Partial<Record<string, Study[]>>
+
+const migraineRegistry = {
+  label: "AIFA · Registri di monitoraggio per l’emicrania",
+  href: "https://www.aifa.gov.it/en/-/modifica-registri-aimovig-ajovy-ed-emgality-emicrania-",
+}
+const veneto = [{
+  region: "Veneto", label: "Veneto · Centri prescrittori per l’emicrania",
+  href: "https://bur.regione.veneto.it/BurvServices/Pubblica/DettaglioDecreto.aspx?id=580047",
+}]
+const prescriptions: Partial<Record<string, IngredientProgress["professional"]>> = {
+  erenumab: { instrument: migraineRegistry, regional: veneto },
+  galcanezumab: { instrument: migraineRegistry, regional: veneto },
+  rimegepant: {
+    instrument: { label: "AIFA · Registro e schede di monitoraggio", href: "https://www.aifa.gov.it/en/-/attivazione-web-e-pubblicazione-schede-di-monitoraggio-registro-vydura" },
+    regional: veneto,
+  },
+  tofersen: {
+    instrument: { label: "AIFA · Registro e schede di monitoraggio", href: "https://www.aifa.gov.it/-/attivazione-web-e-pubblicazione-schede-di-monitoraggio-registro-qalsody" },
+  },
+}
 
 const slaResearch: readonly IngredientProgress[] = [
   {
@@ -31,10 +52,13 @@ export function scenarioIngredients(scenario: SearchScenario) {
       status: "EMA_APPROVED_PENDING_IT",
       indication: "Nuova indicazione simulata",
       regulatoryNote: "Il medicinale ha un’autorizzazione europea e indicazioni rimborsate in Italia. L’iter mostrato per la nuova indicazione appartiene alla demo.",
+      professional: { ema: scenarioReferences.europeanAuthorisation },
       source: scenarioReferences.europeanAuthorisation,
       demo: true,
     }] satisfies IngredientProgress[] }
   }
+  if (scenario.key === "diabete-1") return { items: t1dIngredients }
+  if (scenario.key === "teplizumab") return { items: [teplizumabProgress] }
   if (scenario.key === "tominersen") {
     return { items: [{
       inn: scenario.title,
@@ -59,6 +83,7 @@ export function scenarioIngredients(scenario: SearchScenario) {
     className,
     regulatoryNote: reference,
     source,
+    professional: { aifa: source, ...prescriptions[inn] },
     trials: studyIndex[inn] ?? [],
   }))
   if (scenario.key === "sla") {

@@ -5,13 +5,16 @@ import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { ArrowRight, Search } from "lucide-react"
 import { catalogGroups, catalogKinds, displayTitle, kinds, sourceHost, sourceInfo, type CatalogGroup, type CatalogKind, type SearchResult } from "@/lib/catalog-types"
+import { useApp } from "../providers"
 import { Combobox, type SuggestionPage } from "../combobox"
 
 type Filter = CatalogKind | ""
-type Result = SearchResult & { query: string; filter: Filter }
+type Result = SearchResult & { query: string; filter: Filter; group?: CatalogGroup }
 const filters: Filter[] = ["", "scheda", "orphanet", "icd11", "issalute", "istat", "principio", "ema"]
 
 export default function CatalogSearch() {
+  const { profile } = useApp()
+  const specialist = profile?.kind === "professionista"
   const [query, setQuery] = useState("")
   const [result, setResult] = useState<Result | null>(null)
   const [busy, setBusy] = useState(false)
@@ -20,7 +23,8 @@ export default function CatalogSearch() {
   const field = useRef<HTMLInputElement>(null)
   const router = useRouter()
 
-  const [group, setGroup] = useState<CatalogGroup | "">("")
+  const [selectedGroup, setGroup] = useState<CatalogGroup | "" | undefined>()
+  const group = selectedGroup ?? (specialist ? "principi" : "")
   const [groupCounts, setGroupCounts] = useState<Record<CatalogGroup, number> | null>(null)
 
   async function suggest(term: string, signal: AbortSignal, offset: number): Promise<SuggestionPage> {
@@ -60,17 +64,18 @@ export default function CatalogSearch() {
     setBusy(true)
     setError(false)
     try {
+      const searchGroup = specialist && group ? group : undefined
       const response = await fetch("/api/cerca", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ q: term, kind: filter || undefined, offset }),
+        body: JSON.stringify({ q: term, kind: filter || undefined, offset, group: searchGroup }),
         signal: request.signal,
       })
       if (!response.ok) throw new Error()
       const next: SearchResult = await response.json()
       if (request.signal.aborted) return
       setResult((previous) => ({
-        ...next, query: term, filter,
+        ...next, query: term, filter, group: searchGroup,
         results: offset && previous ? [...previous.results, ...next.results] : next.results,
       }))
     } catch {
@@ -86,17 +91,33 @@ export default function CatalogSearch() {
     if (term) void search(term)
   }
 
-  const total = result ? kinds.reduce((sum, kind) => sum + result.counts[kind], 0) : 0
+  const resultKinds: readonly CatalogKind[] = result?.group ? catalogGroups[result.group] : kinds
+  const total = result ? resultKinds.reduce((sum, kind) => sum + result.counts[kind], 0) : 0
+
+  function selectGroup(next: CatalogGroup) {
+    if (group === next) return
+    pending.current?.abort()
+    setBusy(false)
+    setResult(null)
+    setError(false)
+    setGroup(next)
+  }
   return (
     <section className="catalog-search stack" aria-labelledby="titolo-cerca">
+      {specialist && <div className="row wrap" role="group" aria-label="Tipo di ricerca">
+        {([["principi", "Principio attivo"], ["patologie", "Patologia"]] as const).map(([id, label]) => (
+          <button key={id} type="button" className={`button ${id === group ? "primary" : ""}`}
+            aria-pressed={id === group} onClick={() => selectGroup(id)}>{label}</button>
+        ))}
+      </div>}
       <form className="catalog-form" onSubmit={submit} autoComplete="off">
-        <label id="titolo-cerca" htmlFor="cerca-catalogo">Cerca per patologia o principio attivo</label>
+        <label id="titolo-cerca" htmlFor="cerca-catalogo">{specialist ? group === "principi" ? "Cerca un principio attivo" : "Cerca una patologia" : "Cerca per patologia o principio attivo"}</label>
         <div className="catalog-input">
           <Combobox id="cerca-catalogo" inputRef={field} type="search" maxLength={120} required minChars={2} max={10}
-            placeholder="Per esempio: diabete tipo 1, SLA, brentuximab" value={query} onValueChange={setQuery} suggest={suggest}
+            placeholder={specialist ? group === "principi" ? "Per esempio: teplizumab" : "Per esempio: SLA" : "Per esempio: diabete tipo 1, SLA, brentuximab"} value={query} onValueChange={setQuery} suggest={suggest}
             onPick={(item) => { setQuery(item.label); router.push(`/voce/${encodeURIComponent(item.id)}`) }}
             refreshKey={group}
-            header={<>
+            header={!specialist && <>
               {([["", "Tutto"], ["patologie", "Patologie"], ["principi", "Principi attivi"]] as const).map(([id, label]) => (
                 <button key={id} type="button" aria-pressed={group === id} onClick={() => setGroup(id)}>
                   {label}{groupCounts && <span>{id ? groupCounts[id] : groupCounts.patologie + groupCounts.principi}</span>}
@@ -109,7 +130,7 @@ export default function CatalogSearch() {
       {result && (
         <fieldset className="catalog-filters">
           <legend>Filtra per tipo</legend>
-          {filters.map((kind) => (
+          {filters.filter((kind) => !kind || resultKinds.includes(kind)).map((kind) => (
             <button type="button" className="catalog-filter" key={kind} aria-pressed={result.filter === kind}
               onClick={() => { if (kind !== result.filter) void search(result.query, kind) }}>
               {kind ? catalogKinds[kind] : "Tutto"} <span>({kind ? result.counts[kind] : total})</span>

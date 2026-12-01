@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   }
   const { id } = body
   const scenario = getSearchScenario(id)
-  if (scenario && scenario.status !== "CLINICAL_TRIAL_ONLY") {
+  if (scenario && scenario.status !== "CLINICAL_TRIAL_ONLY" && scenario.key !== "teplizumab" && scenario.key !== "diabete-1") {
     return json({ error: "Ricerca studi non prevista per questa voce" }, 400)
   }
 
@@ -38,7 +38,10 @@ export async function POST(request: Request) {
   const fallbacks = snapshot as Record<string, TrialReport>
   const fallback = Object.hasOwn(fallbacks, fallbackId) ? fallbacks[fallbackId] : undefined
   try {
-    const report = await fetchTrialReport(term, scenario?.searchType, { includeHistoryStart: fallbackId === "sla" })
+    const report = await fetchTrialReport(term, scenario?.searchType, {
+      includeHistoryStart: fallbackId === "sla" || fallbackId === "diabete-1",
+      includeEuropeanStudies: scenario?.key === "teplizumab" || scenario?.key === "tominersen",
+    })
     return json(report.historyStart || !fallback?.historyStart ? report : { ...report, historyStart: fallback.historyStart })
   } catch {
     const entry = catalogDetail(fallbackId)

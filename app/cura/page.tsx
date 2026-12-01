@@ -25,7 +25,7 @@ export default async function Cure({ searchParams }: { searchParams: Promise<{ s
     .flatMap((id) => fonti.filter((source) => source.id === id))
   return (
     <div className="shell page">
-      <PageHead current="Percorso di cura" title="Cerca una patologia"
+      <PageHead current="Percorso di cura" title="Patologie e principi attivi"
         lead="Scrivi il nome di una malattia o di un principio attivo, una sigla o un codice. Ogni risultato indica la fonte ufficiale da cui proviene." />
       <CatalogSearch />
       <section className="sources catalog-sources" aria-labelledby="da-dove">

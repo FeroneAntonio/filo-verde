@@ -13,7 +13,7 @@ const demoCitizens = [
   { name: "Anna Ferri", city: "Bari", region: "Puglia", domicile: { regionCode: "16", cap: "70121", lat: 41.1171, lng: 16.8719 } },
   { name: "Elena Romano", city: "Roma", region: "Lazio", domicile: { regionCode: "12", cap: "00184", lat: 41.9028, lng: 12.4964 } },
 ]
-const orders = ["Roma", "Milano", "Napoli", "Torino", "Bologna", "Firenze", "Bari", "Palermo"]
+const orders = ["Roma", "Milano", "Napoli", "Torino", "Bologna", "Firenze", "Bari", "Palermo", "Venezia"]
 
 type Kind = "cittadino" | "professionista"
 

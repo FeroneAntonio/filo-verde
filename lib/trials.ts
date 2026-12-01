@@ -24,6 +24,7 @@ export type TrialReport = {
   live: boolean
   italy: Study[]
   italyTotal: number
+  europeanStudies?: Study[]
   historyStart?: string
   europe: { country: string; italian: string; total: number }[]
 }
@@ -120,16 +121,21 @@ async function fetchHistoryStart(query: string) {
 export async function fetchTrialReport(
   query: string,
   searchType: TrialSearchType = "CONDITION",
-  { includeHistoryStart = false }: { includeHistoryStart?: boolean } = {},
+  { includeHistoryStart = false, includeEuropeanStudies = false }: { includeHistoryStart?: boolean; includeEuropeanStudies?: boolean } = {},
 ): Promise<TrialReport> {
   const filter: Record<string, string> = searchType === "MOLECULE"
     ? { "query.intr": query }
     : { "query.cond": query, "filter.overallStatus": "RECRUITING" }
-  const [italy, comparisons, historyStart] = await Promise.all([
+  const [italy, comparisons, historyStart, european] = await Promise.all([
     call({ ...filter, "query.locn": "Italy", fields: FIELDS, pageSize: "40", countTotal: "true" }),
     Promise.allSettled(europeCountries.map(({ country }) =>
       call({ ...filter, "query.locn": country, pageSize: "1", countTotal: "true", fields: "NCTId" }))),
     searchType === "CONDITION" && includeHistoryStart ? fetchHistoryStart(query).catch(() => undefined) : undefined,
+    includeEuropeanStudies ? call({
+      ...filter, "filter.overallStatus": "RECRUITING",
+      "filter.advanced": Object.keys(europeanLocationNames).map((country) => `AREA[LocationCountry]"${country}"`).join(" OR "),
+      fields: FIELDS, pageSize: "40",
+    }).catch(() => undefined) : undefined,
   ])
   return {
     condition: query,
@@ -138,6 +144,9 @@ export async function fetchTrialReport(
     italy: italy.studies.map(normalizeStudy).filter((s) => s.centres.length > 0),
     italyTotal: italy.totalCount ?? italy.studies.length,
     historyStart,
+    europeanStudies: european?.studies.map(normalizeStudy)
+      .filter((study) => study.europeanCentres?.some((centre) => centre.recruiting)
+        && !italy.studies.some(({ protocolSection }) => protocolSection.identificationModule.nctId === study.id)),
     europe: comparisons.flatMap((result, index) => {
       if (result.status !== "fulfilled" || typeof result.value.totalCount !== "number") return []
       return [{ ...europeCountries[index], total: result.value.totalCount }]

@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import type { LucideIcon } from "lucide-react"
-import { ArrowRight, Check, ClipboardCheck, HeartHandshake, IdCard, LogOut, Microscope, Route, ShieldCheck, Stethoscope, Users } from "lucide-react"
+import { ArrowRight, Check, LogOut, Route, ShieldCheck, Stethoscope, Users } from "lucide-react"
 import { useApp } from "../providers"
 
 type Service = { href: string; icon: LucideIcon; title: string; text: string; items: string[] }
@@ -16,29 +16,13 @@ const citizenServices: Service[] = [
     items: ["Verifica un sito nel registro ufficiale", "Allenati con Smaschera l’annuncio"] },
 ]
 
-const proServices: Service[] = [
-  { href: "/medico", icon: HeartHandshake, title: "Accesso precoce", text: "I tre canali legali, passo per passo.",
-    items: ["Legge 648/1996", "Uso compassionevole", "Fondo AIFA 5%: documenti e contatti"] },
-  { href: "/cura", icon: Microscope, title: "Catalogo clinico e studi", text: "Classificazioni, nomenclature e studi con sedi in Italia.",
-    items: ["ICD-11, Orphanet, Istat", "Principi attivi AIFA e nomenclatura EMA", "Studi in reclutamento con stato delle sedi"] },
-]
-
-function Tile({ icon: Icon, label, value, detail, href, action }: { icon: LucideIcon; label: string; value: string; detail?: string; href: string; action: string }) {
-  return (
-    <Link className="dash-tile" href={href}>
-      <span className="dash-tile-icon" aria-hidden="true"><Icon size={20} /></span>
-      <span className="dash-tile-text">
-        <small>{label}</small>
-        <strong>{value}</strong>
-        {detail && <span>{detail}</span>}
-        <em>{action}<ArrowRight aria-hidden="true" size={15} /></em>
-      </span>
-    </Link>
-  )
-}
+const proServices: Service[] = [{
+  href: "/cura", icon: Route, title: "Percorso di cura", text: "Cerca un principio attivo o una patologia.",
+  items: ["Stato EMA, AIFA e riferimenti regionali", "Procedure di accesso e studi clinici aperti"],
+}]
 
 export default function Dashboard() {
-  const { profile, setProfile, progress } = useApp()
+  const { profile, setProfile } = useApp()
   const router = useRouter()
   if (!profile) return null
   const citizen = profile.kind === "cittadino"
@@ -60,19 +44,6 @@ export default function Dashboard() {
           <LogOut aria-hidden="true" size={18} />Esci
         </button>
       </header>
-
-      {!citizen && <section className="dash-tiles" aria-label="In sintesi">
-          <Tile icon={ClipboardCheck} label="Riprendi la checklist"
-            value={progress.checklist ? progress.checklist.title : "Nessuna checklist avviata"}
-            detail={progress.checklist ? `${progress.checklist.done} passaggi su ${progress.checklist.total} completati` : "Legge 648, uso compassionevole, Fondo 5%"}
-            href="/medico" action={progress.checklist ? "Riprendi" : "Avvia una checklist"} />
-          <Tile icon={Microscope} label="Ultima voce consultata"
-            value={progress.entry ? progress.entry.title : "Nessuna voce aperta"}
-            detail={progress.entry ? "Catalogo clinico" : "ICD-11, Orphanet, AIFA, EMA"}
-            href={progress.entry ? `/voce/${encodeURIComponent(progress.entry.id)}` : "/cura"} action={progress.entry ? "Torna alla voce" : "Apri il catalogo"} />
-          <Tile icon={IdCard} label="Il tuo profilo" value={`Ordine di ${profile.order}`} detail={`Iscrizione ${profile.number} (di prova)`}
-            href="/fonti" action="Fonti dei dati" />
-      </section>}
 
       <section className="stack" aria-labelledby="titolo-servizi">
         <h2 id="titolo-servizi" className="section-h">I tuoi servizi</h2>

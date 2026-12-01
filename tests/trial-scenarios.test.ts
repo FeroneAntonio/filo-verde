@@ -16,6 +16,13 @@ test("gli scenari attivi inviano solo termine e geografia predefiniti", async (t
   t.mock.method(globalThis, "fetch", async (input: string) => {
     const url = new URL(input)
     calls.push(url)
+    if (url.searchParams.get("filter.advanced")?.includes("France")) {
+      return Response.json({ studies: [{ protocolSection: {
+        identificationModule: { nctId: "NCT00000002" },
+        statusModule: { overallStatus: "RECRUITING" },
+        contactsLocationsModule: { locations: [{ country: "France", city: "Paris", status: "RECRUITING" }] },
+      } }] })
+    }
     if (url.searchParams.has("filter.advanced")) {
       return Response.json({ studies: [{ protocolSection: {
         statusModule: { startDateStruct: { date: "2006-07-27", type: "ACTUAL" } },
@@ -49,8 +56,10 @@ test("gli scenari attivi inviano solo termine e geografia predefiniti", async (t
   })
 
   for (const [id, field, term, overallFilter] of [
+    ["diabete-1", "query.cond", "Type 1 Diabetes Mellitus", "RECRUITING"],
     ["scenario:sla", "query.cond", "Amyotrophic Lateral Sclerosis", "RECRUITING"],
     ["scenario:tominersen", "query.intr", "tominersen", null],
+    ["scenario:teplizumab", "query.intr", "teplizumab", null],
   ] as const) {
     calls.length = 0
     const response = await POST(request({ id }))
@@ -60,6 +69,7 @@ test("gli scenari attivi inviano solo termine e geografia predefiniti", async (t
     assert.equal(report.condition, term)
     assert.equal(report.live, true)
     assert.ok(!Number.isNaN(Date.parse(report.fetchedAt)))
+    assert.equal(report.europeanStudies?.[0]?.id, field === "query.cond" ? undefined : "NCT00000002")
     assert.equal(report.italy[0]?.overallStatus, "COMPLETED")
     assert.equal(report.italy[0]?.startType, "ACTUAL")
     assert.deepEqual(report.italy[0]?.primaryCompletion, { date: "2025-01-01", type: "ACTUAL" })
@@ -70,11 +80,17 @@ test("gli scenari attivi inviano solo termine e geografia predefiniti", async (t
     assert.doesNotMatch(JSON.stringify(report), /Titolo escluso|Promotore escluso|London/u)
 
     const reportCalls = calls.filter((url) => !url.searchParams.has("filter.advanced"))
-    const historicalCalls = calls.filter((url) => url.searchParams.has("filter.advanced"))
+    const europeanCalls = calls.filter((url) => url.searchParams.get("filter.advanced")?.includes("France"))
+    assert.equal(europeanCalls.length, field === "query.cond" ? 0 : 1)
+    for (const url of europeanCalls) {
+      assert.equal(url.searchParams.get("query.intr"), term)
+      assert.equal(url.searchParams.get("filter.overallStatus"), "RECRUITING")
+    }
+    const historicalCalls = calls.filter((url) => url.searchParams.has("filter.advanced") && !europeanCalls.includes(url))
     assert.deepEqual(reportCalls.map((url) => url.searchParams.get("query.locn")),
       ["Italy", "Germany", "France", "Spain", "Netherlands", "Belgium"])
-    assert.equal(historicalCalls.length, id === "scenario:sla" ? 1 : 0)
-    assert.equal(report.historyStart, id === "scenario:sla" ? "2006-07-27" : undefined)
+    assert.equal(historicalCalls.length, field === "query.cond" ? 1 : 0)
+    assert.equal(report.historyStart, field === "query.cond" ? "2006-07-27" : undefined)
     for (const url of historicalCalls) {
       assert.equal(url.origin, "https://clinicaltrials.gov")
       assert.equal(url.pathname, "/api/v2/studies")
@@ -119,10 +135,10 @@ test("gli scenari inattivi e le richieste non conformi non interrogano il regist
   assert.equal(fetchMock.mock.callCount(), 0)
 })
 
-test("il ripiego datato mantiene stati e sedi degli studi dei due scenari", async (t) => {
+test("il ripiego datato mantiene stati e sedi degli studi degli scenari", async (t) => {
   t.mock.method(globalThis, "fetch", async () => Response.json({}, { status: 503 }))
 
-  for (const id of ["scenario:sla", "scenario:tominersen"]) {
+  for (const id of ["diabete-1", "scenario:sla", "scenario:tominersen", "scenario:teplizumab"]) {
     const response = await POST(request({ id }))
     assert.equal(response.status, 200)
     const report: TrialReport = await response.json()
@@ -130,7 +146,7 @@ test("il ripiego datato mantiene stati e sedi degli studi dei due scenari", asyn
     assert.ok(!Number.isNaN(Date.parse(report.fetchedAt)))
     assert.ok(report.italy.length > 0)
     assert.ok(report.italy.some((study) => study.europeanCentres?.length))
-    if (id === "scenario:sla") assert.match(report.historyStart ?? "", /^\d{4}(?:-\d{2}){0,2}$/u)
+    if (id === "scenario:sla" || id === "diabete-1") assert.match(report.historyStart ?? "", /^\d{4}(?:-\d{2}){0,2}$/u)
     if (id === "scenario:tominersen") {
       assert.equal(report.historyStart, undefined)
       assert.ok(report.italy.some((study) => study.overallStatus === "COMPLETED"))

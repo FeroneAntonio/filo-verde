@@ -53,3 +53,14 @@ test("alias, input libero e cambio di regione conservano la risoluzione prevista
   assert.match(campania.regionalStep ?? "", /nazionale simulata/u)
   assert.equal(campania.status, lazio.status)
 })
+
+test("teplizumab espone l’iter documentato senza applicare il cambio regionale della demo", () => {
+  const scenario = getSearchScenario("scenario:teplizumab")
+  assert.ok(scenario)
+  assert.equal(scenario.enTerm, "teplizumab")
+  assert.equal(getScenarioView(scenario, "PUBLIC").showAccessChecklists, false)
+  const specialist = getScenarioView(scenario, "SPECIALIST", "Lazio")
+  assert.equal(specialist.showAccessChecklists, true)
+  assert.equal(specialist.showTechnicalTrials, true)
+  assert.equal(specialist.regionalStep, undefined)
+})

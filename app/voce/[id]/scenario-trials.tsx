@@ -63,11 +63,10 @@ function TechnicalStudy({ study }: { study: Study }) {
   return <li className="card">
     <h3><a href={`https://clinicaltrials.gov/study/${encodeURIComponent(study.id)}`} target="_blank" rel="noopener noreferrer">{study.id}</a></h3>
     <p>{phase || "Fase non indicata"} · Stato dello studio {locationStatus(study.overallStatus)}</p>
-    <h4>Sedi in Italia</h4>
-    <SiteList sites={study.centres} />
+    {study.centres.length > 0 && <><h4>Sedi in Italia</h4><SiteList sites={study.centres} /></>}
     {study.europeanCentres?.length ? (
       <details>
-        <summary>Altre sedi UE dello stesso studio</summary>
+        <summary>Sedi in altri Paesi UE</summary>
         <SiteList sites={study.europeanCentres} european />
       </details>
     ) : <p className="fine">Altre sedi UE non riportate nei dati mostrati.</p>}
@@ -105,6 +104,7 @@ function RegisteredStudyStatuses({ report }: { report: TrialReport }) {
 export default function ScenarioTrials({ result, technical, sla }: {
   result: TrialState; technical: boolean; sla: boolean
 }) {
+  const studies = result.state === "ready" ? [...result.report.italy, ...(result.report.europeanStudies ?? [])] : []
   return <section className="stack" id="scenario-studi" aria-labelledby="titolo-scenario-studi">
     <h2 id="titolo-scenario-studi"><FlaskConical aria-hidden="true" size={23} />Ricerca clinica</h2>
     {result.state === "loading" && <p role="status">Sto consultando il registro pubblico degli studi…</p>}
@@ -118,22 +118,22 @@ export default function ScenarioTrials({ result, technical, sla }: {
           <time dateTime={result.report.fetchedAt}>{dateFormat.format(new Date(result.report.fetchedAt))}</time>
         </p>
         {!sla && <RegisteredStudyStatuses report={result.report} />}
-        {technical && (result.report.italy.length ? (
+        {technical && (studies.length ? (
           <section className="stack" aria-labelledby="scenario-identificativi">
             <h3 id="scenario-identificativi">Identificativi, fasi e sedi</h3>
             <ul className="studies">
-              {result.report.italy.slice(0, 3).map((study) => <TechnicalStudy key={study.id} study={study} />)}
+              {studies.slice(0, 3).map((study) => <TechnicalStudy key={study.id} study={study} />)}
             </ul>
-            {result.report.italy.length > 3 && (
+            {studies.length > 3 && (
               <details>
-                <summary>Mostra gli altri {result.report.italy.length - 3} studi in questo riepilogo</summary>
+                <summary>Mostra gli altri {studies.length - 3} studi in questo riepilogo</summary>
                 <ul className="studies">
-                  {result.report.italy.slice(3).map((study) => <TechnicalStudy key={study.id} study={study} />)}
+                  {studies.slice(3).map((study) => <TechnicalStudy key={study.id} study={study} />)}
                 </ul>
               </details>
             )}
           </section>
-        ) : <p>Nessun record con sedi italiane restituito dal registro per questa ricerca.</p>)}
+        ) : <p>Nessun record con sedi italiane o europee restituito dal registro per questa ricerca.</p>)}
       </>
     )}
     <div className="sources">

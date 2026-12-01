@@ -103,7 +103,7 @@ test("uno studio storico documenta la fase senza descriverla come in corso", () 
   assert.equal(item.documentedPhase, 2)
   assert.equal(item.anchorStudy, undefined)
   assert.equal(stage(item, "phase1"), "unknown")
-  assert.equal(stage(item, "phase2"), "documented")
+  assert.equal(stage(item, "phase2"), "complete")
   assert.equal(stage(item, "phase3"), "unknown")
   assert.ok(!item.stages.some(({ state }) => state === "current"))
 })
@@ -148,4 +148,17 @@ test("studi reclutanti e sedi sono ordinati per distanza locale con distanze ign
   assert.equal(third.km, undefined)
   assert.deepEqual(near.centres.map(({ city }) => city), ["Napoli", "Roma"])
   assert.deepEqual(sortIngredientTrialSites([near, far]).map(({ study }) => study.id), ["NCT20", "NCT30"])
+})
+
+test("la timeline riempie le fasi documentate e non deduce quelle mancanti", () => {
+  const [research] = buildIngredientProgress([{
+    inn: "a", status: "CLINICAL_TRIAL_ONLY",
+    trials: [trial("NCT20", ["PHASE2"], { overallStatus: "COMPLETED" }), trial("NCT30", ["PHASE3"])],
+  }])[0].subgroups[0].molecules
+  assert.deepEqual(research.stages.map(({ state }) => state), ["unknown", "complete", "current", "future", "future", "future"])
+
+  const [pending] = buildIngredientProgress([{
+    inn: "b", status: "EMA_APPROVED_PENDING_IT", completedClinicalPhases: [2],
+  }])[0].subgroups[0].molecules
+  assert.deepEqual(pending.stages.map(({ state }) => state), ["unknown", "complete", "unknown", "complete", "current", "future"])
 })

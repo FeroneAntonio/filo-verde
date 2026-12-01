@@ -78,6 +78,25 @@
   color: var(--info);
 }
 
+.regulation {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: .75rem 1rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.regulation dt {
+  color: var(--dark-2);
+  font-weight: 700;
+}
+
+.regulation dd {
+  margin: .15rem 0 0;
+}
+
 .steps {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -96,13 +115,14 @@
 .step:not(:last-child)::after {
   content: "";
   position: absolute;
-  inset: 1.25rem -50% auto 50%;
-  height: 2px;
-  background: var(--line);
+  inset: 1.08rem -50% auto 50%;
+  height: .42rem;
+  border-block: 1px dashed var(--field);
 }
 
-.step[data-state="complete"]::after {
-  background: var(--primary);
+.step[data-joined]::after {
+  border-block: 2px solid var(--primary);
+  border-block-end-color: var(--accent);
 }
 
 .step button {
@@ -160,6 +180,17 @@
   color: var(--dark-2);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .step[data-state="current"] .stepMark {
+    animation: active-step 2.4s ease-out 2;
+  }
+}
+
+@keyframes active-step {
+  from { box-shadow: 0 0 0 3px var(--tint-2); }
+  to { box-shadow: 0 0 0 9px transparent; }
+}
+
 .step[data-state="complete"] .stepMark {
   border-color: var(--primary);
   background: var(--primary);
@@ -196,6 +227,10 @@
   cursor: pointer;
 }
 
+.checklistSources {
+  padding-block: .75rem;
+}
+
 .trials {
   display: grid;
   gap: .6rem;
@@ -208,4 +243,34 @@
   padding: .5rem .75rem;
   border-radius: .35rem;
   background: var(--surface);
+}
+
+.matrix {
+  overflow-x: auto;
+  padding: 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.matrix table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.matrix th,
+.matrix td {
+  padding: .65rem .6rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.matrix tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.matrix small {
+  display: block;
+  font-weight: normal;
 }

@@ -67,7 +67,9 @@ export function ResearchTimeline({ report }: { report: TrialReport }) {
   )
 }
 
-export function AvailabilityTimeline({ demo = false, regionalStep }: { demo?: boolean; regionalStep?: string }) {
+export function AvailabilityTimeline({ demo = false, regionalStep, authorisationDate, italianDate }: {
+  demo?: boolean; regionalStep?: string; authorisationDate?: string; italianDate?: string
+}) {
   const start = "2026-07-01"
   const asOf = localDate()
   const elapsed = demo ? Math.max(0, daysBetween(start, asOf) ?? 0) : undefined
@@ -78,9 +80,9 @@ export function AvailabilityTimeline({ demo = false, regionalStep }: { demo?: bo
       <h2 id="tempi-accesso"><CalendarClock aria-hidden="true" size={22} /> Tempi dell’iter in Italia</h2>
       {demo && <p>Simulazione per una nuova indicazione. {regionalStep && `${regionalStep}.`}</p>}
       <Timeline current={1} stops={[
-        { title: demo ? "Avvio simulato" : "Autorizzazione europea", detail: demo ? dateLabel(start) : "Inizio del riferimento storico" },
-        { title: demo ? "Oggi · valutazione in Italia" : "Valutazione in Italia", detail: elapsed === undefined ? "Durata variabile per indicazione" : `${duration(elapsed)} trascorsi nell’esempio` },
-        { title: "Riferimento storico nazionale", detail: <><strong>{medianAvailabilityDays} giorni</strong> di mediana{remaining === undefined ? "" : remaining > 0 ? ` · mancano ${duration(remaining)} nell’esempio` : " · soglia raggiunta nell’esempio"}</> },
+        { title: demo ? "Avvio simulato" : "Autorizzazione europea", detail: demo ? dateLabel(start) : authorisationDate ? dateLabel(authorisationDate) : "Inizio del riferimento storico" },
+        { title: demo ? "Oggi · valutazione in Italia" : "Italia · determina consultata", detail: elapsed === undefined ? italianDate ? `${dateLabel(italianDate)} · classe C(nn) per la confezione citata` : "Durata variabile per indicazione" : `${duration(elapsed)} trascorsi nell’esempio` },
+        { title: demo ? "Riferimento storico nazionale" : "Prossimo aggiornamento", detail: !demo ? "Data di rimborso non documentata" : <><strong>{medianAvailabilityDays} giorni</strong> di mediana{remaining === undefined ? "" : remaining > 0 ? ` · mancano ${duration(remaining)} nell’esempio` : " · soglia raggiunta nell’esempio"}</> },
       ]} />
       <p className="fine">
         Il rapporto W.A.I.T. 2025 osserva i medicinali autorizzati nel 2021–2024. In Italia la mediana è {medianAvailabilityDays} giorni e la media è {averageAvailabilityDays} giorni.

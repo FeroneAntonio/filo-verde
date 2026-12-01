@@ -21,6 +21,14 @@ export type IngredientProgress = {
   demo?: boolean
   emaDate?: string
   aifaDate?: string
+  completedClinicalPhases?: readonly ClinicalPhase[]
+  professional?: {
+    aifa?: { label: string; href: string }
+    ema?: { label: string; href: string }
+    instrument?: { label: string; href: string }
+    regional?: readonly { region: string; label: string; href: string }[]
+    supply?: string
+  }
 }
 
 const stageIds = ["phase1", "phase2", "phase3", "ema", "aifa", "phase4"] as const
@@ -105,19 +113,24 @@ function researchPhase(study?: Study): ClinicalPhase | undefined {
   return phase === 1 || phase === 2 || phase === 3 ? phase : undefined
 }
 
-function makeStages(status: IngredientStatus, phase?: ClinicalPhase, documentedPhase?: ClinicalPhase): IngredientStage[] {
+function makeStages(
+  status: IngredientStatus, phase: ClinicalPhase | undefined, documentedPhase: ClinicalPhase | undefined,
+  completed: ReadonlySet<ClinicalPhase>,
+): IngredientStage[] {
   if (status === "CLINICAL_TRIAL_ONLY" && !phase && documentedPhase) {
     return stageIds.map((id, index) => ({
-      id, state: index + 1 === documentedPhase ? "documented" : "unknown",
+      id, state: completed.has((index + 1) as ClinicalPhase) ? "complete" : index + 1 === documentedPhase ? "documented" : "unknown",
     }))
   }
   if (status !== "CLINICAL_TRIAL_ONLY" || !phase) {
     const states = status === "CLINICAL_TRIAL_ONLY" ? unknownStages : regulatoryStages[status]
-    return stageIds.map((id, index) => ({ id, state: states[index] }))
+    return stageIds.map((id, index) => ({
+      id, state: completed.has((index + 1) as ClinicalPhase) ? "complete" : states[index],
+    }))
   }
   return stageIds.map((id, index) => ({
     id,
-    state: index + 1 < phase ? "complete" : index + 1 === phase ? "current" : "future",
+    state: index + 1 === phase ? "current" : completed.has((index + 1) as ClinicalPhase) ? "complete" : index + 1 < phase ? "unknown" : "future",
   }))
 }
 
@@ -135,12 +148,22 @@ function buildTimeline(item: IngredientProgress): IngredientTimeline {
   const phase = researchOnly ? researchPhase(anchorStudy) : undefined
   const documentedPhase = researchPhase(historicalStudy)
 
+  const completed = new Set(item.completedClinicalPhases)
+  if (researchOnly) {
+    for (const study of trials.filter((entry) => entry.overallStatus === "COMPLETED")) {
+      for (const trialPhase of study.phases) {
+        const value = phaseInfo[trialPhase]?.step
+        if (value === 1 || value === 2 || value === 3) completed.add(value)
+      }
+    }
+  }
+
   return {
     ...item,
     phase,
     documentedPhase,
     anchorStudy,
-    stages: makeStages(item.status, phase, documentedPhase),
+    stages: makeStages(item.status, phase, documentedPhase, completed),
     phase4Studies: trials.filter((study) => study.phases.includes("PHASE4"))
       .sort((a, b) => compareStudies(a, b, true)),
     evidenceNote: evidenceNotes[item.status],

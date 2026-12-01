@@ -1,11 +1,11 @@
 import type { CaseKey } from "./regulatory.ts"
 
 export type SearchRole = "PUBLIC" | "SPECIALIST"
-type SearchKey = "emicrania" | "sla" | "brentuximab-vedotin" | "tominersen"
+type SearchKey = "emicrania" | "sla" | "brentuximab-vedotin" | "tominersen" | "teplizumab" | "diabete-1"
 
 export type SearchScenario = {
   key: SearchKey
-  id: `scenario:${SearchKey}`
+  id: `scenario:${Exclude<SearchKey, "diabete-1">}` | "diabete-1"
   title: string
   searchType: "CONDITION" | "MOLECULE"
   enTerm: string
@@ -31,20 +31,32 @@ export const searchScenarios: readonly SearchScenario[] = [
     synonyms: [], source: "ema-medicines",
   },
   {
+    key: "teplizumab", id: "scenario:teplizumab", title: "teplizumab",
+    searchType: "MOLECULE", enTerm: "teplizumab", status: "EMA_APPROVED_PENDING_IT",
+    synonyms: [], source: "aifa-teplizumab",
+  },
+  {
     key: "tominersen", id: "scenario:tominersen", title: "tominersen",
     searchType: "MOLECULE", enTerm: "tominersen", status: "CLINICAL_TRIAL_ONLY",
     synonyms: [], source: "ctgov",
   },
 ]
 
+const type1Diabetes: SearchScenario = {
+  key: "diabete-1", id: "diabete-1", title: "Diabete di tipo 1",
+  searchType: "CONDITION", enTerm: "Type 1 Diabetes Mellitus", status: "SSN_AVAILABLE",
+  synonyms: ["T1D", "5A10", "Diabete mellito di tipo 1"], source: "min-diabete-1",
+}
+
 export function getSearchScenario(id: string) {
+  if (id === type1Diabetes.id) return type1Diabetes
   return searchScenarios.find((scenario) => scenario.id === id)
 }
 
 export function getScenarioView(scenario: SearchScenario, role: SearchRole, region?: string) {
   const specialist = role === "SPECIALIST"
   const awaitingItaly = scenario.status === "EMA_APPROVED_PENDING_IT"
-  const regionalStep = awaitingItaly
+  const regionalStep = scenario.key === "brentuximab-vedotin"
     ? ["LAZ", "LAZIO", "12", "120"].includes(region?.trim().toUpperCase() ?? "")
       ? "Valutazione regionale simulata nel Lazio"
       : "Valutazione nazionale simulata"
@@ -52,8 +64,8 @@ export function getScenarioView(scenario: SearchScenario, role: SearchRole, regi
 
   return {
     status: scenario.status,
-    showTechnicalTrials: specialist && scenario.status === "CLINICAL_TRIAL_ONLY",
-    showAccessChecklists: specialist && awaitingItaly,
+    showTechnicalTrials: specialist && (scenario.status === "CLINICAL_TRIAL_ONLY" || scenario.key === "teplizumab" || scenario.key === "diabete-1"),
+    showAccessChecklists: specialist && (awaitingItaly || scenario.key === "diabete-1"),
     showReimbursementDetails: specialist && scenario.status === "SSN_AVAILABLE",
     regionalStep,
   }

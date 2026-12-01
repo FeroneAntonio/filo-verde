@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useEffect, useState, type CSSProperties } from "react"
 import {
   Building2, CalendarPlus, Check, Clock, ExternalLink, FileText, Globe2, Hourglass, Landmark,
@@ -45,6 +46,7 @@ export default function CureFlow({ sheet, paths, sources, initialTab = "studi" }
       <PageHead crumbs={[{ href: "/cura", label: "Percorso di cura" }]} current={sheet.name}
         title={sheet.name} lead={sheet.plain}>
         <div className="row wrap">
+          {sheet.id === "diabete-1" && <Link className="button" href="/voce/diabete-1">Apri la scheda completa</Link>}
           {sheet.id === "diabete-1" && tab !== "viaggio" && <button type="button" className="button primary" onClick={() => {
             setTab("viaggio")
             document.getElementById("cura-tab-viaggio")?.focus()

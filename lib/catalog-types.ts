@@ -80,6 +80,7 @@ export const sourceInfo: Readonly<Record<string, { label: string; url: string }>
   "who-icd11": { label: "OMS · ICD-11 MMS 2026-01", url: "https://icd.who.int/browse/2026-01/mms/en" },
   orphadata: { label: "Orphanet · Orphadata 2026", url: "https://www.orphacode.org/pack-nomenclature/" },
   "istat-icd10-2005": { label: "Istat · ICD-10 edizione 2005", url: "https://www.istat.it/classificazione/classificazione-statistica-internazionale-delle-malattie-e-dei-problemi-sanitari-correlati/" },
+  "aifa-teplizumab": { label: "Gazzetta Ufficiale · Determina AIFA 1542/2026", url: "https://www.gazzettaufficiale.it/eli/id/2026/11/13/26A05903/sg" },
   "aifa-emicrania": { label: "AIFA · Rimborsabilità nell’emicrania", url: "https://www.aifa.gov.it/en/-/modifica-registri-aimovig-ajovy-ed-emgality-emicrania-" },
   ctgov: { label: "ClinicalTrials.gov · Registro pubblico", url: "https://clinicaltrials.gov/" },
   "aifa-pa": { label: "AIFA · Liste dei farmaci", url: "https://www.aifa.gov.it/liste-dei-farmaci" },

@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useState, type ReactNode } from "react"
 import { ArrowUpRight, Check, CircleCheck, Clock, FlaskConical } from "lucide-react"
 import { PageHead } from "@/app/page-head"
@@ -16,6 +17,7 @@ import { getScenarioView, type SearchScenario } from "@/lib/search-orchestrator"
 import { slaAssociations } from "@/lib/sla-associations"
 import { scenarioReferences } from "@/lib/search-references"
 import { sources } from "@/lib/sources"
+import { t1dReferences } from "@/lib/t1d-references"
 import CentresMap, { type MapCentre } from "./centres-map"
 import CountryChart from "./country-chart"
 import IngredientProgressSection from "./ingredient-progress"
@@ -27,6 +29,12 @@ type Reference = { label: string; href: string }
 type ReferenceCentre = Omit<MapCentre, "id"> & { region: string; source: Reference }
 
 const copy = {
+  "diabete-1": {
+    status: "Disponibile tramite SSN · trattamento insulinico",
+    description: "Il diabete di tipo 1 riduce la produzione di insulina. Le fonti distinguono il trattamento insulinico dalla ricerca e dai medicinali autorizzati per stadi specifici.",
+    question: "Quale centro diabetologico segue il mio percorso e a chi posso rivolgermi per informazioni sugli studi aperti?",
+    icon: CircleCheck, tone: "ok",
+  },
   emicrania: {
     status: "Disponibile tramite SSN per indicazioni specifiche",
     description: "Consulta i riferimenti pubblici sull’emicrania e cerca un centro per le cefalee.",
@@ -43,6 +51,12 @@ const copy = {
     status: "Approvato EMA · in attesa in Italia nello scenario dimostrativo",
     description: "La scheda distingue l’autorizzazione europea del medicinale dall’iter italiano simulato per una nuova indicazione.",
     question: "Quale centro può chiarire l’indicazione e spiegarmi quali passaggi o canali di accesso anticipato potrebbe valutare?",
+    icon: Clock, tone: "warn",
+  },
+  teplizumab: {
+    status: "Autorizzato nell’UE · rimborso SSN da verificare",
+    description: "La determina italiana consultata documenta la classe C(nn) per una confezione con indicazione nel diabete di tipo 1 in stadio 2.",
+    question: "Quale centro può chiarire l’indicazione autorizzata e verificare lo stato di disponibilità in Italia?",
     icon: Clock, tone: "warn",
   },
   tominersen: {
@@ -73,9 +87,9 @@ function ReferenceLink({ reference }: { reference: Reference }) {
   )
 }
 
-function ReferenceCentres({ heading, centres, origin, city, note, trialSites, associations }: {
+function ReferenceCentres({ heading, centres, origin, city, note, trialSites, associations, associationsLabel, associationsNote }: {
   heading: string; centres: readonly ReferenceCentre[]; origin?: [number, number]; city?: string; note: string
-  trialSites?: MapCentre[]; associations?: readonly MapCentre[]
+  trialSites?: MapCentre[]; associations?: readonly MapCentre[]; associationsLabel?: string; associationsNote?: ReactNode
 }) {
   type View = "ssn" | "associations" | "trial"
   const [view, setView] = useState<View>("ssn")
@@ -83,8 +97,8 @@ function ReferenceCentres({ heading, centres, origin, city, note, trialSites, as
     { id: "ssn", label: "Centri SSN", heading, note, centres: centres.map((centre) => ({ ...centre, id: `${centre.city}-${centre.name}` })) },
   ]
   if (associations?.length) views.push({
-    id: "associations", label: "Reti associative", heading: "Reti associative per la SLA",
-    note: <>Enti e reti territoriali del Terzo Settore. Iscrizione verificata nell’elenco del 1° dicembre 2026. I punti indicano il comune di riferimento. Per recapiti e attività consulta l’ente. <a href="https://servizi.lavoro.gov.it/runts/it-it/Lista-enti" target="_blank" rel="noopener noreferrer">Elenco RUNTS</a></>,
+    id: "associations", label: "Reti associative", heading: associationsLabel ?? "Reti associative per la SLA",
+    note: associationsNote ?? <>Enti e reti territoriali del Terzo Settore. Iscrizione verificata nell’elenco del 1° dicembre 2026. I punti indicano il comune di riferimento. Per recapiti e attività consulta l’ente. <a href="https://servizi.lavoro.gov.it/runts/it-it/Lista-enti" target="_blank" rel="noopener noreferrer">Elenco RUNTS</a></>,
     centres: associations,
   })
   if (trialSites?.length) views.push({
@@ -181,14 +195,26 @@ export default function ScenarioPage({ scenario, items, trialArchiveDate }: {
   const view = getScenarioView(scenario, specialist ? "SPECIALIST" : "PUBLIC", region)
   const current = copy[scenario.key]
   const title = scenario.searchType === "MOLECULE" ? displayTitle(scenario.title) : scenario.title
+  const diabetes = scenario.key === "diabete-1"
   const sla = scenario.key === "sla"
   const tominersen = scenario.key === "tominersen"
   const research = sla || tominersen
-  const result = useTrialReport(research ? scenario.id : undefined)
+  const linkedTrials = tominersen || scenario.key === "teplizumab"
+  const result = useTrialReport(research || diabetes || linkedTrials ? scenario.id : undefined)
+  const diabetesTeplizumab = useTrialReport(diabetes && specialist ? "scenario:teplizumab" : undefined)
   const report = result.state === "ready" ? result.report : undefined
   const active = Boolean(report?.italy.some(isActiveStudy))
   const trialSites = report ? trialCentres(report.italy) : undefined
-  const ingredients = tominersen && report ? items.map((item) => ({ ...item, trials: report.italy })) : items
+  const moleculeReport = linkedTrials ? report : diabetesTeplizumab.state === "ready" ? diabetesTeplizumab.report : undefined
+  const ingredients = moleculeReport ? items.map((item) => {
+    if (!linkedTrials && item.inn !== "teplizumab") return item
+    const linkedStudies = [...moleculeReport.italy, ...(moleculeReport.europeanStudies ?? [])]
+    const recorded = item.trials ?? []
+    const studies = [...recorded, ...linkedStudies.filter((study) =>
+      !diabetes || recorded.some((entry) => entry.id === study.id),
+    )]
+    return { ...item, trials: [...new Map(studies.map((study) => [study.id, study])).values()] }
+  }) : items
   const status = research && active ? "Ricerca clinica attiva"
     : sla && !report ? "Ricerca clinica · verifica del registro"
     : sla && !active ? "Ricerca clinica · nessuno studio attivo nei dati mostrati"
@@ -213,7 +239,8 @@ export default function ScenarioPage({ scenario, items, trialArchiveDate }: {
         <span className="badge">{specialist ? "Vista specialistica" : "Vista pubblica"}</span>
       </header>
 
-      <IngredientProgressSection items={ingredients} specialist={specialist} origin={origin}
+      <IngredientProgressSection items={ingredients} specialist={specialist} origin={origin} region={region}
+        showMatrix={scenario.searchType === "CONDITION"}
         heading={scenario.searchType === "CONDITION" ? "Principi attivi" : "Sviluppo clinico e regolatorio"}
         checklist={view.showAccessChecklists ? <EarlyAccess /> : undefined} />
       {trialArchiveDate && <p className="fine">
@@ -228,13 +255,21 @@ export default function ScenarioPage({ scenario, items, trialArchiveDate }: {
       </section>}
 
 
+      {scenario.key === "teplizumab" && <AvailabilityTimeline authorisationDate="2026-01-08" italianDate="2026-11-04" />}
       {scenario.key === "brentuximab-vedotin" && <AvailabilityTimeline demo regionalStep={view.regionalStep} />}
-      {sla && report && active && <ResearchTimeline report={report} />}
+      {(sla || diabetes) && report && active && <ResearchTimeline report={report} />}
       {tominersen && report && !active && <section className="card" aria-labelledby="tempi-sperimentale">
         <h2 id="tempi-sperimentale">Tempi di disponibilità</h2>
         <p>Nei dati consultati non risulta una data pubblicata per l’eventuale autorizzazione o disponibilità in Italia.</p>
       </section>}
 
+      {diabetes && (
+        <ReferenceCentres heading="Centri SSN per il diabete di tipo 1" centres={t1dReferences.centres}
+          note="Selezione di servizi diabetologici documentati dalle aziende sanitarie. Verifica le modalità di accesso nella scheda della struttura."
+          origin={origin} city={city} trialSites={trialSites} associations={t1dReferences.associations}
+          associationsLabel="Reti associative per il diabete di tipo 1"
+          associationsNote={<>Associazioni con attività sul diabete di tipo 1. I punti indicano i comuni di riferimento. <a href="https://servizi.lavoro.gov.it/runts/it-it/Lista-enti" target="_blank" rel="noopener noreferrer">Elenco RUNTS</a></>} />
+      )}
       {scenario.key === "emicrania" && (
         <ReferenceCentres heading="Centri cefalee SSN più vicini" centres={scenarioReferences.migraineCentres}
           origin={origin} city={city} note="Selezione di ambulatori per le cefalee verificati sulle fonti pubbliche degli ospedali." />
@@ -270,8 +305,16 @@ export default function ScenarioPage({ scenario, items, trialArchiveDate }: {
         </section>
       )}
 
-      {research && <ScenarioTrials result={result} technical={view.showTechnicalTrials} sla={sla} />}
-      {sla && report && <CountryChart report={report} />}
+      {(research || diabetes || scenario.key === "teplizumab") && <ScenarioTrials result={result} technical={view.showTechnicalTrials} sla={sla} />}
+      {(sla || diabetes) && report && <CountryChart report={report} />}
+
+      {diabetes && <section className="card" aria-labelledby="diabete-riferimenti">
+        <h2 id="diabete-riferimenti">Fonti e servizi per il diabete di tipo 1</h2>
+        <div className="row wrap">
+          <ReferenceLink reference={{ label: "Ministero della Salute · Diabete mellito tipo 1", href: "https://www.salute.gov.it/new/it/tema/diabete/diabete-mellito-tipo-1/" }} />
+          {!specialist && <Link className="link" href="/cura?scheda=diabete-1&sezione=viaggio">ASL, documenti e servizi</Link>}
+        </div>
+      </section>}
 
       {!specialist && (
         <aside className="stack" aria-label="La tua scheda">

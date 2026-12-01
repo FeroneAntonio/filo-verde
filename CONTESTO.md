@@ -16,7 +16,7 @@ Pubblico: persone con poca dimestichezza digitale, anziani, famiglie, giovani. T
 2. **Nessuna diagnosi.** I sintomi non vengono interpretati. Nessun consiglio su farmaci o dosaggi. Rimandi a medico, farmacista, SSN e 112 in ogni pagina.
 3. **Solo dati aperti o sintetici**, dichiarati come tali. Gli annunci del quiz sono inventati. La verifica di un dominio reale consulta il registro ufficiale pertinente e riporta il perimetro del risultato, senza giudicare il venditore.
 4. **Privacy by default.** Nessuna registrazione, nessun cookie, nessun `localStorage`, nessun tracciamento. Lo stato (modalità facile, scheda del medico e gioco) vive solo in memoria (`app/providers.tsx`) e sparisce chiudendo la pagina. Il gioco sugli annunci funziona sul dispositivo.
-5. **Al registro degli studi arriva solo un termine scelto da un elenco chiuso** (schede del catalogo, campo `trial_query_en`, o scenari verificati, campo `enTerm`). L’API `/api/studi` accetta via POST soltanto identificativi noti e risponde con `no-store`. Nella verifica del commercio online si usa il solo hostname: l’Italia apre la ricerca ufficiale del Ministero, per la Francia il server confronta il CSV del CNOP.
+5. **Al registro degli studi arriva solo un termine scelto da un elenco chiuso** (schede del catalogo, campo `trial_query_en`, o scenari verificati, campo `enTerm`). L’API `/api/studi` accetta via POST soltanto identificativi noti e risponde con `no-store`. Nella verifica del commercio online si usa il solo hostname: il server confronta il CSV ufficiale del CNOP per la Francia. Per Italia e altri Paesi UE, lo stato in pagina indica i limiti della verifica automatica e offre il riferimento ufficiale.
 6. **Il motore dei segnali non giudica il venditore**: elenca segnali, spiega perché, rimanda alle fonti ufficiali (`lib/ad-check.ts`). Regole deterministiche e spiegabili, niente LLM a runtime.
 7. **Accessibilità** è una funzione, non un extra: modalità facile (testo più grande), glossario, Atkinson Hyperlegible, target ≥ 48 px, tastiera, `prefers-reduced-motion`.
 8. **Ogni affermazione ha una fonte** (`lib/sources.ts`, mostrata con data di consultazione tramite il componente `Source`).
@@ -39,7 +39,7 @@ Next.js 16 (App Router) · React 19 · TypeScript · CSS a mano (`app/globals.cs
 | `data/fonte/` | Catalogo dati di Codex compresso (`.json.gz`) + note di integrazione. **Non importarlo nel bundle del browser**; ricerca lato server via POST |
 | `scripts/build-catalog.ts` · `lib/catalog.ts` | Generazione degli indici, ricerca sul server, dettaglio, dati ASL e studi da snapshot |
 | `app/api/cerca/` · `app/api/asl/` · `app/api/studi/` | POST per catalogo, comuni e studi. Lo scambio con il registro può usare una cache server di un’ora e uno snapshot datato. |
-| `lib/search-orchestrator.ts` · `app/voce/[id]/` | Quattro scenari ricercabili nell’indice, con vista cittadino e specialistica, fonti e profilo simulato in memoria. |
+| `lib/search-orchestrator.ts` · `app/voce/[id]/` | Scenari ricercabili nell’indice, con vista cittadino e specialistica, fonti e profilo simulato in memoria. |
 | `app/tabs.tsx` | Navigazione a tab condivisa, con frecce e pannelli associati |
 | `app/cura/` · `app/online/` · `app/medico/` · `app/scheda/` · `app/privacy/` | Le pagine. `/privacy` esegue controlli dal vivo nel browser |
 | `app/providers.tsx` · `app/ui.tsx` | Stato condiviso in memoria; componenti `Term`, `Source`, `Ask`, `SheetBar` |
@@ -53,14 +53,15 @@ Invarianti da non rompere: ogni annuncio del quiz con `risky: true` deve produrr
 | Pagina | Funzione |
 |---|---|
 | `/cura` | Ricerca nel catalogo per nome, codice, sinonimo o sigla. Il diabete di tipo 1 apre il percorso in evidenza. `/cura?scheda=diabete-1` apre la scheda guidata: studi dal registro, regione facoltativa, ASL, documenti, promemoria, domande per il medico. |
-| `/voce/[id]` | Fonte, data, eventuale definizione e studi associati da uno snapshot datato. Gli scenari di emicrania, SLA, brentuximab vedotin e tominersen hanno una scheda dedicata. L’iter italiano per una nuova indicazione di brentuximab vedotin è simulato. Le schede mostrano stato regolatorio, tempi documentati, mappa dei centri e confronto UE quando ci sono conteggi. |
-| `/online` | Verifica dei siti nei registri ufficiali e gioco «Smaschera l’annuncio»: selezione di frammenti, spiegazione dei segnali del motore locale e avanzamento del filo solo in memoria. |
+| `/voce/[id]` | Fonte, data, eventuale definizione e studi associati da uno snapshot datato. Gli scenari di diabete di tipo 1, emicrania, SLA, brentuximab vedotin, teplizumab e tominersen hanno una scheda dedicata. L’iter italiano per una nuova indicazione di brentuximab vedotin è simulato. Le schede mostrano stato regolatorio, tempi documentati, mappa dei centri e confronto UE quando ci sono conteggi. |
+| `/online` | Verifica dei siti nei registri ufficiali e semafori nella pagina, vetrina fittizia con indizi guidati e gioco «Smaschera l’annuncio» con avanzamento in memoria. |
+| `/area` · `/cura` (professionista) | Dashboard con Percorso di cura, ingresso per principio attivo o patologia, quadro operativo AIFA/PTR e checklist per indicazione. Le fonti regionali sono mostrate quando documentate. |
 | `/medico` | Checklist di accesso precoce con profilo professionista simulato. La demo non autentica professionisti sanitari. |
 | `/fonti` | Fonti istituzionali del catalogo e riferimenti citati nelle pagine, con data di consultazione. |
 | `/privacy` | Verifiche nel browser e descrizione di cosa resta sul dispositivo e cosa arriva al server. |
 
 ## Regole sui dati
-- La linea della ricerca usa le date di avvio e rilevazione dell’esito principale di ClinicalTrials.gov e distingue valori effettivi e stimati. La mappa usa geometria Natural Earth locale, ordina i centri nel browser e permette di passare dai centri di riferimento alle sedi in reclutamento. Usa coordinate pubbliche del presidio dove documentate, altrimenti quelle del comune.
+- La linea della ricerca usa le date di avvio e rilevazione dell’esito principale di ClinicalTrials.gov e distingue valori effettivi e stimati. La mappa ordina i centri nel browser e permette di cambiare l’elenco mostrato. Usa coordinate pubbliche del presidio dove documentate, altrimenti quelle del comune. La base è un ritaglio WebP in EPSG:4326 del raster [Natural Earth II con rilievi e acqua v3.2.0](https://www.naturalearthdata.com/downloads/10m-raster-data/10m-natural-earth-2/10m-natural-earth-ii-with-shaded-relief-and-water/) di [pubblico dominio](https://www.naturalearthdata.com/about/terms-of-use/).
 - Ogni principio attivo ha una scheda con sei tappe proprie. Mantieni separati lo storico della patologia, gli esiti di un singolo studio e i tempi di autorizzazione o rimborso. L’anagrafica AIFA da sola non documenta rimborsabilità, indicazione o recepimento regionale.
 - Gli indici in `data/derived/` si generano con `npm run catalog` (lo fanno da soli dev, build e test) e restano sul server.
 - Le API `/api/cerca`, `/api/asl`, `/api/studi` usano POST: il testo cercato non entra negli URL né nei log. Al registro esterno vanno solo termini predefiniti. Se il registro non risponde si mostra l'istantanea con la sua data.
@@ -105,6 +106,7 @@ Aggiorna questo file quando cambia una decisione, un vincolo, la struttura o un 
 - La vista pazienti e caregiver è pubblica. L’area specialistica è oggi un’anteprima. In un servizio operativo i permessi e i livelli di dettaglio saranno definiti per ruolo in base alla normativa vigente.
 
 ## Registro
+- 2026-12-01 — La mappa dei centri usa una base raster locale con rilievi e coste del Mediterraneo.
 - 2026-12-01 — Aggiunta la specifica [GIOCO-SMASCHERA-ANNUNCIO.md](GIOCO-SMASCHERA-ANNUNCIO.md) per trasformare l’allenamento di `/online` in un gioco a frammenti con il filo del logo che si disegna. Non ancora implementata.
 - 2026-12-01 — Accesso simulato e profilo in memoria, area personale, menu per ruolo, autocompletamento del catalogo ed esportazione locale della scheda in PDF.
 - 2026-12-01 — Aggiornate la grafica e la navigazione del prototipo. Aggiunta la pagina pubblica delle fonti.

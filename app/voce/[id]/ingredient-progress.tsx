@@ -14,6 +14,7 @@ import {
 import { averageAvailabilityDays, daysBetween, localDate, medianAvailabilityDays } from "@/lib/research-timeline"
 import { sources } from "@/lib/sources"
 import { locationStatus, phaseInfo, type Centre, type Study } from "@/lib/trials"
+import ProfessionalMatrix from "./professional-matrix"
 import styles from "./ingredient-progress.module.css"
 
 const disclaimer = "Elenco informativo ordinato per stato regolatorio e ordine alfabetico. Non costituisce confronto di efficacia né indicazione terapeutica: la scelta del trattamento spetta esclusivamente al medico specialista."
@@ -21,6 +22,14 @@ const disclaimer = "Elenco informativo ordinato per stato regolatorio e ordine a
 const fdaPhases = "https://www.fda.gov/patients/drug-development-process/step-3-clinical-research"
 const emaAssessment = "https://www.ema.europa.eu/en/human-regulatory-overview/marketing-authorisation/accelerated-assessment"
 const primaryDateReference = "https://clinicaltrials.gov/data-api/about-api/study-data-structure#PrimaryCompletionDate"
+const aifaNotes = "https://www.aifa.gov.it/note-aifa"
+const aifaInstruments = "https://www.aifa.gov.it/registri-e-piani-terapeutici1"
+
+const ordinarySteps = [
+  "Verificata nella determina AIFA l’indicazione rimborsata e la classe applicabile alla confezione.",
+  "Verificati la Nota AIFA, il Piano Terapeutico o il Registro e, se previsti, i criteri di eleggibilità vigenti.",
+  "Verificati con il servizio farmaceutico il PTR, l’eventuale centro prescrittore abilitato e il canale di erogazione.",
+]
 
 const statusNames: Record<IngredientStatus, string> = {
   SSN_AVAILABLE: "Rimborsabilità SSN documentata",
@@ -112,7 +121,8 @@ function Timeline({ stages }: { stages: IngredientStage[] }) {
     <div className={styles.timeline}>
       <ol className={styles.steps} role="list" aria-label="Sei tappe cliniche e regolatorie">
         {stages.map(({ id, state }, index) => (
-          <li key={id} className={styles.step} data-state={state} aria-current={state === "current" ? "step" : undefined}>
+          <li key={id} className={styles.step} data-state={state}
+            data-joined={state === "complete" && ["complete", "current"].includes(stages[index + 1]?.state) || undefined} aria-current={state === "current" ? "step" : undefined}>
             <button type="button" aria-expanded={id === selected} aria-controls={panelId}
               aria-label={`${stageNotes[id].short} · ${stageStates[state]}`} onClick={() => setSelected(id === selected ? undefined : id)}>
               <span className={styles.stepMark} aria-hidden="true">{state === "complete" ? <Check size={17} /> : index + 1}</span>
@@ -161,23 +171,28 @@ const isRecruiting = (centre: Centre) => centre.status === "RECRUITING" || (!cen
 
 function TrialDetails({ item, specialist, origin }: { item: IngredientTimeline; specialist: boolean; origin?: [number, number] }) {
   const trials = item.trials ?? []
-  const scope = specialist ? trials : trials
+  const recruitingSites = trials
     .map((study) => ({ ...study, centres: study.centres.filter(isRecruiting), europeanCentres: study.europeanCentres?.filter(isRecruiting) }))
-    .filter((study) => study.centres.length || study.europeanCentres?.length)
+  const scope = recruitingSites.filter((study) => study.overallStatus === "RECRUITING"
+    && (specialist || study.centres.length || study.europeanCentres?.length))
   const active = sortIngredientTrialSites(scope, origin)
   const other = specialist ? trials.filter((study) => study.overallStatus !== "RECRUITING") : []
   return (
     <>
       {active.length > 0 && (
         <details className={styles.details}>
-          <summary>Studi in reclutamento e sedi · {active.length}</summary>
+          <summary>{specialist ? "Trial in reclutamento e sedi (NCT)" : "Studi in reclutamento e sedi"} · {active.length}</summary>
           <p className="fine">Il principio attivo può essere l’intervento studiato, il confronto o un trattamento di base.
             {origin && " Distanze indicative in linea d’aria tra i centri dei comuni."}
           </p>
+          {specialist && <p className="fine">
+            Apri il codice NCT e consulta «Contacts and Locations» per i recapiti pubblicati dalle sedi.
+            {" "}<Source id="ctis" />
+          </p>}
           <ul className={styles.trials}>
             {active.map(({ study, sites }) => (
               <li key={study.id}>
-                <p><strong>{studyPhase(study)}</strong>{specialist && <> · <StudyId study={study} /></>}</p>
+                <p><strong>{studyPhase(study)}</strong>{specialist && <> · {locationStatus(study.overallStatus)} · <StudyId study={study} /></>}</p>
                 <StudyCompletion study={study} neutral={specialist} />
                 {sites.length > 0 ? (
                   <ul className="plain-list">
@@ -189,7 +204,7 @@ function TrialDetails({ item, specialist, origin }: { item: IngredientTimeline; 
                       </li>
                     ))}
                   </ul>
-                ) : <p className="fine">Sedi non indicate nei dati mostrati.</p>}
+                ) : <p className="fine">Sedi italiane o europee in reclutamento non indicate nei dati mostrati.</p>}
               </li>
             ))}
           </ul>
@@ -214,17 +229,80 @@ function TrialDetails({ item, specialist, origin }: { item: IngredientTimeline; 
 
 function badge(item: IngredientTimeline) {
   if (item.demo) return "Iter italiano simulato"
+  if (item.status === "EMA_APPROVED_PENDING_IT" && item.aifaDate) return "Autorizzato in UE · stato del rimborso da verificare"
   if (item.phase) return `In fase ${item.phase}`
   if (item.status === "CLINICAL_TRIAL_ONLY" && item.documentedPhase) return `Fase ${item.documentedPhase} documentata`
   return statusNames[item.status]
 }
 
-function IngredientCard({ item, specialist, origin, checklist, checklistHref }: {
+function ProfessionalRegulation({ item, region }: { item: IngredientTimeline; region?: string }) {
+  const details = item.professional
+  const instrument = details?.instrument
+  const regional = region ? details?.regional?.filter((reference) => reference.region === region) : undefined
+  const aifa = details?.aifa
+  return (
+    <dl className={styles.regulation}>
+      <div>
+        <dt>AIFA · classe o regime</dt>
+        <dd>{item.className ?? "Da verificare per l’indicazione"}{aifa && <> · <ExternalReference href={aifa.href}>{aifa.label}</ExternalReference></>}</dd>
+      </div>
+      {details?.ema && <div><dt>EMA / UE</dt><dd><ExternalReference href={details.ema.href}>{details.ema.label}</ExternalReference></dd></div>}
+      <div>
+        <dt>Nota, Registro o Piano Terapeutico</dt>
+        <dd>{instrument ? <ExternalReference href={instrument.href}>{instrument.label}</ExternalReference> : "Applicabilità da verificare nelle fonti AIFA"}</dd>
+      </div>
+      <div>
+        <dt>PTR e centri prescrittori{region && ` · ${region}`}</dt>
+        <dd>{regional?.length ? regional.map((reference) => <p key={reference.href}><ExternalReference href={reference.href}>{reference.label}</ExternalReference></p>) :
+          region ? "Informazioni da verificare presso il servizio farmaceutico regionale" : "Da verificare nella Regione in cui operi"}</dd>
+      </div>
+      {details?.supply && <div><dt>Canale di erogazione</dt><dd>{details.supply}</dd></div>}
+    </dl>
+  )
+}
+
+function OrdinaryChecklist({ item, checked, onCheck }: {
+  item: IngredientTimeline
+  checked: readonly number[]
+  onCheck: (index: number) => void
+}) {
+  const source = item.professional?.aifa ? undefined : item.source ?? { href: sources.aifa.href, label: sources.aifa.name }
+  return (
+    <details className={styles.details} open>
+      <summary>Checklist per l’accesso tramite SSN · {checked.length}/{ordinarySteps.length}</summary>
+      <ul className="checks">
+        {ordinarySteps.map((step, index) => {
+          const done = checked.includes(index)
+          return (
+            <li key={step}>
+              <label className="check" data-done={done || undefined}>
+                <input type="checkbox" checked={done} onChange={() => onCheck(index)} />
+                <span className="check-box" aria-hidden="true"><Check size={16} strokeWidth={3} /></span>
+                <span>{step}</span>
+              </label>
+            </li>
+          )
+        })}
+      </ul>
+      <p className={`sources ${styles.checklistSources}`}>
+        {source && <ExternalReference href={source.href}>{source.label}</ExternalReference>}
+        <ExternalReference href={aifaNotes}>Note AIFA</ExternalReference>
+        <ExternalReference href={aifaInstruments}>AIFA · Elenco dei Registri e Piani Terapeutici</ExternalReference>
+      </p>
+    </details>
+  )
+}
+
+function IngredientCard({ item, specialist, origin, region, id, checklist, checklistHref, checked, onCheck }: {
   item: IngredientTimeline
   specialist: boolean
+  id: string
   origin?: [number, number]
+  region?: string
   checklist?: ReactNode
   checklistHref?: string
+  checked: readonly number[]
+  onCheck: (index: number) => void
 }) {
   const titleId = useId()
   const title = displayTitle(item.inn)
@@ -232,7 +310,7 @@ function IngredientCard({ item, specialist, origin, checklist, checklistHref }: 
   const clinical = item.status === "CLINICAL_TRIAL_ONLY"
 
   return (
-    <article className={`card ${styles.ingredient}`} aria-labelledby={titleId}>
+    <article id={id} className={`card ${styles.ingredient}`} aria-labelledby={titleId} tabIndex={-1}>
       <header className={styles.ingredientHead}>
         <div>
           <h3 id={titleId}>{title}</h3>
@@ -241,14 +319,18 @@ function IngredientCard({ item, specialist, origin, checklist, checklistHref }: 
         <span className={styles.badge} data-status={item.status}>{badge(item)}</span>
       </header>
 
+      {specialist && <ProfessionalRegulation item={item} region={region} />}
+      {specialist && item.regulatoryNote && <p>{item.regulatoryNote}</p>}
       <Timeline stages={item.stages} />
 
       {item.evidenceNote && <p className="fine">{item.evidenceNote}</p>}
       {clinical && !item.phase && item.documentedPhase && <p className="fine">La fase riportata è documentata in altri studi del registro. Per questa voce non risulta una fase in reclutamento nei dati mostrati.</p>}
       {item.emaDate && <p className="fine">Autorizzazione europea · <DateValue date={item.emaDate} /></p>}
       {item.aifaDate && <p className="fine">Provvedimento AIFA · <DateValue date={item.aifaDate} /></p>}
-      {specialist && item.className && <p><strong>Classe o regime AIFA</strong> · {item.className}</p>}
-      {specialist && item.regulatoryNote && <p>{item.regulatoryNote}</p>}
+      {specialist && item.status === "SSN_AVAILABLE" && <OrdinaryChecklist item={item} checked={checked} onCheck={onCheck} />}
+      {specialist && waiting && (checklist ?? (checklistHref
+        ? <Link className="button" href={checklistHref}>Apri le checklist di accesso anticipato</Link>
+        : <Source id="early" />))}
 
       {item.anchorStudy?.primaryCompletion?.date && (
         <div className={styles.studyDate}>
@@ -262,10 +344,9 @@ function IngredientCard({ item, specialist, origin, checklist, checklistHref }: 
       )}
 
       <TrialDetails item={item} specialist={specialist} origin={origin} />
-      {item.source && <ExternalReference href={item.source.href}>{item.source.label}</ExternalReference>}
-      {specialist && waiting && (checklist ?? (checklistHref
-        ? <Link className="button" href={checklistHref}>Apri le checklist di accesso anticipato</Link>
-        : <Source id="early" />))}
+      {item.source && (!specialist || (item.source.href !== item.professional?.aifa?.href &&
+        (item.status !== "SSN_AVAILABLE" || item.professional?.aifa))) &&
+        <ExternalReference href={item.source.href}>{item.source.label}</ExternalReference>}
       {!specialist && (
         <Ask item={{
           id: `principio-${item.inn}-${item.indication ?? ""}`, label: title,
@@ -276,16 +357,19 @@ function IngredientCard({ item, specialist, origin, checklist, checklistHref }: 
   )
 }
 
-export default function IngredientProgressSection({ items, specialist, origin, heading = "Percorso dei principi attivi", checklist, checklistHref }: {
+export default function IngredientProgressSection({ items, specialist, origin, region, showMatrix, heading = "Percorso dei principi attivi", checklist, checklistHref }: {
   items: readonly IngredientProgress[]
   specialist: boolean
   origin?: [number, number]
+  region?: string
+  showMatrix?: boolean
   heading?: string
   checklist?: ReactNode
   checklistHref?: string
 }) {
   const titleId = useId()
   const [selectedId, setSelectedId] = useState<string>()
+  const [checked, setChecked] = useState<Record<string, number[]>>({})
   const groups = buildIngredientProgress(items)
   const molecules = groups.flatMap(({ subgroups }) => subgroups.flatMap(({ molecules }) => molecules))
   const tabs = molecules.map((item) => ({
@@ -298,16 +382,31 @@ export default function IngredientProgressSection({ items, specialist, origin, h
   if (!first) return null
 
   const active = tabs.find(({ id }) => id === selectedId) ?? first
-  const card = <IngredientCard key={active.id} item={active.item} specialist={specialist} origin={origin}
-    checklist={checklist} checklistHref={checklistHref} />
+  const cardId = `${titleId}-card`
+  const checkKey = JSON.stringify([active.id, region])
+  const card = <IngredientCard key={active.id} id={cardId} item={active.item} specialist={specialist} origin={origin} region={region}
+    checklist={checklist} checklistHref={checklistHref} checked={checked[checkKey] ?? []} onCheck={toggleCheck} />
+
+  function toggleCheck(index: number) {
+    setChecked((previous) => {
+      const current = previous[checkKey] ?? []
+      return { ...previous, [checkKey]: current.includes(index) ? current.filter((value) => value !== index) : [...current, index] }
+    })
+  }
+
+  function selectFromMatrix(id: string) {
+    setSelectedId(id)
+    document.getElementById(tabs.length === 1 ? cardId : `${titleId}-tab-${id}`)?.focus()
+  }
 
   return (
     <section className="stack" aria-labelledby={titleId}>
       <h2 id={titleId}>{heading}</h2>
       <p className="fine">{disclaimer}</p>
+      {specialist && showMatrix && <ProfessionalMatrix rows={tabs} onSelect={selectFromMatrix} />}
       {tabs.length === 1 ? card : (
         <div className={styles.picker}>
-          <Tabs label="Scegli un principio attivo" items={tabs} active={active.id} onSelect={setSelectedId}>
+          <Tabs label="Scegli un principio attivo" items={tabs} active={active.id} idPrefix={titleId} onSelect={setSelectedId}>
             {(_, isActive) => isActive ? card : null}
           </Tabs>
         </div>
