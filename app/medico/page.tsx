@@ -63,7 +63,7 @@ export default function Doctor() {
           </section>
         )
       })()}
-      <p className="notice">Procedure sintetiche a scopo informativo: fa fede il testo AIFA vigente. VIA CURA non suggerisce terapie.</p>
+      <p className="notice">Procedure sintetiche a scopo informativo: fa fede il testo AIFA vigente. Filo Verde non suggerisce terapie.</p>
     </div>
   )
 }

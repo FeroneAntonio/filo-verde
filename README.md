@@ -1,8 +1,8 @@
-# FiloVerde
+# Filo Verde
 
-**La strada della cura, finalmente visibile.** Beautiful Hack 2026 · Hackathon 1 «Cure più veloci e sicure» · risponde a entrambe le challenge: *Ultimo Miglio* e *Farmaci Online Sicuri*.
+**Il filo che ti accompagna fino alla cura.** Beautiful Hack 2026 · Hackathon 1 «Cure più veloci e sicure» · risponde a entrambe le challenge: *Ultimo Miglio* e *Farmaci Online Sicuri*.
 
-La distanza tra una cura e chi ne ha bisogno ha due facce: **arrivare alla cura** (studi clinici, centri, documenti, attese) e **non perdersi online**, dove sei annunci illeciti su dieci non vengono riconosciuti. VIA CURA accompagna in entrambe, con fonti ufficiali e parole semplici. Accanto al medico, mai al suo posto.
+La distanza tra una cura e chi ne ha bisogno ha due facce: **arrivare alla cura** (studi clinici, centri, documenti, attese) e **non perdersi online**, dove sei annunci illeciti su dieci non vengono riconosciuti. Filo Verde accompagna in entrambe, con fonti ufficiali e parole semplici. Accanto al medico, mai al suo posto.
 
 ## Cosa fa
 

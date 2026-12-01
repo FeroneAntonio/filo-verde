@@ -214,10 +214,10 @@ function Travel({ condition }: { condition: Condition }) {
 
   function download() {
     if (!isValidDate(date)) { notify("Scegli una data valida"); return }
-    const ics = buildIcs({ title: `${kind} · VIA CURA`, date, daysBefore: before, note: `Promemoria per ${condition.name}. Prepara i documenti e, per dubbi, chiedi al medico o alla tua ASL.` })
+    const ics = buildIcs({ title: `${kind} · Filo Verde`, date, daysBefore: before, note: `Promemoria per ${condition.name}. Prepara i documenti e, per dubbi, chiedi al medico o alla tua ASL.` })
     const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }))
     const a = document.createElement("a")
-    a.href = url; a.download = "promemoria-via-cura.ics"; a.click()
+    a.href = url; a.download = "promemoria-filo-verde.ics"; a.click()
     URL.revokeObjectURL(url)
     notify("Promemoria pronto: aprilo per aggiungerlo al calendario")
   }

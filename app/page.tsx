@@ -2,7 +2,7 @@ import Link from "next/link"
 import { ArrowRight, Route, ShieldCheck, Stethoscope } from "lucide-react"
 import { Listen } from "./ui"
 
-const intro = "La distanza tra una cura e chi ne ha bisogno ha due facce. La prima: arrivare alla cura, tra studi clinici, centri, documenti e attese. La seconda: non perdersi online, dove sei annunci illeciti su dieci non vengono riconosciuti. VIA CURA ti accompagna in entrambe, insieme al tuo medico."
+const intro = "La distanza tra una cura e chi ne ha bisogno ha due facce. La prima: arrivare alla cura, tra studi clinici, centri, documenti e attese. La seconda: non perdersi online, dove sei annunci illeciti su dieci non vengono riconosciuti. Filo Verde ti accompagna in entrambe, insieme al tuo medico."
 
 const stops = ["Ricerca", "Europa", "Italia", "Regione", "Tu"]
 
@@ -14,7 +14,7 @@ export default function Home() {
           <div>
             <p className="kicker">Accanto al medico, mai al suo posto</p>
             <h1>La distanza dalla cura <em>ha due facce.</em></h1>
-            <p className="lead">Arrivare alla cura, e non perdersi online. VIA CURA ti accompagna in entrambe, con fonti ufficiali e parole semplici.</p>
+            <p className="lead">Arrivare alla cura, e non perdersi online. Filo Verde ti accompagna in entrambe, con fonti ufficiali e parole semplici.</p>
             <Listen text={intro} label="Ascolta la presentazione" />
           </div>
           <ol className="road" aria-label="Il percorso di una nuova cura, dalla ricerca a te">

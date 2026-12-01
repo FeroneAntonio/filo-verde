@@ -1,7 +1,7 @@
 /**
  * Adattatore per l'API pubblica v2 di ClinicalTrials.gov.
  * Si interroga SOLO con termini scelti da un elenco chiuso (mai testo libero dell'utente):
- * nessun dato personale lascia VIA CURA. Titoli e promotori non vengono mostrati, per non esporre
+ * nessun dato personale lascia Filo Verde. Titoli e promotori non vengono mostrati, per non esporre
  * nomi commerciali o aziende (regola 2 del bando): si mostrano fase, tipo di studio, centri e link alla scheda ufficiale.
  */
 export type Phase = "EARLY_PHASE1" | "PHASE1" | "PHASE2" | "PHASE3" | "PHASE4" | "NA"

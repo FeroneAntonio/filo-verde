@@ -1,4 +1,4 @@
-/** Fonti istituzionali e registri pubblici usati da VIA CURA. Data di consultazione mostrata accanto a ogni rimando. */
+/** Fonti istituzionali e registri pubblici usati da Filo Verde. Data di consultazione mostrata accanto a ogni rimando. */
 export const consulted = "1° dicembre 2026"
 
 export const sources = {
