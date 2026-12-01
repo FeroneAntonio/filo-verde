@@ -15,9 +15,8 @@ La distanza tra una cura e chi ne ha bisogno ha due facce: **arrivare alla cura*
 - **Scheda per il medico**: ogni elemento ha «Chiedi al medico». Le domande scelte formano una scheda che si può modificare e stampare.
 
 ### Comprare sicuro online (Farmaci Online Sicuri)
-- **Controlla un annuncio**: si incolla il testo di un post o di un messaggio. Il motore distingue la categoria dichiarata: medicinale, integratore alimentare o prodotto non chiaro. Segnala ricette aggirate, promesse di cura, ordini in chat e altri elementi da verificare.
 - **Verifica un sito**: accesso al registro del Ministero della Salute e ai registri nazionali UE tramite EMA. La demo separata usa indirizzi riservati `.test` e distingue presenza simulata in Italia, presenza simulata in un altro Stato UE e assenza dagli elenchi di prova.
-- **Allenati**: 6 annunci simulati per imparare a riconoscere i segnali, pensato per giovani e famiglie.
+- **Allenati**: sei annunci simulati per riconoscere i segnali da verificare. Seleziona i frammenti, leggi la spiegazione e completa il filo.
 
 ### Vista pubblica e vista specialistica
 La vista pubblica per pazienti e caregiver offre spiegazioni, orientamento ai servizi e riferimenti ai registri degli studi. La vista specialistica per medici e operatori autorizzati prevede documentazione, procedure e maggiori dettagli sugli studi. Nel prototipo è un’anteprima pubblica. Prima di attivare accessi differenziati, il progetto definirà contenuti, funzioni e permessi per ruolo in base alla normativa vigente.

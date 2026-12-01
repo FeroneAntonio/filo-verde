@@ -15,7 +15,7 @@ export type Profile = { kind: "cittadino"; name: string; city: string; region: s
 /** Dove la persona si è fermata: serve ai riquadri «riprendi» della sua area. Solo in memoria. */
 export type Progress = {
   sheet?: { id: string; name: string; tab: "studi" | "tappe" | "viaggio" }
-  quiz?: { answered: number; score: number; total: number }
+  quiz?: { answered: number; score: number; total: number; points?: number; maxPoints?: number }
   checklist?: { id: string; title: string; done: number; total: number }
   entry?: { id: string; title: string }
 }

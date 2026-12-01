@@ -308,8 +308,17 @@ details > summary { cursor: pointer; }
 .ad { display: grid; gap: .8rem; padding: 1.6rem; border-radius: var(--radius-xl); background: var(--bg); border: 1px solid var(--line); box-shadow: var(--shadow); max-width: 44rem; }
 .ad p { font-size: 1.2rem; }
 .ad-channel { background: var(--surface); color: var(--muted); }
-.answer-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
-.answer-q { width: 100%; font-weight: 700; font-size: 1.15rem; }
+.game-thread { display: flex; align-items: center; gap: .6rem; color: var(--primary-hover); }
+.game-thread svg { flex: 0 0 auto; }
+.game-thread-fill { transition: stroke-dashoffset .6s var(--ease); }
+.game-fragments { display: flex; flex-wrap: wrap; gap: .5rem; }
+.frag { display: inline-flex; flex-direction: column; justify-content: center; gap: .15rem; min-width: 0; min-height: 3rem; padding: .35rem .7rem; border: 2px solid var(--line); border-radius: var(--radius); background: var(--bg); color: var(--text); text-align: start; overflow-wrap: anywhere; }
+button.frag:hover { border-color: var(--primary); }
+.frag[aria-pressed="true"], .frag[data-state="trovato"] { border-color: var(--primary); background: var(--tint); }
+.frag[data-state="sfuggito"] { border-color: var(--warn); border-style: dashed; background: var(--warn-bg); }
+.frag[data-state="in-piu"] { border-color: var(--info); background: var(--info-bg); }
+.frag[data-state="neutro"] { border-color: transparent; padding-inline: .5rem; }
+.frag-state { display: inline-flex; align-items: center; gap: .25rem; font-size: .85rem; font-weight: 700; }
 .tags { display: flex; flex-wrap: wrap; gap: .4rem; }
 .tags li { padding: .2rem .75rem; border-radius: 999px; background: var(--bg); font-weight: 700; font-size: .9rem; }
 .registry-badge { justify-self: start; }
