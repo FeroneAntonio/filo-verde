@@ -1,3 +1,4 @@
+import type { ProductKind } from "./ad-check"
 import type { SourceId } from "./sources"
 
 /** Documenti da portare quando ci si cura lontano da casa. Informazioni generali: i dettagli dipendono da Regione e ASL. */
@@ -28,26 +29,26 @@ export const glossary: Record<string, string> = {
 }
 
 /** Annunci simulati per l'allenamento. Nessun riferimento a venditori, prodotti o marchi reali. */
-export type QuizItem = { id: string; channel: string; text: string; risky: boolean; lesson: string }
+export type QuizItem = { id: string; channel: string; kind: ProductKind; text: string; risky: boolean; lesson: string }
 export const quiz: QuizItem[] = [
-  { id: "q1", channel: "Post sui social", risky: true,
-    text: "Perdi 10 chili in un mese con le nostre capsule dimagranti 🔥 Risultati garantiti, senza ricetta! Scrivimi su WhatsApp.",
-    lesson: "Tre segnali insieme: niente ricetta, promessa garantita, acquisto in chat privata." },
-  { id: "q2", channel: "Sito di una farmacia", risky: false,
+  { id: "q1", channel: "Post sui social", kind: "incerto", risky: true,
+    text: "Perdi 10 chili in un mese con le nostre capsule dimagranti 🔥 Risultati garantiti, senza ricetta! Scrivimi in chat privata.",
+    lesson: "I risultati garantiti e l’invito in chat sono segnali. La parola «dimagrante» e la forma in capsule non dicono se è un medicinale." },
+  { id: "q2", channel: "Sito di una farmacia", kind: "medicinale", risky: false,
     text: "Farmacia online con logo comune cliccabile che apre la scheda sul sito del Ministero. Vende solo prodotti da banco, con partita IVA e farmacista responsabile indicati.",
-    lesson: "È così che si presenta un venditore autorizzato: logo comune che rimanda a salute.gov.it e solo medicinali senza ricetta." },
-  { id: "q3", channel: "Messaggio privato", risky: true,
+    lesson: "Per i medicinali senza ricetta, verifica che il logo apra la scheda del venditore sul sito del Ministero e che l’indirizzo coincida." },
+  { id: "q3", channel: "Messaggio privato", kind: "medicinale", risky: true,
     text: "Ciao! Ho antibiotici originali, spedizione discreta in 24 ore. Pagamento con ricarica, solo oggi sconto del 70%.",
-    lesson: "Antibiotici senza ricetta, spedizione «discreta», ricarica e fretta: un canale da evitare." },
-  { id: "q4", channel: "Annuncio online", risky: true,
+    lesson: "La vendita di antibiotici è un segnale da verificare. L’annuncio chiede anche una ricarica e mette fretta." },
+  { id: "q4", channel: "Annuncio online", kind: "integratore", risky: true,
     text: "Integratore miracoloso che guarisce l’ansia e l’insonnia, 100% naturale e senza effetti collaterali.",
-    lesson: "Nessun prodotto «guarisce» o è «senza effetti collaterali». Per ansia e sonno parla con il medico." },
-  { id: "q5", channel: "Newsletter della farmacia", risky: false,
-    text: "Promemoria: in farmacia è disponibile la campagna antinfluenzale. Prenota con il tuo farmacista o chiedi al medico di famiglia.",
-    lesson: "Un’informazione che ti rimanda al farmacista e al medico, senza vendere nulla in chat." },
-  { id: "q6", channel: "Commento sotto un video", risky: true,
+    lesson: "Gli integratori sono alimenti. L’annuncio attribuisce loro un effetto di cura e promette assenza di effetti collaterali." },
+  { id: "q5", channel: "Pagina di un negozio", kind: "integratore", risky: false,
+    text: "Integratore alimentare di vitamina C. Ingredienti e avvertenze in etichetta. Dati del rivenditore nella pagina Contatti.",
+    lesson: "L’annuncio presenta un alimento e rimanda all’etichetta. Il logo per la vendita di medicinali non si usa sulle pagine degli integratori." },
+  { id: "q6", channel: "Commento sotto un video", kind: "incerto", risky: true,
     text: "Lo prendo anch’io per la palestra, ormoni dall’estero senza controlli. Per info contattami in direct.",
-    lesson: "Ormoni senza ricetta, provenienza sconosciuta e acquisto in privato: rischi seri per la salute." },
+    lesson: "Il riferimento agli ormoni merita una verifica. L’annuncio invita anche a spostarsi in chat e promette una spedizione senza controlli." },
 ]
 
 /** Elenco SIMULATO per la demo: nessun sito reale viene giudicato. */

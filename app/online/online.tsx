@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { BadgeCheck, CircleAlert, CloudOff, Gamepad2, Info, MessageSquareWarning, MousePointerClick, RotateCcw, ScanSearch, ShieldCheck, ShieldX, ThumbsDown, ThumbsUp, TriangleAlert } from "lucide-react"
-import { checkAd, levelLabel, type AdResult } from "@/lib/ad-check"
+import { checkAd, levelLabel, type AdResult, type ProductKind } from "@/lib/ad-check"
 import { checkDomain, demoDomains, quiz, type DomainResult } from "@/lib/content"
+import type { SourceId } from "@/lib/sources"
 import { Listen, Source, Term } from "../ui"
 import { Tabs } from "../tabs"
 
@@ -20,7 +21,7 @@ export default function Online() {
     <div className="shell page">
       <p className="kicker">Comprare sicuro online</p>
       <h1>Prima di comprare, <em>un controllo.</em></h1>
-      <p className="lead">In Italia online si possono vendere solo <Term name="Farmaco SOP/OTC">medicinali senza ricetta</Term>, e solo da venditori autorizzati. Sei annunci illeciti su dieci non vengono riconosciuti: ti aiutiamo a vederli.</p>
+      <p className="lead">In Italia i venditori autorizzati possono vendere online solo <Term name="Farmaco SOP/OTC">medicinali senza ricetta</Term>. Gli integratori alimentari seguono regole diverse. Qui puoi riconoscere segnali da verificare prima di acquistare.</p>
 
       <Tabs label="Strumenti" items={tabs} active={tab} onSelect={setTab}>
         {(id, active) => active && (id === "annuncio" ? <AdChecker /> : id === "sito" ? <SiteChecker /> : <Training />)}
@@ -29,20 +30,50 @@ export default function Online() {
   )
 }
 
+const productLabels: Record<ProductKind, string> = {
+  incerto: "Non è chiaro",
+  medicinale: "Medicinale",
+  integratore: "Integratore alimentare",
+}
+
+const productGuidance: Record<ProductKind, { next: string; sources: SourceId[] }> = {
+  medicinale: {
+    next: "Sulla pagina di vendita cerca il logo comune, apri la scheda del venditore sul sito del Ministero e confronta l’indirizzo. Per verificare se serve la ricetta, chiedi al farmacista.",
+    sources: ["logo", "ministry"],
+  },
+  integratore: {
+    next: "Leggi etichetta, ingredienti e avvertenze. Il logo dei medicinali non si usa su queste pagine. Il registro del Ministero elenca i prodotti notificati: l’iscrizione non equivale a un’approvazione né indica che il prodotto sia adatto a te. Se hai dubbi parlane con il medico o il farmacista.",
+    sources: ["integratori", "registroIntegratori", "logo"],
+  },
+  incerto: {
+    next: "Prima di acquistare, controlla il nome e la categoria dichiarata sulla confezione o chiedi al farmacista. Se è un medicinale, verifica il logo comune e l’elenco del Ministero. Se è un integratore, controlla etichetta e avvertenze.",
+    sources: ["logo", "ministry", "integratori"],
+  },
+}
+
 const examples = [
-  "Capsule dimagranti senza ricetta, risultati garantiti! Scrivimi su WhatsApp, pago anche con ricarica.",
-  "Solo oggi sconto del 70% su tutti i prodotti, spedizione discreta dall’estero.",
-  "In farmacia trovi la campagna antinfluenzale: chiedi al tuo farmacista.",
-]
+  { title: "Antibiotici in chat", kind: "medicinale", text: "Antibiotici senza ricetta, scrivimi in privato. Pagamento con ricarica." },
+  { title: "Integratore con etichetta", kind: "integratore", text: "Integratore alimentare di vitamina C. Ingredienti e avvertenze in etichetta. Dati del rivenditore nella pagina Contatti." },
+  { title: "Integratore che promette una cura", kind: "integratore", text: "Integratore miracoloso che guarisce l’ansia e l’insonnia, senza effetti collaterali." },
+] as const
 
 function AdChecker() {
   const [text, setText] = useState("")
+  const [kind, setKind] = useState<ProductKind>("incerto")
   const [result, setResult] = useState<AdResult | null>(null)
   const tone = result?.level === "alto" ? "danger" : result?.level === "medio" ? "warn" : result?.level === "basso" ? "info" : "ok"
-  const spoken = result ? `${levelLabel[result.level]}. ${result.signals.map((s) => `${s.title}. ${s.why}`).join(" ")}` : ""
+  const guidance = productGuidance[kind]
+  const spoken = result ? `${levelLabel[result.level]}. ${result.signals.map((signal) => `${signal.title}. ${signal.why}`).join(" ")} ${guidance.next}` : ""
   return (
     <div className="stack">
-      <form className="card" onSubmit={(e) => { e.preventDefault(); setResult(checkAd(text)) }}>
+      <form className="card" onSubmit={(event) => { event.preventDefault(); setResult(checkAd(text, kind)) }}>
+        <label className="field" htmlFor="tipo-prodotto">Come si presenta il prodotto?
+          <select id="tipo-prodotto" value={kind} aria-describedby="aiuto-tipo-prodotto"
+            onChange={(event) => { setKind(event.target.value as ProductKind); setResult(null) }}>
+            {Object.entries(productLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+        <p id="aiuto-tipo-prodotto" className="fine">Usa la categoria indicata nell’annuncio o sulla confezione. Le parole «capsule» e «dimagrante» da sole non bastano.</p>
         <label className="field" htmlFor="annuncio">Incolla il testo di un annuncio, un post o un messaggio
           <textarea id="annuncio" rows={4} maxLength={2000} value={text} onChange={(e) => { setText(e.target.value); setResult(null) }} placeholder="Es. «Farmaco dimagrante senza ricetta, scrivimi in privato…»" />
         </label>
@@ -50,7 +81,11 @@ function AdChecker() {
         <div className="row wrap">
           <button className="button primary" type="submit" disabled={!text.trim()}><ScanSearch aria-hidden="true" size={20} />Controlla</button>
           <span className="fine">Prova con un esempio:</span>
-          {examples.map((ex, i) => <button key={ex} type="button" className="chip" onClick={() => { setText(ex); setResult(checkAd(ex)) }}>Esempio {i + 1}</button>)}
+          {examples.map((example) => <button key={example.title} type="button" className="chip" onClick={() => {
+            setKind(example.kind)
+            setText(example.text)
+            setResult(checkAd(example.text, example.kind))
+          }}>{example.title}</button>)}
         </div>
       </form>
 
@@ -71,9 +106,9 @@ function AdChecker() {
                   </li>
                 ))}
               </ul>
-            ) : <p>Non abbiamo trovato i segnali più comuni. Non è una garanzia: controlla sempre che il venditore sia nell’elenco ufficiale e mostri il logo comune.</p>}
-            <p className="next"><strong>Cosa fare:</strong> non acquistare in chat private. Verifica il sito nell’elenco del Ministero e chiedi al farmacista. Per segnalare, consulta AIFA.</p>
-            <div className="sources"><Source id="ministry" /><Source id="crime" /></div>
+            ) : <p>Il testo non contiene i segnali cercati. Prima di acquistare, verifica il prodotto e il venditore.</p>}
+            <p className="next">{guidance.next}</p>
+            <div className="sources">{guidance.sources.map((id) => <Source key={id} id={id} />)}</div>
           </section>
         )}
       </div>
@@ -96,6 +131,7 @@ function SiteChecker() {
   return (
     <div className="stack">
       <form className="card" onSubmit={(e) => { e.preventDefault(); setResult(checkDomain(domain)) }}>
+        <p>Questa verifica riguarda i siti che vendono medicinali senza ricetta. Il logo comune si usa sulle pagine di vendita di quei medicinali.</p>
         <label className="field" htmlFor="dominio">Indirizzo del sito
           <input id="dominio" value={domain} maxLength={512} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="farmacia-demo.test" onChange={(e) => { setDomain(e.target.value); setResult(null) }} />
         </label>
@@ -107,7 +143,7 @@ function SiteChecker() {
       <div role="status">{shown && <section className="result" data-tone={shown.tone}><h2><shown.icon aria-hidden="true" size={28} />{shown.title}</h2><p>{shown.text}</p></section>}</div>
       <ol className="info-cards three">
         {[
-          { icon: BadgeCheck, title: "1. Cerca il logo comune", text: "I venditori autorizzati lo mostrano in ogni pagina di vendita." },
+          { icon: BadgeCheck, title: "1. Cerca il logo comune", text: "I venditori autorizzati lo mostrano sulle pagine dove vendono medicinali senza ricetta." },
           { icon: MousePointerClick, title: "2. Cliccalo", text: "Deve aprire la scheda del venditore sul sito del Ministero della Salute." },
           { icon: ScanSearch, title: "3. Confronta l’indirizzo", text: "L’indirizzo del sito deve coincidere con quello della scheda ufficiale." },
         ].map(({ icon: Icon, title, text }) => <li key={title}><Icon aria-hidden="true" size={26} /><h3>{title}</h3><p>{text}</p></li>)}
@@ -151,20 +187,20 @@ function Training() {
   }
 
   const correct = answer !== null && answer === item.risky
-  const signals = checkAd(item.text).signals
+  const signals = checkAd(item.text, item.kind).signals
   return (
     <div className="stack">
       <p className="row-between" ref={answer === null ? (node) => { heading.current = node } : undefined} tabIndex={-1}><span className="kicker">Annuncio {index + 1} di {quiz.length} · simulato</span><span className="progress-pill">Punteggio {score}</span></p>
       <article className="ad" aria-label={`Annuncio simulato: ${item.channel}`}>
-        <span className="ad-channel">{item.channel}</span>
+        <span className="ad-channel">{item.channel} · {productLabels[item.kind]}</span>
         <p>{item.text}</p>
         <Listen text={item.text} />
       </article>
       {answer === null ? (
         <div className="answer-row">
           <p className="answer-q">Ci sono segnali d’allarme?</p>
-          <button type="button" className="button danger" onClick={() => choose(true)}><ThumbsDown aria-hidden="true" size={22} />Sì, non mi fido</button>
-          <button type="button" className="button ok" onClick={() => choose(false)}><ThumbsUp aria-hidden="true" size={22} />No, sembra sicuro</button>
+          <button type="button" className="button danger" onClick={() => choose(true)}><ThumbsDown aria-hidden="true" size={22} />Sì, vedo segnali</button>
+          <button type="button" className="button ok" onClick={() => choose(false)}><ThumbsUp aria-hidden="true" size={22} />Non ne vedo</button>
         </div>
       ) : (
         <section className="result" data-tone={correct ? "ok" : "warn"} role="status">

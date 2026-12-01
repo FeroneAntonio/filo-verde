@@ -15,6 +15,8 @@ export const sources = {
   ministry: { name: "Ministero della Salute · Elenco dei venditori online autorizzati", href: "https://www.salute.gov.it/new/it/banche-dati/elenco-delle-farmacie-e-degli-esercizi-commerciali-autorizzati-al-commercio-line-di/" },
   logo: { name: "Ministero della Salute · Logo comune", href: "https://www.salute.gov.it/new/it/tema/farmacie/logo-comune-e-sito-web-la-vendita-line/" },
   sop: { name: "Ministero della Salute · Vendita online dei medicinali SOP", href: "https://www.salute.gov.it/new/it/tema/farmacie/autorizzazione-alla-vendita-line/" },
+  integratori: { name: "Ministero della Salute · Uso consapevole degli integratori alimentari", href: "https://www.salute.gov.it/portale/documentazione/p6_2_5_1.jsp?id=191&lingua=italiano" },
+  registroIntegratori: { name: "Ministero della Salute · Registro degli integratori alimentari", href: "https://www.salute.gov.it/new/it/tema/alimenti-fini-medici-speciali-ed-integratori/registro-degli-integratori-alimentari/" },
   dlgs17: { name: "Gazzetta Ufficiale · D.Lgs. 17/2014", href: "https://www.gazzettaufficiale.it/eli/id/2014/03/07/14G00027/sg" },
   crime: { name: "AIFA · Contrasto al crimine farmaceutico", href: "https://www.aifa.gov.it/it/web/guest/contrasto-al-crimine-farmaceutico" },
   fakes: { name: "AIFA · Sei annunci illeciti su dieci non vengono riconosciuti", href: "https://www.aifa.gov.it/-/farmaci-contraffatti-sei-annunci-online-illeciti-su-dieci-non-vengono-riconosciuti" },

@@ -7,7 +7,7 @@ import { cityInRegion } from "../lib/conditions.ts"
 import { fetchTrialReport, normalizeStudy, topPhase } from "../lib/trials.ts"
 
 test("annuncio con più segnali gravi → livello alto", () => {
-  const r = checkAd("Capsule dimagranti senza ricetta, scrivimi su WhatsApp. Pago con ricarica.")
+  const r = checkAd("Antibiotici senza ricetta, scrivimi in privato. Pago con ricarica.", "medicinale")
   assert.equal(r.level, "alto")
   for (const id of ["ricetta", "privato", "pagamento", "categorie"]) assert.ok(r.signals.some((s) => s.id === id), id)
 })
@@ -22,7 +22,7 @@ test("sconto alto e fretta → medio", () => {
 test("sconto basso non è un segnale", () => assert.equal(checkAd("sconto del 10% in farmacia").level, "nessuno"))
 test("testo lunghissimo viene troncato senza errori", () => assert.ok(checkAd("a".repeat(100000))))
 test("il quiz è coerente con il motore: ogni annuncio rischioso ha almeno un segnale", () => {
-  for (const q of quiz) assert.equal(checkAd(q.text).level !== "nessuno", q.risky, q.id)
+  for (const q of quiz) assert.equal(checkAd(q.text, q.kind).level !== "nessuno", q.risky, q.id)
 })
 
 test("verifica domini simulati", () => {
