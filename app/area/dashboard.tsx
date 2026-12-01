@@ -11,7 +11,7 @@ type Service = { href: string; icon: LucideIcon; title: string; text: string; it
 // Due servizi per profilo, come le due sfide del bando: niente scorciatoie che duplicano le sezioni.
 const citizenServices: Service[] = [
   { href: "/cura", icon: Route, title: "Percorso di cura", text: "Dalla patologia agli studi aperti, fino alla visita.",
-    items: ["Schede in parole semplici e studi clinici aperti", "La tua ASL, documenti e promemoria delle scadenze", "Domande per il medico in un PDF pronto"] },
+    items: ["Schede in parole semplici e studi clinici aperti", "Domande per il medico in un PDF pronto"] },
   { href: "/online", icon: ShieldCheck, title: "Farmaci online sicuri", text: "Prima di comprare medicinali o integratori, un controllo.",
     items: ["Verifica un sito nel registro ufficiale", "Allenati con Smaschera l’annuncio"] },
 ]

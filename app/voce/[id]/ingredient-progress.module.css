@@ -115,14 +115,13 @@
 .step:not(:last-child)::after {
   content: "";
   position: absolute;
-  inset: 1.08rem -50% auto 50%;
-  height: .42rem;
-  border-block: 1px dashed var(--field);
+  inset: 1.25rem -50% auto 50%;
+  height: 2px;
+  background: var(--line);
 }
 
 .step[data-joined]::after {
-  border-block: 2px solid var(--primary);
-  border-block-end-color: var(--accent);
+  background: var(--primary);
 }
 
 .step button {
@@ -178,17 +177,6 @@
   border-color: var(--primary);
   background: var(--tint);
   color: var(--dark-2);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .step[data-state="current"] .stepMark {
-    animation: active-step 2.4s ease-out 2;
-  }
-}
-
-@keyframes active-step {
-  from { box-shadow: 0 0 0 3px var(--tint-2); }
-  to { box-shadow: 0 0 0 9px transparent; }
 }
 
 .step[data-state="complete"] .stepMark {
