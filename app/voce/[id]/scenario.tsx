@@ -78,20 +78,21 @@ function ReferenceCentres({ heading, centres, origin, city, note, trialSites }: 
   const [recruiting, setRecruiting] = useState(false)
   const showTrialSites = recruiting && Boolean(trialSites?.length)
 
+  const controls = trialSites?.length ? (
+    <div className={styles.centreViews} role="group" aria-label="Vista della mappa">
+      <button type="button" className={`button ${!showTrialSites ? "primary" : ""}`} aria-pressed={!showTrialSites}
+        aria-controls="scenario-map" onClick={() => setRecruiting(false)}>Centri SSN</button>
+      <button type="button" className={`button ${showTrialSites ? "primary" : ""}`} aria-pressed={showTrialSites}
+        aria-controls="scenario-map" onClick={() => setRecruiting(true)}>Sedi in reclutamento</button>
+    </div>
+  ) : undefined
+
   return (
-    <div className="stack">
-      {Boolean(trialSites?.length) && <div className={styles.centreViews} role="group" aria-label="Vista della mappa">
-        <button type="button" className={`button ${!showTrialSites ? "primary" : ""}`} aria-pressed={!showTrialSites}
-          aria-controls="scenario-map" onClick={() => setRecruiting(false)}>Centri SSN</button>
-        <button type="button" className={`button ${showTrialSites ? "primary" : ""}`} aria-pressed={showTrialSites}
-          aria-controls="scenario-map" onClick={() => setRecruiting(true)}>Sedi in reclutamento</button>
-      </div>}
-      <div id="scenario-map">
-        <CentresMap key={showTrialSites ? "reclutamento" : "ssn"} id="scenario-centri"
-          heading={showTrialSites ? "Sedi italiane in reclutamento" : heading} origin={origin} city={city}
-          note={showTrialSites ? "ClinicalTrials.gov · Stato di reclutamento dichiarato per la singola sede." : note}
-          centres={showTrialSites && trialSites ? trialSites : centres.map((centre) => ({ ...centre, id: `${centre.city}-${centre.name}` }))} />
-      </div>
+    <div id="scenario-map">
+      <CentresMap id="scenario-centri" controls={controls}
+        heading={showTrialSites ? "Sedi italiane in reclutamento" : heading} origin={origin} city={city}
+        note={showTrialSites ? "ClinicalTrials.gov · Stato di reclutamento dichiarato per la singola sede." : note}
+        centres={showTrialSites && trialSites ? trialSites : centres.map((centre) => ({ ...centre, id: `${centre.city}-${centre.name}` }))} />
     </div>
   )
 }

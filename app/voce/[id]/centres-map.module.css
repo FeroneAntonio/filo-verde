@@ -21,38 +21,68 @@
     align-items: start;
   }
 
-  .centres {
-    max-block-size: 32rem;
-    overflow-y: auto;
-    scrollbar-gutter: stable;
-  }
 }
 
-.figure {
-  display: grid;
-  gap: .6rem;
-  min-width: 0;
-}
-
-.toolbar,
+.controls,
+.pagination,
 .mapActions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .3rem;
+  gap: .35rem;
 }
 
-.toolbar {
-  justify-content: space-between;
+.controls { justify-content: space-between; }
+
+.search {
+  flex: 1 1 15rem;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding-inline: .65rem;
+  min-height: 2.5rem;
+  border: 1px solid var(--field);
+  border-radius: .5rem;
+  background: var(--bg);
 }
+
+.search svg { flex: none; color: var(--primary); }
+.search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.4rem;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+
+.results,
+.figure {
+  display: grid;
+  align-content: start;
+  gap: .38rem;
+  min-width: 0;
+}
+
+.pagination { justify-content: space-between; }
+
+.stageFrame { position: relative; }
 
 .mapStatus {
+  position: absolute;
+  z-index: 2;
+  inset: .5rem auto auto .5rem;
+  padding: .2rem .55rem;
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  background: var(--bg);
+  pointer-events: none;
   color: var(--dark-2);
   font-weight: 700;
 }
 
-.mapActions button,
-.selection button {
+.mapActions button {
   min-width: 2.5rem;
   min-height: 2.5rem;
   padding: .2rem .55rem;
@@ -77,8 +107,7 @@
   position: relative;
   isolation: isolate;
   width: 100%;
-  aspect-ratio: 1.18;
-  min-block-size: 15rem;
+  block-size: clamp(14rem, 42vh, 30rem);
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -177,16 +206,15 @@
 
 .centres {
   display: grid;
-  gap: .55rem;
+  gap: .4rem;
   min-width: 0;
-  padding: .2rem .35rem;
 }
 
 .centre {
   display: grid;
   justify-items: start;
   gap: .15rem;
-  padding: .55rem .7rem;
+  padding: .4rem .6rem;
   border: 1px solid var(--line);
   border-inline-start: 3px solid transparent;
   border-radius: var(--radius);
@@ -205,7 +233,7 @@
   align-self: stretch;
   gap: .55rem;
   width: 100%;
-  min-height: 2.65rem;
+  min-height: 2rem;
   padding: .1rem 0;
   text-align: start;
   border: 0;
@@ -217,8 +245,13 @@
   text-decoration: underline;
 }
 
-.centreButton > span {
-  display: grid;
+.centreButton > span { display: grid; min-width: 0; }
+.centreButton strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.2;
 }
 
 .centrePin {
@@ -230,31 +263,30 @@
 .links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 1rem;
+  gap: 0 .65rem;
 }
 
-.selection {
-  display: grid;
-  gap: .35rem;
-  padding: .65rem .75rem;
-  border-inline-start: 3px solid var(--primary);
-  border-radius: .25rem;
-  background: var(--tint);
+.links :global(.link) { min-height: 1.65rem; font-size: .88rem; }
+
+.caption,
+.note { line-height: 1.35; }
+
+.selection > p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
 }
 
-.selection ul {
-  display: grid;
-  gap: .35rem;
-}
+.selection button { border: 0; background: transparent; padding: 0; }
 
-.selection button {
-  width: 100%;
-  text-align: start;
-}
-
-.selection button[aria-pressed="true"],
-.mapActions button:not(:disabled):hover,
-.selection button:hover {
+.mapActions button:not(:disabled):hover {
   border-color: var(--primary);
   background: var(--tint-2);
+}
+
+
+@media (max-height: 680px) {
+  .section { gap: .5rem; padding: .8rem; }
+  .stage { block-size: clamp(11rem, 39vh, 23rem); }
 }

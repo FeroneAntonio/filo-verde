@@ -82,3 +82,6 @@
   flex-wrap: wrap;
   gap: .5rem;
 }
+
+
+.centreViews :global(.button) { min-height: 2.5rem; padding: .35rem .75rem; }

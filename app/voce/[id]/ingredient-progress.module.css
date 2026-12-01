@@ -1,12 +1,23 @@
 .picker > :global(.tabs) {
-  border-radius: var(--radius);
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
 .picker :global(.tabs) button {
   justify-content: flex-start;
-  padding: .5rem .85rem;
-  border-radius: .5rem;
+  min-height: 2.5rem;
+  padding: .35rem .85rem;
+  border: 1px solid var(--primary);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--primary);
   text-align: left;
+}
+
+.picker :global(.tabs) button[aria-selected="true"] {
+  background: var(--grad);
+  color: #fff;
 }
 
 .picker :global(.tabs) small {

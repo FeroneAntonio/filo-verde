@@ -1,8 +1,9 @@
 "use client"
 
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react"
 import Link from "next/link"
-import { ArrowUpRight, MapPin, Minus, Plus } from "lucide-react"
+import { ArrowUpRight, ChevronLeft, ChevronRight, MapPin, Minus, Plus, Search } from "lucide-react"
+import { normalizeCatalog } from "@/lib/catalog-types"
 import { cityCoordinates, distanceKm } from "@/lib/geo"
 import outline from "./italy-outline.json"
 import styles from "./centres-map.module.css"
@@ -26,6 +27,7 @@ type CentresMapProps = {
   origin?: [number, number]
   city?: string
   note?: string
+  controls?: ReactNode
   id: string
 }
 
@@ -74,14 +76,23 @@ function withinMap(x: number, y: number) {
   return { x: Math.max(0, Math.min(outline.width, x)), y: Math.max(0, Math.min(outline.height, y)) }
 }
 
-export default function CentresMap({ heading, centres, origin, city, note, id }: CentresMapProps) {
+export default function CentresMap({ heading, centres, origin, city, note, controls, id }: CentresMapProps) {
   const stage = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag>(null)
   const [size, setSize] = useState({ width: 440, height: 360 })
+  const [query, setQuery] = useState("")
+  const [page, setPage] = useState(0)
+  const [centresPerPage, setCentresPerPage] = useState(3)
+  const pendingFocus = useRef<string>(null)
   const [selectedId, setSelectedId] = useState<string>()
   const [camera, setCamera] = useState<Camera>(italy)
   const [dragging, setDragging] = useState(false)
-  const rows: MapRow[] = centres.map((centre) => {
+  const terms = normalizeCatalog(query).split(" ").filter(Boolean)
+  const rows: MapRow[] = centres.filter((centre) => {
+    if (!terms.length) return true
+    const text = normalizeCatalog([centre.name, centre.city, centre.region, centre.address].join(" "))
+    return terms.every((term) => text.includes(term))
+  }).map((centre) => {
     const coordinates = centre.coordinates ?? cityCoordinates(centre.city)
     return {
       ...centre,
@@ -92,7 +103,11 @@ export default function CentresMap({ heading, centres, origin, city, note, id }:
     || a.city.localeCompare(b.city, "it") || a.name.localeCompare(b.name, "it"))
   const rowId = (centreId: string) => `${id}-centro-${encodeURIComponent(centreId)}`
   const selected = rows.find((row) => row.id === selectedId)
-  const sameCity = selected?.point ? rows.filter((row) => row.point && row.city === selected.city) : []
+  const hasOtherCityCentres = selected && rows.some((row) => row.id !== selected.id && row.city === selected.city)
+  const pageCount = Math.max(1, Math.ceil(rows.length / centresPerPage))
+  const visiblePage = Math.min(page, pageCount - 1)
+  const firstIndex = visiblePage * centresPerPage
+  const visibleRows = rows.slice(firstIndex, firstIndex + centresPerPage)
   const scale = Math.min(size.width / outline.width, size.height / outline.height) * camera.zoom
   const offset = { x: size.width / 2 - camera.x * scale, y: size.height / 2 - camera.y * scale }
   const markers = markersFor(rows, selectedId, scale)
@@ -109,7 +124,35 @@ export default function CentresMap({ heading, centres, origin, city, note, id }:
     observer.observe(element)
     measure()
     return () => observer.disconnect()
-  }, [centres.length])
+  }, [])
+
+  useEffect(() => {
+    const shortViewport = window.matchMedia("(max-height: 680px)")
+    const updatePageSize = () => setCentresPerPage(shortViewport.matches ? 2 : 3)
+    updatePageSize()
+    shortViewport.addEventListener("change", updatePageSize)
+    return () => shortViewport.removeEventListener("change", updatePageSize)
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!pendingFocus.current) return
+    const item = document.getElementById(pendingFocus.current)
+    if (!item) return
+    pendingFocus.current = null
+    item.focus({ preventScroll: true })
+  }, [visiblePage, selectedId])
+
+  useLayoutEffect(() => {
+    setPage(0)
+    setSelectedId(undefined)
+    setCamera(italy)
+  }, [heading])
+
+  function searchCentres(value: string, keepSelection = false) {
+    setQuery(value)
+    setPage(0)
+    if (!keepSelection) reset()
+  }
 
   function activate(row: MapRow, revealInList = false) {
     setSelectedId(row.id)
@@ -118,9 +161,13 @@ export default function CentresMap({ heading, centres, origin, city, note, id }:
       setCamera((current) => ({ ...point, zoom: Math.max(current.zoom, cityZoom) }))
     }
     if (revealInList) {
-      const item = document.getElementById(rowId(row.id))
-      item?.focus({ preventScroll: true })
-      item?.scrollIntoView({ block: "nearest", behavior: "instant" })
+      const target = rowId(row.id)
+      const item = document.getElementById(target)
+      if (item) item.focus({ preventScroll: true })
+      else {
+        pendingFocus.current = target
+        setPage(Math.floor(rows.indexOf(row) / centresPerPage))
+      }
     }
   }
 
@@ -174,16 +221,28 @@ export default function CentresMap({ heading, centres, origin, city, note, id }:
   return (
     <section className={styles.section} aria-labelledby={`${id}-titolo`}>
       <h3 id={`${id}-titolo`}><MapPin size={21} aria-hidden="true" />{heading}</h3>
-      {note && <p className="fine">{note}</p>}
-      {origin && (
-        <p className="fine">
-          Distanze indicative in linea d’aria{city ? ` dal centro di ${city}` : ""}.
-        </p>
-      )}
-      {rows.length ? (
-        <div className={styles.layout}>
+      <div className={styles.controls}>
+        {controls}
+        <label className={styles.search}>
+          <Search size={18} aria-hidden="true" />
+          <span className="visually-hidden">Cerca un centro, un comune o una regione</span>
+          <input type="search" value={query} onChange={(event) => searchCentres(event.target.value)}
+            placeholder="Cerca centro, comune o regione" aria-controls={`${id}-elenco`} />
+        </label>
+        <div className={styles.mapActions} role="group" aria-label="Comandi della mappa">
+          <button type="button" aria-label="Riduci lo zoom" disabled={camera.zoom === 1} onClick={() => adjustZoom(1 / 1.7)}>
+            <Minus size={20} aria-hidden="true" />
+          </button>
+          <button type="button" aria-label="Aumenta lo zoom" disabled={camera.zoom === maxZoom} onClick={() => adjustZoom(1.7)}>
+            <Plus size={20} aria-hidden="true" />
+          </button>
+          <button type="button" onClick={reset} disabled={camera.zoom === 1 && !selected}>Vista Italia</button>
+        </div>
+      </div>
+      <div className={styles.layout}>
+        <div className={styles.results}>
           <ul id={`${id}-elenco`} className={styles.centres} aria-label="Elenco dei centri">
-            {rows.map((centre) => (
+            {visibleRows.map((centre) => (
               <li key={centre.id} className={styles.centre} data-active={centre.id === selectedId || undefined}>
                 <button
                   id={rowId(centre.id)}
@@ -195,7 +254,7 @@ export default function CentresMap({ heading, centres, origin, city, note, id }:
                 >
                   <MapPin size={19} aria-hidden="true" className={styles.centrePin} />
                   <span>
-                    <strong>{centre.name}</strong>
+                    <strong title={centre.name}>{centre.name}</strong>
                     <span className="fine">
                       {[centre.city, centre.region, centre.label, centre.km !== undefined ? `circa ${centre.km} km` : undefined].filter(Boolean).join(" · ")}
                     </span>
@@ -213,31 +272,33 @@ export default function CentresMap({ heading, centres, origin, city, note, id }:
                   {centre.href?.startsWith("/") && !centre.href.startsWith("//") && (
                     <Link className="link" href={centre.href} prefetch={false}>Scheda del centro</Link>
                   )}
+                  {centre.source && (
+                    <a className="link" href={centre.source.href} title={centre.source.label} aria-label={centre.source.label}
+                      target="_blank" rel="noopener noreferrer">Fonte ufficiale <ArrowUpRight size={14} aria-hidden="true" /></a>
+                  )}
                 </div>
-                {centre.source && (
-                  <a className="link" href={centre.source.href} target="_blank" rel="noopener noreferrer">
-                    {centre.source.label} <ArrowUpRight size={16} aria-hidden="true" />
-                  </a>
-                )}
               </li>
             ))}
           </ul>
+          {!rows.length && <p role="status">{query.trim() ? "Nessun centro corrisponde alla ricerca." : "Nessun centro da mostrare per questa ricerca."}</p>}
+          {rows.length > 0 && <div className={styles.pagination}>
+            <p className="fine" role="status">{firstIndex + 1}–{firstIndex + visibleRows.length} di {rows.length} centri</p>
+            {pageCount > 1 && <div className={styles.mapActions} role="group" aria-label="Pagine dei centri">
+              <button type="button" aria-label="Centri precedenti" disabled={visiblePage === 0} onClick={() => setPage(visiblePage - 1)}>
+                <ChevronLeft size={18} aria-hidden="true" />
+              </button>
+              <button type="button" aria-label="Centri successivi" disabled={visiblePage + 1 === pageCount} onClick={() => setPage(visiblePage + 1)}>
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            </div>}
+          </div>}
+        </div>
 
-          <figure className={styles.figure} aria-label="Mappa dei centri in Italia">
-            <div className={styles.toolbar}>
-              <p className={styles.mapStatus} role="status">
-                {centred && selected ? selected.city : camera.zoom === 1 ? "Italia" : "Vista ingrandita"}
-              </p>
-              <div className={styles.mapActions} role="group" aria-label="Comandi della mappa">
-                <button type="button" aria-label="Riduci lo zoom" disabled={camera.zoom === 1} onClick={() => adjustZoom(1 / 1.7)}>
-                  <Minus size={20} aria-hidden="true" />
-                </button>
-                <button type="button" aria-label="Aumenta lo zoom" disabled={camera.zoom === maxZoom} onClick={() => adjustZoom(1.7)}>
-                  <Plus size={20} aria-hidden="true" />
-                </button>
-                <button type="button" onClick={reset} disabled={camera.zoom === 1 && !selected}>Vista Italia</button>
-              </div>
-            </div>
+        <figure className={styles.figure} aria-label="Mappa dei centri in Italia">
+          <div className={styles.stageFrame}>
+            <p className={styles.mapStatus} role="status">
+              {centred && selected ? selected.city : camera.zoom === 1 ? "Italia" : "Vista ingrandita"}
+            </p>
             <div
               ref={stage}
               id={`${id}-mappa`}
@@ -295,31 +356,34 @@ export default function CentresMap({ heading, centres, origin, city, note, id }:
               })}
             </div>
 
+          </div>
+          <figcaption className={`fine ${styles.caption}`}>
+            <span className="visually-hidden" id={`${id}-mappa-istruzioni`}>Seleziona un centro per ingrandire la mappa. Usa il mouse o le frecce per spostarti.</span>
             {selected && (
               <div className={styles.selection}>
-                <p><strong>{selected.name}</strong> · {selected.city}</p>
-                {selected.address && <p className="fine">{selected.address}</p>}
-                {selected.coordinateSource && <a className="link" href={selected.coordinateSource.href} target="_blank" rel="noopener noreferrer">{selected.coordinateSource.label}</a>}
-                {!selected.point && <p className="fine">Posizione non disponibile in questa mappa.</p>}
-                {sameCity.length > 1 && (
-                  <ul aria-label={`Centri di ${selected.city}`}>
-                    {sameCity.map((row) => (
-                      <li key={row.id}><button type="button" aria-pressed={row.id === selectedId} onClick={() => activate(row, true)}>{row.name}</button></li>
-                    ))}
-                  </ul>
-                )}
+                <p title={[selected.name, selected.address].filter(Boolean).join(" · ")}>
+                  <strong>{selected.name}</strong>{selected.address && ` · ${selected.address}`}
+                  {!selected.point && " · Posizione non disponibile"}
+                </p>
+                <div className={styles.links}>
+                  {selected.coordinateSource && <a href={selected.coordinateSource.href} target="_blank" rel="noopener noreferrer">Coordinate del presidio</a>}
+                  {hasOtherCityCentres && normalizeCatalog(query) !== normalizeCatalog(selected.city) && (
+                    <button className="link" type="button" onClick={() => searchCentres(selected.city, true)}>Centri di {selected.city}</button>
+                  )}
+                </div>
               </div>
             )}
-
-            <figcaption className="fine">
-              <p id={`${id}-mappa-istruzioni`}>Seleziona un centro per ingrandire la mappa. Per spostarti usa il mouse o le frecce quando la mappa è attiva.</p>
-              <p>Le posizioni senza coordinate del centro sono indicative e corrispondono al comune.</p>
-              <a href={outline.source} target="_blank" rel="noopener noreferrer">{outline.label}</a>
+            <p>Cartografia <a href={outline.source} target="_blank" rel="noopener noreferrer">{outline.label}</a>
               {" · "}<a href={outline.license} target="_blank" rel="noopener noreferrer">Pubblico dominio</a>
-            </figcaption>
-          </figure>
-        </div>
-      ) : <p>Nessun centro da mostrare per questa ricerca.</p>}
+              {" · Posizioni comunali indicative dove mancano le coordinate del presidio."}
+            </p>
+          </figcaption>
+        </figure>
+      </div>
+      {(note || origin) && <p className={`fine ${styles.note}`}>
+        {note}{note && origin && " "}
+        {origin && `Distanze indicative in linea d’aria${city ? ` dal centro di ${city}` : ""}.`}
+      </p>}
     </section>
   )
 }
