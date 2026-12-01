@@ -4,11 +4,18 @@ export const catalogKinds = {
   orphanet: "Malattie rare (Orphanet)",
   istat: "Nomi italiani (Istat)",
   icd11: "Classificazione OMS",
-  principio: "Principi attivi (AIFA)",
-  ema: "Nomenclatura EMA",
+  principio: "Principi attivi in Italia (AIFA)",
+  ema: "Medicinali autorizzati in UE (EMA)",
 } as const
 
 export type CatalogKind = keyof typeof catalogKinds
+
+/** Due gruppi per filtrare subito i suggerimenti: malattie da una parte, principi attivi dall'altra. */
+export const catalogGroups = {
+  patologie: ["scheda", "orphanet", "icd11", "issalute", "istat"],
+  principi: ["principio", "ema"],
+} as const satisfies Record<string, readonly CatalogKind[]>
+export type CatalogGroup = keyof typeof catalogGroups
 export const kinds = Object.keys(catalogKinds) as CatalogKind[]
 
 export type CatalogEntry = {
@@ -64,15 +71,33 @@ export function normalizeCatalog(text: string) {
     .replace(/[’‘ʼ'`\p{Pd}]/gu, " ").replace(/\s+/gu, " ").trim()
 }
 
-/** Ente e dataset di provenienza di ogni voce di ricerca, mostrati accanto al risultato. */
-export const sourceLabels: Readonly<Record<string, string>> = {
-  "min-diabete-1": "Ministero della Salute",
-  "min-gestazionale": "Ministero della Salute",
-  "iss-diabete": "ISS · EpiCentro",
-  "iss-az": "ISS · ISSalute A–Z",
-  "who-icd11": "OMS · ICD-11 MMS 2026-01",
-  orphadata: "Orphanet · Orphadata 2026",
-  "istat-icd10-2005": "Istat · ICD-10 edizione 2005",
-  "aifa-pa": "AIFA · Liste dei farmaci",
-  "ema-medicines": "EMA · Dati dei medicinali",
+/** Ente, dataset e indirizzo di provenienza di ogni voce di ricerca, mostrati accanto al risultato. */
+export const sourceInfo: Readonly<Record<string, { label: string; url: string }>> = {
+  "min-diabete-1": { label: "Ministero della Salute", url: "https://www.salute.gov.it/new/it/tema/diabete/diabete-mellito-tipo-1/" },
+  "min-gestazionale": { label: "Ministero della Salute", url: "https://www.salute.gov.it/new/it/tema/salute-della-donna/diabete-gestazionale/" },
+  "iss-diabete": { label: "ISS · EpiCentro", url: "https://www.epicentro.iss.it/diabete/" },
+  "iss-az": { label: "ISS · ISSalute A–Z", url: "https://www.issalute.it/index.php/saluteaz-saz/c/118-la-salute-dalla-a-alla-z.html" },
+  "who-icd11": { label: "OMS · ICD-11 MMS 2026-01", url: "https://icd.who.int/browse/2026-01/mms/en" },
+  orphadata: { label: "Orphanet · Orphadata 2026", url: "https://www.orphacode.org/pack-nomenclature/" },
+  "istat-icd10-2005": { label: "Istat · ICD-10 edizione 2005", url: "https://www.istat.it/classificazione/classificazione-statistica-internazionale-delle-malattie-e-dei-problemi-sanitari-correlati/" },
+  "aifa-pa": { label: "AIFA · Liste dei farmaci", url: "https://www.aifa.gov.it/liste-dei-farmaci" },
+  "ema-medicines": { label: "EMA · Dati dei medicinali", url: "https://www.ema.europa.eu/en/medicines/download-medicine-data" },
+}
+
+/** «aifa.gov.it» da un indirizzo completo, per mostrare il sito della fonte in poco spazio. */
+export function sourceHost(url: string) {
+  try { return new URL(url).hostname.replace(/^www\./u, "") } catch { return url }
+}
+
+/**
+ * Formato uniforme dei nomi: le fonti scrivono tutto maiuscolo (AIFA) o tutto minuscolo (EMA).
+ * Se il nome è interamente in uno dei due formati diventa «Brentuximab vedotin»; gli altri restano come nella fonte.
+ */
+export function displayTitle(title: string) {
+  if (!/\p{L}/u.test(title)) return title
+  const upper = title === title.toLocaleUpperCase("it")
+  const lower = title === title.toLocaleLowerCase("it")
+  if (!upper && !lower) return title
+  const text = title.toLocaleLowerCase("it")
+  return text.charAt(0).toLocaleUpperCase("it") + text.slice(1)
 }

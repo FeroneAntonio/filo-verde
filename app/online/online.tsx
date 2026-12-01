@@ -7,6 +7,7 @@ import { quiz } from "@/lib/content"
 import type { SourceId } from "@/lib/sources"
 import { Listen, Source, Term } from "../ui"
 import { Tabs } from "../tabs"
+import { useApp } from "../providers"
 import SiteChecker from "./site-checker"
 import { PageHead } from "../page-head"
 
@@ -19,9 +20,11 @@ type Tab = (typeof tabs)[number]["id"]
 
 export default function Online() {
   const [tab, setTab] = useState<Tab>("annuncio")
+  // «#allenati» apre direttamente il quiz, per esempio dal riquadro della tua area.
+  useEffect(() => { if (location.hash === "#allenati") setTab("allenati") }, [])
   return (
     <div className="shell page">
-      <PageHead current="Acquisti sicuri" title={<>Prima di comprare, <em>un controllo.</em></>}
+      <PageHead current="Farmaci online sicuri" title={<>Prima di comprare, <em>un controllo.</em></>}
         lead={<>In Italia i venditori autorizzati possono vendere online solo <Term name="Farmaco SOP/OTC">medicinali senza ricetta</Term>. Gli integratori alimentari seguono regole diverse. Qui puoi riconoscere segnali da verificare prima di acquistare.</>} />
 
       <Tabs label="Strumenti" items={tabs} active={tab} onSelect={setTab}>
@@ -133,10 +136,13 @@ function Training() {
     }
   }, [answer, index])
 
+  const { track } = useApp()
   function choose(value: boolean) {
     focusOnUpdate.current = true
     setAnswer(value)
-    if (value === item.risky) setScore((previous) => previous + 1)
+    const nextScore = score + (value === item.risky ? 1 : 0)
+    setScore(nextScore)
+    track({ quiz: { answered: index + 1, score: nextScore, total: quiz.length } })
   }
 
   if (finished) {
@@ -144,7 +150,7 @@ function Training() {
       <section className="result" data-tone={score >= 5 ? "ok" : "info"}>
         <h2 ref={(node) => { heading.current = node }} tabIndex={-1}><BadgeCheck aria-hidden="true" size={28} />Hai riconosciuto {score} annunci su {quiz.length}</h2>
         <p>{score >= 5 ? "Ottimo occhio. Condividi l’allenamento con chi in famiglia compra online." : "I segnali sono facili da non vedere: per questo esiste questo allenamento. Riprova!"}</p>
-        <button type="button" className="button primary" onClick={() => { focusOnUpdate.current = true; setIndex(0); setScore(0); setAnswer(null) }}><RotateCcw aria-hidden="true" size={20} />Ricomincia</button>
+        <button type="button" className="button primary" onClick={() => { focusOnUpdate.current = true; setIndex(0); setScore(0); setAnswer(null); track({ quiz: { answered: 0, score: 0, total: quiz.length } }) }}><RotateCcw aria-hidden="true" size={20} />Ricomincia</button>
         <div className="sources"><p className="sources-title">Fonti dei dati</p><Source id="fakes" /></div>
       </section>
     )

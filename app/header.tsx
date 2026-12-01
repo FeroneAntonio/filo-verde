@@ -1,19 +1,31 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
-import { BookOpenCheck, ChevronRight, ClipboardList, House, Menu, Search, ShieldCheck, Stethoscope, Type, X } from "lucide-react"
+import { BookOpenCheck, ChevronRight, HeartHandshake, House, LayoutGrid, LogIn, LogOut, Menu, Microscope, Route, Search, ShieldCheck, Stethoscope, Type, UserRound, X } from "lucide-react"
 import { Logo } from "./logo"
 import { useApp } from "./providers"
 
-const links = [
-  { href: "/", label: "Home", icon: House, mobileOnly: true },
-  { href: "/cura", label: "Cerca una cura", icon: Search },
-  { href: "/online", label: "Acquisti sicuri", icon: ShieldCheck },
-  { href: "/medico", label: "Area professionisti", icon: Stethoscope },
-  { href: "/fonti", label: "Fonti", icon: BookOpenCheck },
-]
+type NavLink = { href: string; label: string; icon: typeof Search }
+
+// Ogni profilo vede solo le sue sezioni; senza accesso il menu non mostra sezioni riservate.
+const menus: Record<"ospite" | "cittadino" | "professionista", NavLink[]> = {
+  ospite: [
+    { href: "/", label: "Home", icon: House },
+    { href: "/fonti", label: "Fonti dei dati", icon: BookOpenCheck },
+  ],
+  cittadino: [
+    { href: "/area", label: "La mia area", icon: LayoutGrid },
+    { href: "/cura", label: "Percorso di cura", icon: Route },
+    { href: "/online", label: "Farmaci online sicuri", icon: ShieldCheck },
+  ],
+  professionista: [
+    { href: "/area", label: "La mia area", icon: LayoutGrid },
+    { href: "/medico", label: "Accesso precoce", icon: HeartHandshake },
+    { href: "/cura", label: "Catalogo clinico e studi", icon: Microscope },
+  ],
+}
 
 function isCurrent(path: string, href: string) {
   if (href === "/") return path === "/"
@@ -22,9 +34,10 @@ function isCurrent(path: string, href: string) {
 }
 
 export default function Header() {
-  const { easy, setEasy, sheet } = useApp()
+  const { easy, setEasy, profile, setProfile } = useApp()
+  const router = useRouter()
+  const links = menus[profile?.kind ?? "ospite"]
   const path = usePathname()
-  const count = sheet.length
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
 
@@ -50,8 +63,8 @@ export default function Header() {
         </Link>
         <nav id="menu-principale" className="mainnav" aria-label="Menu principale" data-open={open}>
           <ul>
-            {links.map(({ href, label, icon: Icon, mobileOnly }) => (
-              <li key={href} className={mobileOnly ? "mobile-only" : undefined}>
+            {links.map(({ href, label, icon: Icon }) => (
+              <li key={href}>
                 <Link href={href} aria-current={isCurrent(path, href) ? "page" : undefined}>
                   <Icon className="mainnav-icon" aria-hidden="true" size={20} />
                   <span>{label}</span>
@@ -65,11 +78,16 @@ export default function Header() {
           <button type="button" className="easy-toggle" aria-pressed={easy} onClick={() => setEasy(!easy)}>
             <Type aria-hidden="true" size={18} /><span>Testo grande</span>
           </button>
-          <Link className="sheet-link" href="/scheda" aria-current={path === "/scheda" ? "page" : undefined}>
-            <ClipboardList aria-hidden="true" size={20} />
-            <span>La mia scheda</span>
-            {count > 0 && <b aria-label={`${count} ${count === 1 ? "domanda" : "domande"}`}>{count}</b>}
-          </Link>
+          {profile ? (
+            <button type="button" className="profile-chip" onClick={() => { setProfile(null); router.push("/") }}
+              aria-label={`${profile.kind === "cittadino" ? profile.name.split(" ")[0] : `Ordine di ${profile.order}`}, esci dall’accesso simulato`}>
+              {profile.kind === "cittadino" ? <UserRound aria-hidden="true" size={18} /> : <Stethoscope aria-hidden="true" size={18} />}
+              <span>{profile.kind === "cittadino" ? profile.name.split(" ")[0] : `Ordine di ${profile.order}`}</span>
+              <LogOut aria-hidden="true" size={18} />
+            </button>
+          ) : (
+            <Link className="sheet-link" href="/#accesso"><LogIn aria-hidden="true" size={20} /><span>Accedi</span></Link>
+          )}
           <button ref={toggle} type="button" className="menu-toggle" aria-expanded={open} aria-controls="menu-principale"
             onClick={() => setOpen(!open)}>
             {open ? <X aria-hidden="true" size={22} /> : <Menu aria-hidden="true" size={22} />}

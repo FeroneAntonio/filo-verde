@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useState, type CSSProperties } from "react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { ArrowRight, ArrowUpRight } from "lucide-react"
 import { consulted, sources, type SourceId } from "@/lib/sources"
 
@@ -38,11 +38,14 @@ function curve(points: Stop[]) {
 const find = (id: string) => stops.find((stop) => stop.id === id)!
 const mainPath = curve(stops.filter((stop) => !stop.branch))
 const branchPath = curve([find("ema"), find("precoce"), find("regione")])
+// Percorso alternativo: dalla valutazione europea si passa per l'accesso precoce e si torna in regione.
+const earlyPath = curve(["ricerca", "ema", "precoce", "regione", "visita"].map(find))
 
 export default function JourneyMap() {
   const [active, setActive] = useState(0)
   const [touched, setTouched] = useState(false)
   const [motion, setMotion] = useState(false)
+  const pill = useRef<SVGAnimateMotionElement>(null)
 
   useEffect(() => {
     const query = matchMedia("(prefers-reduced-motion: no-preference)")
@@ -60,19 +63,26 @@ export default function JourneyMap() {
   }, [motion, touched])
 
   const stop = stops[active]
+  const early = Boolean(stop.branch)
+
+  // Quando cambia il percorso, la pillola riparte dalla prima tappa.
+  useEffect(() => { pill.current?.beginElement() }, [early, motion])
+
   let number = 0
   return (
     <div className="route-map" onPointerEnter={() => setTouched(true)} onFocus={() => setTouched(true)}>
       <div className="route-canvas">
         <svg viewBox="0 0 1000 400" aria-hidden="true" focusable="false">
           <path className="route-track" d={mainPath} />
-          <path className="route-line" d={mainPath} pathLength={1} />
+          <path className={early ? "route-line is-dimmed" : "route-line"} d={mainPath} pathLength={1} />
           <path className="route-branch" d={branchPath} />
+          {early && <path className="route-early" d={earlyPath} pathLength={1} />}
           {motion && (
-            <g className="route-capsule">
-              <rect x="-15" y="-7.5" width="30" height="15" rx="7.5" className="capsule-white" />
+            <g className="route-capsule" key={early ? "precoce" : "principale"}>
+              <rect x="-15" y="-7.5" width="30" height="15" rx="7.5" className={early ? "capsule-white is-early" : "capsule-white"} />
               <path d="M0 -7.5 H7.5 A7.5 7.5 0 0 1 7.5 7.5 H0 Z" className="capsule-lime" />
-              <animateMotion dur="12s" repeatCount="indefinite" rotate="auto" path={mainPath} />
+              <animateMotion ref={pill} begin="indefinite" dur={early ? "9s" : "12s"} repeatCount="indefinite"
+                rotate="auto" path={early ? earlyPath : mainPath} />
             </g>
           )}
         </svg>

@@ -4,6 +4,7 @@ import { useState, type CSSProperties } from "react"
 import { Check, ClipboardCheck, FileText, HeartHandshake, Landmark, Phone, Play, Printer, Scale } from "lucide-react"
 import { channels } from "@/lib/content"
 import { Source } from "../ui"
+import { useApp } from "../providers"
 import { PageHead } from "../page-head"
 
 const icons = { l648: Scale, compassionevole: HeartHandshake, fondo5: Landmark } as const
@@ -11,16 +12,17 @@ const icons = { l648: Scale, compassionevole: HeartHandshake, fondo5: Landmark }
 export default function Doctor() {
   const [open, setOpen] = useState<string | null>(null)
   const [done, setDone] = useState<Record<string, boolean[]>>({})
+  const { track } = useApp()
   const channel = channels.find((c) => c.id === open)
   return (
     <div className="shell page">
-      <PageHead current="Area professionisti" title={<>Accesso precoce, <em>passo per passo.</em></>}
+      <PageHead current="Accesso precoce" title={<>Accesso precoce, <em>passo per passo.</em></>}
         lead="Spesso l’accesso precoce non parte perché la procedura è dispersa. Qui trovi i tre canali legali con passaggi da spuntare, documenti e contatti. La valutazione clinica resta tua." />
 
       <section className="card" aria-labelledby="titolo-vista-specialistica">
         <h2 id="titolo-vista-specialistica">Come saranno organizzati gli accessi</h2>
         <p>La vista pubblica offre a pazienti e caregiver spiegazioni, riferimenti ai registri e indicazioni sui servizi. La vista specialistica è pensata per medici e operatori sanitari autorizzati, con procedure, documentazione e maggiori dettagli sugli studi clinici.</p>
-        <p>Questa pagina è un’anteprima pubblica. Prima di attivare accessi differenziati, definiremo quali dati e funzioni mostrare a ciascun ruolo in base alla normativa allora vigente.</p>
+        <p>Qui entri con un accesso simulato. In un servizio reale l’accesso passerebbe dalla verifica sull’albo professionale e dall’identità digitale, e i dati e le funzioni di ciascun ruolo seguirebbero la normativa vigente.</p>
       </section>
 
       <ul className="channel-grid">
@@ -44,7 +46,11 @@ export default function Doctor() {
         const items = [...channel.steps, ...channel.documents]
         const state = done[channel.id] ?? items.map(() => false)
         const count = state.filter(Boolean).length
-        const toggle = (i: number) => setDone({ ...done, [channel.id]: state.map((v, k) => (k === i ? !v : v)) })
+        const toggle = (i: number) => {
+          const next = state.map((v, k) => (k === i ? !v : v))
+          setDone({ ...done, [channel.id]: next })
+          track({ checklist: { id: channel.id, title: channel.title, done: next.filter(Boolean).length, total: items.length } })
+        }
         return (
           <section className="card case" aria-labelledby="titolo-pratica">
             <div className="row-between">

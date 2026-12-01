@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import {
-  kinds, normalizeCatalog,
-  type AslMatch, type CatalogDetail, type CatalogEditorial, type CatalogKind, type CatalogTrial,
+  catalogGroups, kinds, normalizeCatalog,
+  type AslMatch, type CatalogDetail, type CatalogGroup, type CatalogEditorial, type CatalogKind, type CatalogTrial,
   type IndexedEntry, type SearchResult,
 } from "./catalog-types.ts"
 
@@ -16,21 +16,30 @@ function read<T>(file: string): T {
 
 export const searchPageSize = 20
 
-export function searchCatalog(query: string, kind?: CatalogKind, offset = 0): SearchResult {
+export function searchCatalog(query: string, kind?: CatalogKind, offset = 0, group?: CatalogGroup): SearchResult {
   const term = normalizeCatalog(query).replace(/^orpha\s*:\s*/u, "orpha:")
   const counts = Object.fromEntries(kinds.map((key) => [key, 0])) as SearchResult["counts"]
   if (!term) return { results: [], total: 0, counts }
 
-  const buckets: IndexedEntry[][] = Array.from({ length: 6 }, () => [])
+  // Prima si raccolgono le voci che corrispondono, poi si tolgono i doppioni: se un principio attivo è
+  // nell'elenco italiano AIFA, la stessa voce dei dati europei EMA non compare (resta consultabile dentro la voce).
+  const hits: { row: IndexedEntry; rank: number }[] = []
   for (const row of read<IndexedEntry[]>("search")) {
     const code = row.exactCodes.includes(term)
     const exact = row.terms.includes(term)
     const prefix = row.terms[0].startsWith(term)
     if (!code && !exact && !prefix && !row.terms.some((value) => value.includes(term))) continue
-    counts[row.kind]++
-    if (kind && row.kind !== kind) continue
     // Within each rank the build orders entries by source priority and then by title.
     const rank = row.primaryCodes?.includes(term) ? 0 : code ? 1 : row.kind === "scheda" ? 2 : exact ? 3 : prefix ? 4 : 5
+    hits.push({ row, rank })
+  }
+  const italian = new Set(hits.filter(({ row }) => row.kind === "principio").map(({ row }) => normalizeCatalog(row.title)))
+  const buckets: IndexedEntry[][] = Array.from({ length: 6 }, () => [])
+  for (const { row, rank } of hits) {
+    if (row.kind === "ema" && italian.has(normalizeCatalog(row.title))) continue
+    counts[row.kind]++
+    if (kind && row.kind !== kind) continue
+    if (group && !(catalogGroups[group] as readonly CatalogKind[]).includes(row.kind)) continue
     buckets[rank].push(row)
   }
 
@@ -41,6 +50,12 @@ export function searchCatalog(query: string, kind?: CatalogKind, offset = 0): Se
     total: matches.length,
     counts,
   }
+}
+
+/** Voce europea EMA con lo stesso nome di un principio attivo AIFA, da citare dentro la voce italiana. */
+export function europeanTwin(title: string) {
+  const name = normalizeCatalog(title)
+  return read<IndexedEntry[]>("search").find((row) => row.kind === "ema" && normalizeCatalog(row.title) === name)
 }
 
 export function catalogDetail(id: string) {
@@ -77,8 +92,11 @@ export function findAsl(query: string) {
   if (term.length < 2) return []
   const municipalities = read<AslMatch[]>("asl")
   const name = (row: AslMatch) => normalizeCatalog(row.name)
+  const base = (row: AslMatch) => row.name.split(" (")[0].length
   const exact = municipalities.filter((row) => name(row) === term || name(row).startsWith(`${term} (`))
-  return exact.length ? exact : municipalities.filter((row) => name(row).startsWith(term)).slice(0, 20)
+  // A parità di prefisso vengono prima i nomi più corti (senza la parte tra parentesi): «rom» propone Roma e i suoi municipi.
+  return exact.length ? exact : municipalities.filter((row) => name(row).startsWith(term))
+    .sort((a, b) => base(a) - base(b) || a.name.localeCompare(b.name, "it")).slice(0, 20)
 }
 
 /** Numero di studi nell'istantanea del registro, con la data: serve ai numeri della home. */

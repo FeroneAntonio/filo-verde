@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { catalogDetail, catalogEditorial, findAsl, searchCatalog, studiesForEntry } from "../lib/catalog.ts"
+import { displayTitle } from "../lib/catalog-types.ts"
 
 test("il diabete di tipo 1 ha la precedenza per nome, codice e sigla", () => {
   for (const query of ["diabete tipo 1", "5A10", "T1D"]) {
@@ -88,4 +89,25 @@ test("lo snapshot guidato conserva lo stato effettivo della sede", () => {
 
   assert.match(date, /^\d{4}-\d{2}-\d{2}$/)
   assert.deepEqual(study?.italy_cities.find((item) => item.city === "Cagliari")?.reported_statuses, ["NOT_YET_RECRUITING"])
+})
+
+test("un principio attivo presente in AIFA compare una sola volta, senza il doppione EMA", () => {
+  const result = searchCatalog("brentuximab")
+  assert.ok(result.results.some((entry) => entry.kind === "principio"))
+  assert.equal(result.results.filter((entry) => entry.kind === "ema").length, 0)
+  assert.equal(result.counts.ema, 0)
+})
+
+test("formato uniforme dei nomi: maiuscolo e minuscolo diventano iniziale maiuscola", () => {
+  assert.equal(displayTitle("BRENTUXIMAB VEDOTIN"), "Brentuximab vedotin")
+  assert.equal(displayTitle("brentuximab vedotin"), "Brentuximab vedotin")
+  assert.equal(displayTitle("Diabete di tipo 1"), "Diabete di tipo 1")
+})
+
+test("il filtro per gruppo separa patologie e principi attivi", () => {
+  const principi = searchCatalog("insul", undefined, 0, "principi")
+  assert.ok(principi.results.length > 0)
+  assert.ok(principi.results.every((entry) => entry.kind === "principio" || entry.kind === "ema"))
+  const patologie = searchCatalog("diabete", undefined, 0, "patologie")
+  assert.ok(patologie.results.every((entry) => entry.kind !== "principio" && entry.kind !== "ema"))
 })

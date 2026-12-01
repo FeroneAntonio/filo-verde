@@ -1,9 +1,11 @@
 "use client"
 
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { ArrowRight, Search } from "lucide-react"
-import { catalogKinds, kinds, sourceLabels, type CatalogKind, type SearchResult } from "@/lib/catalog-types"
+import { catalogGroups, catalogKinds, displayTitle, kinds, sourceHost, sourceInfo, type CatalogGroup, type CatalogKind, type SearchResult } from "@/lib/catalog-types"
+import { Combobox, type SuggestionPage } from "../combobox"
 
 type Filter = CatalogKind | ""
 type Result = SearchResult & { query: string; filter: Filter }
@@ -16,6 +18,35 @@ export default function CatalogSearch() {
   const [error, setError] = useState(false)
   const pending = useRef<AbortController | null>(null)
   const field = useRef<HTMLInputElement>(null)
+  const router = useRouter()
+
+  const [group, setGroup] = useState<CatalogGroup | "">("")
+  const [groupCounts, setGroupCounts] = useState<Record<CatalogGroup, number> | null>(null)
+
+  async function suggest(term: string, signal: AbortSignal, offset: number): Promise<SuggestionPage> {
+    const response = await fetch("/api/cerca", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ q: term, group: group || undefined, offset }),
+      signal,
+    })
+    if (!response.ok) return []
+    const next: SearchResult = await response.json()
+    // I conteggi per gruppo non dipendono dal filtro scelto: servono alle pillole in cima ai suggerimenti.
+    setGroupCounts({
+      patologie: catalogGroups.patologie.reduce((sum, kind) => sum + next.counts[kind], 0),
+      principi: catalogGroups.principi.reduce((sum, kind) => sum + next.counts[kind], 0),
+    })
+    const items = next.results.map((entry) => {
+      const source = sourceInfo[entry.src]
+      return {
+        id: entry.id,
+        label: displayTitle(entry.title),
+        detail: [catalogKinds[entry.kind], entry.code, source && `Fonte: ${source.label} · ${sourceHost(source.url)}`].filter(Boolean).join(" · "),
+      }
+    })
+    return { items, total: next.total }
+  }
 
   useEffect(() => {
     if (location.hash === "#cerca-catalogo") field.current?.focus({ preventScroll: true })
@@ -59,10 +90,19 @@ export default function CatalogSearch() {
   return (
     <section className="catalog-search stack" aria-labelledby="titolo-cerca">
       <form className="catalog-form" onSubmit={submit} autoComplete="off">
-        <label id="titolo-cerca" htmlFor="cerca-catalogo">Nome della patologia, sigla o codice</label>
+        <label id="titolo-cerca" htmlFor="cerca-catalogo">Cerca per patologia o principio attivo</label>
         <div className="catalog-input">
-          <input id="cerca-catalogo" ref={field} type="search" autoComplete="off" maxLength={120} required
-            placeholder="Per esempio: diabete tipo 1, SLA, 5A10" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <Combobox id="cerca-catalogo" inputRef={field} type="search" maxLength={120} required minChars={2} max={10}
+            placeholder="Per esempio: diabete tipo 1, SLA, brentuximab" value={query} onValueChange={setQuery} suggest={suggest}
+            onPick={(item) => { setQuery(item.label); router.push(`/voce/${encodeURIComponent(item.id)}`) }}
+            refreshKey={group}
+            header={<>
+              {([["", "Tutto"], ["patologie", "Patologie"], ["principi", "Principi attivi"]] as const).map(([id, label]) => (
+                <button key={id} type="button" aria-pressed={group === id} onClick={() => setGroup(id)}>
+                  {label}{groupCounts && <span>{id ? groupCounts[id] : groupCounts.patologie + groupCounts.principi}</span>}
+                </button>
+              ))}
+            </>} />
           <button type="submit" className="button primary"><Search aria-hidden="true" size={20} />Cerca</button>
         </div>
       </form>
@@ -88,11 +128,11 @@ export default function CatalogSearch() {
               <li key={entry.id}>
                 <Link prefetch={false} href={`/voce/${encodeURIComponent(entry.id)}`}>
                   <span className="result-text">
-                    <strong>{entry.title}</strong>
+                    <strong>{displayTitle(entry.title)}</strong>
                     <span className="result-meta">
                       <span className="badge">{catalogKinds[entry.kind]}</span>
                       {entry.code && <small>Codice {entry.code}</small>}
-                      <small>Fonte: {sourceLabels[entry.src] ?? "catalogo delle fonti ufficiali"}</small>
+                      <small>Fonte: {sourceInfo[entry.src] ? `${sourceInfo[entry.src].label} · ${sourceHost(sourceInfo[entry.src].url)}` : "catalogo delle fonti ufficiali"}</small>
                     </span>
                   </span>
                   <ArrowRight aria-hidden="true" size={20} />

@@ -4,12 +4,45 @@ import { useRef, useState, type FormEvent } from "react"
 import { Building2, MapPin } from "lucide-react"
 import type { AslMatch, CatalogSource } from "@/lib/catalog-types"
 import styles from "./flow.module.css"
+import { Combobox, type Suggestion, type SuggestionPage } from "../combobox"
+
+/** «ROMANO DI LOMBARDIA» → «Romano di Lombardia»: più leggibile delle maiuscole. */
+const minor = new Set(["di", "del", "della", "dei", "delle", "e", "in", "sul", "sulla"])
+function readable(text: string) {
+  return text.toLocaleLowerCase("it").replace(/[\p{L}]+/gu, (word, offset) =>
+    offset > 0 && minor.has(word) ? word : word.charAt(0).toLocaleUpperCase("it") + word.slice(1))
+}
 
 export default function AslFinder({ sources }: { sources: CatalogSource[] }) {
   const [results, setResults] = useState<AslMatch[] | null>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState(false)
   const field = useRef<HTMLInputElement>(null)
+  const [town, setTown] = useState("")
+  const lastMatches = useRef<AslMatch[]>([])
+
+  // Suggerimenti mentre scrivi: comuni (e municipi) con regione e ASL di riferimento.
+  async function suggest(term: string, signal: AbortSignal, offset: number): Promise<SuggestionPage> {
+    if (term.length < 2) return []
+    const response = await fetch("/api/asl", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ q: term }),
+      signal,
+    })
+    if (!response.ok) return []
+    const matches = await response.json() as AslMatch[]
+    lastMatches.current = matches
+    const items = matches.slice(offset, offset + 10)
+      .map((match) => ({ id: match.id, label: readable(match.name), detail: `${readable(match.region)} · ${match.aslName}` }))
+    return { items, total: matches.length }
+  }
+
+  function pick(item: Suggestion) {
+    const match = lastMatches.current.find((row) => row.id === item.id)
+    setTown(item.label)
+    if (match) { setError(false); setResults([match]) }
+  }
 
   async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -44,11 +77,10 @@ export default function AslFinder({ sources }: { sources: CatalogSource[] }) {
       <h2 id="titolo-asl"><Building2 aria-hidden="true" size={22} />Trova la tua ASL</h2>
       <p>Inserisci il nome del comune per trovare i recapiti del servizio di riferimento.</p>
       <form className="stack" onSubmit={search}>
-        <label className={`region-field ${styles.field}`} htmlFor="asl-comune">
-          Comune
-          <input ref={field} id="asl-comune" type="search" autoComplete="off" required minLength={2} maxLength={100}
-            onChange={(event) => event.target.setCustomValidity("")} />
-        </label>
+        <label className={`region-field ${styles.field}`} htmlFor="asl-comune">Comune</label>
+        <Combobox id="asl-comune" inputRef={field} type="search" required minLength={2} maxLength={100} minChars={2} max={10}
+          placeholder="Per esempio: Napoli" value={town} suggest={suggest} onPick={pick}
+          onValueChange={(value) => { setTown(value); field.current?.setCustomValidity("") }} />
         <div><button type="submit" className="button primary" disabled={pending}><MapPin aria-hidden="true" size={20} />Cerca ASL</button></div>
       </form>
       <div role="status" aria-atomic="true">
@@ -62,7 +94,7 @@ export default function AslFinder({ sources }: { sources: CatalogSource[] }) {
         {results.map(({ id, name, region, aslName, year, office }) => (
           <li key={id}>
             <details open={results.length === 1 ? true : undefined} className="card">
-              <summary className={styles.summary}>{name} · {region}</summary>
+              <summary className={styles.summary}>{readable(name)} · {readable(region)}</summary>
               <p><strong>{office?.name ?? aslName}</strong></p>
               <p className="fine">Corrispondenza comune–ASL {year}{office ? ` · Recapiti ${office.year}` : ""}.</p>
               {office ? <>

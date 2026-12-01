@@ -1,5 +1,4 @@
-import Link from "next/link"
-import { ArrowRight, BadgeCheck, ClipboardList, CookieIcon, Luggage, Search, ShieldCheck, Stethoscope, UserX } from "lucide-react"
+import { BadgeCheck, CookieIcon, UserX } from "lucide-react"
 import { trialSnapshotSummary } from "@/lib/catalog"
 import { consulted, sources } from "@/lib/sources"
 import { CountUp } from "./count-up"
@@ -9,14 +8,6 @@ import JourneyMap from "./journey-map"
 import { Listen } from "./ui"
 
 const intro = "Filo Verde ti aiuta in due momenti. Quando cerchi una cura: studi clinici, centri, documenti e scadenze. Quando compri online: i segnali da controllare prima di acquistare. Usa solo fonti pubbliche ufficiali e non sostituisce il medico."
-
-const services = [
-  { href: "/cura", icon: Search, title: "Cerca una patologia", text: "Schede in parole semplici, classificazioni ufficiali e studi clinici aperti in Italia, con la fonte di ogni dato.", featured: true },
-  { href: "/cura?scheda=diabete-1&sezione=viaggio", icon: Luggage, title: "Curarsi lontano da casa", text: "Trova la tua ASL, prepara i documenti e crea un promemoria per le scadenze." },
-  { href: "/online", icon: ShieldCheck, title: "Acquisti sicuri", text: "Controlla un annuncio o un sito prima di comprare medicinali o integratori." },
-  { href: "/scheda", icon: ClipboardList, title: "Prepara la visita", text: "Raccogli le domande per il medico e stampale su un foglio." },
-  { href: "/medico", icon: Stethoscope, title: "Area professionisti", text: "I tre canali legali di accesso precoce, con passaggi e documenti." },
-]
 
 export default function Home() {
   const trials = trialSnapshotSummary()
@@ -30,7 +21,7 @@ export default function Home() {
           <div className="hero-meta">
             <Listen text={intro} label="Ascolta la presentazione" />
             <ul className="trust" aria-label="Garanzie">
-              <li><UserX aria-hidden="true" size={18} />Nessuna registrazione obbligatoria</li>
+              <li><UserX aria-hidden="true" size={18} />Accesso simulato, nessun dato salvato</li>
               <li><CookieIcon aria-hidden="true" size={18} />Nessun cookie</li>
               <li><BadgeCheck aria-hidden="true" size={18} />Fonti ufficiali con data</li>
             </ul>
@@ -46,25 +37,6 @@ export default function Home() {
           </div>
           <JourneyMap />
         </div>
-      </section>
-
-      <section className="shell section" aria-labelledby="titolo-servizi">
-        <div className="section-intro reveal">
-          <h2 id="titolo-servizi" className="section-h">Cosa puoi fare</h2>
-          <p className="lead">Scegli da dove partire. Ogni servizio è gratuito e non chiede dati personali.</p>
-        </div>
-        <ul className="services">
-          {services.map(({ href, icon: Icon, title, text, featured }) => (
-            <li key={href} className="reveal">
-              <Link className={featured ? "service featured" : "service"} href={href}>
-                <span className="door-icon" aria-hidden="true"><Icon size={26} /></span>
-                <h3>{title}</h3>
-                <p>{text}</p>
-                <span className="service-more" aria-hidden="true">Apri<ArrowRight size={18} /></span>
-              </Link>
-            </li>
-          ))}
-        </ul>
       </section>
 
       <section className="shell section" aria-labelledby="titolo-numeri">
@@ -94,12 +66,6 @@ export default function Home() {
             </figcaption>
           </figure>
         </div>
-      </section>
-
-      <section className="shell doctor-strip reveal" aria-label="Area professionisti">
-        <Stethoscope aria-hidden="true" size={34} />
-        <p><strong>Sei un medico o un operatore sanitario?</strong> Trovi i canali legali di accesso precoce con passaggi da spuntare, documenti e contatti.</p>
-        <Link className="button lime" href="/medico">Vai all’area professionisti<ArrowRight aria-hidden="true" size={18} /></Link>
       </section>
 
       <p className="shell safety"><strong>In emergenza chiama il <a href="tel:112">112</a>.</strong> Filo Verde orienta e non sostituisce il medico, il farmacista o i servizi del SSN.</p>

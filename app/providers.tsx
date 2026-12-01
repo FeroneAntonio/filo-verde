@@ -10,6 +10,13 @@ import { CircleCheck } from "lucide-react"
 export type SheetItem = { id: string; label: string; question: string }
 /** Profilo dell'accesso simulato: solo in memoria, sparisce chiudendo la pagina. */
 export type Profile = { kind: "cittadino"; name: string; city: string; region: string } | { kind: "professionista"; order: string; number: string }
+/** Dove la persona si è fermata: serve ai riquadri «riprendi» della sua area. Solo in memoria. */
+export type Progress = {
+  sheet?: { id: string; name: string; tab: "studi" | "tappe" | "viaggio" }
+  quiz?: { answered: number; score: number; total: number }
+  checklist?: { id: string; title: string; done: number; total: number }
+  entry?: { id: string; title: string }
+}
 type App = {
   easy: boolean
   setEasy: (value: boolean) => void
@@ -20,13 +27,19 @@ type App = {
   notify: (text: string) => void
   profile: Profile | null
   setProfile: (profile: Profile | null) => void
+  progress: Progress
+  track: (next: Partial<Progress>) => void
 }
 const AppContext = createContext<App | null>(null)
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [easy, setEasy] = useState(false)
   const [sheet, setSheet] = useState<SheetItem[]>([])
-  const [profile, setProfile] = useState<Profile | null>(null)
+  const [profile, setProfileState] = useState<Profile | null>(null)
+  const [progress, setProgress] = useState<Progress>({})
+  const track = useCallback((next: Partial<Progress>) => setProgress((current) => ({ ...current, ...next })), [])
+  // Uscendo dal profilo si azzerano anche i progressi.
+  const setProfile = useCallback((next: Profile | null) => { setProfileState(next); if (!next) setProgress({}) }, [])
   const [toast, setToast] = useState({ text: "", key: 0 })
   const timer = useRef<number>(undefined)
 
@@ -53,6 +66,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
     notify,
     profile,
     setProfile,
+    progress,
+    track,
   }
 
   return (

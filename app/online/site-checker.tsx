@@ -5,6 +5,7 @@ import { BadgeCheck, ExternalLink, Info, ScanSearch } from "lucide-react"
 import { absentDemoDomain, checkDomain, demoWhitelist, type DomainResult } from "@/lib/site-check"
 import { sources } from "@/lib/sources"
 import { Source } from "../ui"
+import { Combobox, type Suggestion } from "../combobox"
 
 const [italianDemo, europeanDemo] = demoWhitelist
 const examples = [
@@ -60,6 +61,16 @@ function SiteResult({ result }: { result: Exclude<DomainResult, { status: "INPUT
   )
 }
 
+// Suggerimenti dagli indirizzi dell'elenco simulato: restano nel browser, nessuna richiesta.
+const demoSuggestions: Suggestion[] = [
+  ...demoWhitelist.map((entry) => ({ id: entry.domain, label: entry.domain, detail: `Elenco simulato · ${entry.countryName}` })),
+  { id: absentDemoDomain, label: absentDemoDomain, detail: "Esempio non presente negli elenchi" },
+]
+async function suggestDomains(term: string) {
+  const value = term.toLowerCase().replace(/^https?:\/\//u, "").replace(/^www\./u, "")
+  return demoSuggestions.filter((item) => item.label.includes(value))
+}
+
 export default function SiteChecker() {
   const [domain, setDomain] = useState("")
   const [result, setResult] = useState<DomainResult | null>(null)
@@ -83,11 +94,11 @@ export default function SiteChecker() {
         <h2 id="titolo-demo-siti">Prova con indirizzi fittizi</h2>
         <p id="nota-demo-siti">Il dataset è dimostrativo. Gli esempi usano il suffisso riservato .test e gli esiti riguardano solo gli elenchi simulati.</p>
         <form className="stack" onSubmit={(event) => { event.preventDefault(); setResult(checkDomain(domain)) }}>
-          <label className="field" htmlFor="dominio">Indirizzo o dominio
-            <input id="dominio" value={domain} autoComplete="off" autoCapitalize="none" spellCheck={false}
-              placeholder={italianDemo.domain} aria-invalid={invalid || undefined} aria-describedby={invalid ? "nota-demo-siti errore-dominio" : "nota-demo-siti"}
-              onChange={(event) => { setDomain(event.target.value); setResult(null) }} />
-          </label>
+          <label className="field" htmlFor="dominio">Indirizzo o dominio</label>
+          <Combobox id="dominio" value={domain} autoCapitalize="none" spellCheck={false} placeholder={italianDemo.domain}
+            aria-invalid={invalid || undefined} aria-describedby={invalid ? "nota-demo-siti errore-dominio" : "nota-demo-siti"}
+            suggest={suggestDomains} onValueChange={(value) => { setDomain(value); setResult(null) }}
+            onPick={(item) => { setDomain(item.label); setResult(checkDomain(item.label)) }} />
           {invalid && <p id="errore-dominio" className="notice" role="alert">Inserisci un dominio o un indirizzo HTTP o HTTPS valido.</p>}
           <div className="row wrap">
             <button type="submit" className="button primary"><ScanSearch aria-hidden="true" size={20} />Verifica nella demo</button>

@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useRef, useState, type FormEvent } from "react"
 import { ArrowRight, CalendarCheck, ClipboardCheck, ClipboardList, Fingerprint, HeartHandshake, IdCard, LockKeyhole, MapPinned, Microscope, Stethoscope, Users, X } from "lucide-react"
@@ -16,7 +15,11 @@ const orders = ["Roma", "Milano", "Napoli", "Torino", "Bologna", "Firenze", "Bar
 
 type Kind = "cittadino" | "professionista"
 
-export default function Access() {
+/**
+ * Accesso simulato. Sulla home porta alla sezione del profilo; dentro una sezione riservata («stay»)
+ * resta sulla pagina. «only» mostra un solo profilo quando la sezione è riservata a quello.
+ */
+export default function Access({ stay = false, only, title = "Come vuoi entrare?" }: { stay?: boolean; only?: Kind; title?: string }) {
   const { profile, setProfile } = useApp()
   const router = useRouter()
   const dialog = useRef<HTMLDialogElement>(null)
@@ -37,7 +40,7 @@ export default function Access() {
     if (kind === "cittadino") {
       setProfile({ kind, ...demoCitizens[citizen] })
       dialog.current?.close()
-      router.push("/cura")
+      if (!stay) router.push("/area")
       return
     }
     if (!/^\d{4,6}$/u.test(number)) {
@@ -46,20 +49,20 @@ export default function Access() {
     }
     setProfile({ kind, order, number })
     dialog.current?.close()
-    router.push("/medico")
+    if (!stay) router.push("/area")
   }
 
   return (
-    <section className="access" aria-labelledby="titolo-accesso">
-      <h2 id="titolo-accesso" className="access-title">Come vuoi entrare?</h2>
+    <section id="accesso" className="access" aria-labelledby="titolo-accesso">
+      <h2 id="titolo-accesso" className="access-title">{title}</h2>
       {profile && (
         <p className="access-signed">
           {profile.kind === "cittadino" ? `Accesso simulato come ${profile.name}` : `Accesso simulato come professionista · Ordine di ${profile.order}`}
-          <button type="button" onClick={() => setProfile(null)}>Esci</button>
+          <button type="button" onClick={() => { setProfile(null); router.push("/") }}>Esci</button>
         </p>
       )}
-      <div className="access-grid">
-        <article className="access-card is-citizen">
+      <div className={only ? "access-grid is-single" : "access-grid"}>
+        {only !== "professionista" && <article className="access-card is-citizen">
           <span className="access-icon" aria-hidden="true"><Users size={34} /></span>
           <h3>Sono un cittadino</h3>
           <p>Paziente, familiare o caregiver.</p>
@@ -71,8 +74,8 @@ export default function Access() {
           <button type="button" className="button primary" onClick={() => open("cittadino")}>
             <Fingerprint aria-hidden="true" size={20} />Entra con SPID o CIE
           </button>
-        </article>
-        <article className="access-card is-pro">
+        </article>}
+        {only !== "cittadino" && <article className="access-card is-pro">
           <span className="access-icon" aria-hidden="true"><Stethoscope size={34} /></span>
           <h3>Sono un professionista sanitario</h3>
           <p>Medico, farmacista o operatore della struttura.</p>
@@ -84,9 +87,9 @@ export default function Access() {
           <button type="button" className="button lime" onClick={() => open("professionista")}>
             <IdCard aria-hidden="true" size={20} />Entra con il numero d’Ordine
           </button>
-        </article>
+        </article>}
       </div>
-      <p className="access-note"><LockKeyhole aria-hidden="true" size={16} />Accesso simulato per la demo: nessuna credenziale reale, nessun dato salvato. <Link href="/cura">Continua senza accedere</Link></p>
+      <p className="access-note"><LockKeyhole aria-hidden="true" size={16} />Accesso simulato per la demo: nessuna credenziale reale, nessun dato salvato. Il profilo resta solo su questo dispositivo finché non chiudi la pagina.</p>
 
       <dialog ref={dialog} className="access-dialog" aria-labelledby="titolo-dialogo">
         <form onSubmit={enter} className="stack">

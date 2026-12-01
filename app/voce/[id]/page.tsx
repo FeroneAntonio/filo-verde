@@ -2,12 +2,13 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowUpRight } from "lucide-react"
-import { catalogDetail, catalogEditorial, searchCatalog, studiesForEntry } from "@/lib/catalog"
-import { catalogKinds, normalizeCatalog, type CatalogSource, type CatalogTrial } from "@/lib/catalog-types"
+import { catalogDetail, catalogEditorial, europeanTwin, searchCatalog, studiesForEntry } from "@/lib/catalog"
+import { catalogKinds, displayTitle, normalizeCatalog, type CatalogSource, type CatalogTrial } from "@/lib/catalog-types"
 import { cityName, locationStatus, phaseInfo, type Phase } from "@/lib/trials"
 import { Ask, Listen, SheetBar } from "@/app/ui"
 import styles from "./page.module.css"
 import { PageHead } from "@/app/page-head"
+import TrackEntry from "@/app/track-entry"
 
 type DetailPageProps = { params: Promise<{ id: string }> }
 
@@ -70,7 +71,7 @@ function entryFromSegment(segment: string) {
 
 export async function generateMetadata({ params }: DetailPageProps): Promise<Metadata> {
   const entry = entryFromSegment((await params).id)
-  return { title: entry?.title ?? "Voce del catalogo" }
+  return { title: entry ? displayTitle(entry.title) : "Voce del catalogo" }
 }
 
 export default async function CatalogEntryPage({ params }: DetailPageProps) {
@@ -89,15 +90,17 @@ export default async function CatalogEntryPage({ params }: DetailPageProps) {
   const trialSource = editorial.fonti.find((source) => source.id === "ctgov-italia")
   const ctis = editorial.fonti.find((source) => source.id === "ctis")
   const snapshot = isNomenclature ? undefined : studiesForEntry(entry)
+  const twin = entry.kind === "principio" ? europeanTwin(entry.title) : undefined
+  const title = displayTitle(entry.title)
   const codes = [...new Set([...(entry.code ? [entry.code] : []), ...(entry.codes ?? [])])]
   const introduction = sheet?.plain ?? entry.definitions?.[0]
   const question = sheet?.questions[0] ?? (isNomenclature
-    ? `Dove posso verificare il significato della voce di nomenclatura «${entry.title}»?`
-    : `A quale fonte o servizio posso rivolgermi per approfondire «${entry.title}»?`)
+    ? `Dove posso verificare il significato della voce di nomenclatura «${title}»?`
+    : `A quale fonte o servizio posso rivolgermi per approfondire «${title}»?`)
 
   return (
     <article className={`shell page ${styles.entry}`}>
-      <PageHead crumbs={[{ href: "/cura", label: "Cerca una cura" }]} current={entry.title} title={entry.title}>
+      <PageHead crumbs={[{ href: "/cura", label: "Percorso di cura" }]} current={title} title={title}>
         <p><span className="badge">{catalogKinds[entry.kind]}</span></p>
         {codes.length > 0 && (
           <p className="fine">
@@ -106,6 +109,7 @@ export default async function CatalogEntryPage({ params }: DetailPageProps) {
         )}
         {entry.status && <p className="fine">Stato nel catalogo · {entry.status}</p>}
       </PageHead>
+      <TrackEntry id={entry.id} title={title} />
       <div className="with-aside">
       <div className="stack">
 
@@ -139,6 +143,15 @@ export default async function CatalogEntryPage({ params }: DetailPageProps) {
         </ul>
         {entry.url && entry.url !== sources[0]?.url && (
           <p><a className="link" href={entry.url} target="_blank" rel="noopener noreferrer">Apri la voce nella fonte ufficiale <ArrowUpRight aria-hidden="true" size={16} /></a></p>
+        )}
+        {twin && (
+          <p className="eu-twin">
+            <strong>Presente anche nei dati europei di EMA</strong>
+            <span>Lo stesso principio attivo compare tra i medicinali valutati dall’Agenzia europea: qui mostriamo la voce italiana di AIFA, che vale per l’Italia.</span>
+            <a className="link" href={twin.url ?? editorial.fonti.find((source) => source.id === "ema-medicines")?.url} target="_blank" rel="noopener noreferrer">
+              Vedi il dato EMA <ArrowUpRight aria-hidden="true" size={16} />
+            </a>
+          </p>
         )}
         {article?.url && (
           <p><a className="link" href={article.url} target="_blank" rel="noopener noreferrer">Leggi su ISSalute · {article.title} <ArrowUpRight aria-hidden="true" size={16} /></a></p>
@@ -178,7 +191,7 @@ export default async function CatalogEntryPage({ params }: DetailPageProps) {
         <section className="card" aria-labelledby="voce-domanda">
           <h2 id="voce-domanda" className="aside-title">Una domanda per il medico</h2>
           <p>{question}</p>
-          <Ask item={{ id: `voce-${entry.id}`, label: entry.title, question }} />
+          <Ask item={{ id: `voce-${entry.id}`, label: title, question }} />
         </section>
       </aside>
       </div>

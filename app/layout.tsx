@@ -4,6 +4,7 @@ import localFont from "next/font/local"
 import { headers } from "next/headers"
 import Link from "next/link"
 import Header from "./header"
+import SheetDock from "./sheet-dock"
 import { Logo } from "./logo"
 import { Providers } from "./providers"
 import "./globals.css"
@@ -34,6 +35,7 @@ export default async function Layout({ children }: Readonly<{ children: React.Re
           <a className="skip" href="#contenuto">Vai al contenuto</a>
           <Header />
           <main id="contenuto" tabIndex={-1}>{children}</main>
+          <SheetDock />
           <footer className="site-footer">
             <div className="shell footer">
               <div className="footer-brand">
@@ -44,9 +46,9 @@ export default async function Layout({ children }: Readonly<{ children: React.Re
               <nav aria-labelledby="footer-sezioni">
                 <h2 id="footer-sezioni">Sezioni</h2>
                 <ul>
-                  <li><Link href="/cura">Cerca una cura</Link></li>
-                  <li><Link href="/online">Acquisti sicuri</Link></li>
-                  <li><Link href="/medico">Area professionisti</Link></li>
+                  <li><Link href="/cura">Percorso di cura</Link></li>
+                  <li><Link href="/online">Farmaci online sicuri</Link></li>
+                  <li><Link href="/medico">Accesso precoce (professionisti)</Link></li>
                   <li><Link href="/scheda">La mia scheda per il medico</Link></li>
                 </ul>
               </nav>

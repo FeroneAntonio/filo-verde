@@ -29,17 +29,20 @@ type Props = {
   sheet: CatalogSheet
   paths: ServicePath[]
   sources: CatalogSource[]
-  initialTab?: "studi" | "viaggio"
+  initialTab?: Tab
 }
 
 export default function CureFlow({ sheet, paths, sources, initialTab = "studi" }: Props) {
   const [region, setRegion] = useState<Region | "">("")
   const [tab, setTab] = useState<Tab>(initialTab)
+  const { track } = useApp()
+  // Ricorda scheda e sezione aperte, per il riquadro «Riprendi il percorso» della tua area.
+  useEffect(() => { track({ sheet: { id: sheet.id, name: sheet.name, tab } }) }, [sheet.id, sheet.name, tab, track])
 
 
   return (
     <div className={`shell page ${styles.guided}`}>
-      <PageHead crumbs={[{ href: "/cura", label: "Cerca una cura" }]} current={sheet.name}
+      <PageHead crumbs={[{ href: "/cura", label: "Percorso di cura" }]} current={sheet.name}
         title={sheet.name} lead={sheet.plain}>
         <div className="row wrap">
           <Listen text={`${sheet.name}. ${sheet.plain}`} />
