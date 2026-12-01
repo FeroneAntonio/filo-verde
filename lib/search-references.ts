@@ -53,6 +53,90 @@ export const scenarioReferences = {
       coordinateSource: { label: "Wikidata · Coordinate del presidio", href: "https://www.wikidata.org/wiki/Q30280830#P625" },
     },
     {
+      name: "Centro Clinico NeMO · Policlinico Gemelli", city: "Roma", region: "Lazio",
+      address: "Largo Agostino Gemelli, 8", source: slaCentreSource("per_malattia/603/144"),
+      coordinates: [41.9302778, 12.4297222],
+      coordinateSource: { label: "Wikidata · Coordinate del presidio", href: "https://www.wikidata.org/wiki/Q1501084#P625" },
+    },
+    {
+      name: "AOU Sant’Andrea", city: "Roma", region: "Lazio",
+      address: "Via di Grottarossa, 1035–1039", source: slaCentreSource("per_malattia/645/144"),
+      coordinates: [41.983193, 12.471062],
+      coordinateSource: { label: "Sapienza · Coordinate della sede Sant’Andrea", href: "https://dmcm.web.uniroma1.it/it/node/5537" },
+    },
+    {
+      name: "Ospedale San Filippo Neri", city: "Roma", region: "Lazio",
+      address: "Via Giovanni Martinotti, 20", source: slaCentreSource("per_malattia/637/144"),
+      coordinates: [41.9477819, 12.4139481],
+      coordinateSource: { label: "Wikidata · Coordinate del presidio", href: "https://www.wikidata.org/wiki/Q3886634#P625" },
+    },
+    {
+      name: "Policlinico Tor Vergata", city: "Roma", region: "Lazio",
+      address: "Viale Oxford, 81", source: slaCentreSource("dettaglio/599"),
+      coordinates: [41.8583019, 12.6311469],
+      coordinateSource: { label: "Wikidata · Coordinate del presidio", href: "https://www.wikidata.org/wiki/Q30254147#P625" },
+    },
+    {
+      name: "Policlinico Universitario Campus Bio-Medico", city: "Roma", region: "Lazio",
+      address: "Via Alvaro del Portillo, 200", source: slaCentreSource("per_malattia/1340/144"),
+      coordinates: [41.77035, 12.46978],
+      coordinateSource: { label: "OpenStreetMap · Coordinate del presidio", href: "https://www.openstreetmap.org/way/224640835" },
+    },
+    {
+      name: "IRCCS San Raffaele Pisana", city: "Roma", region: "Lazio",
+      address: "Via della Pisana, 235", source: slaCentreSource("per_malattia/2001/144"),
+      coordinates: [41.87792, 12.41655],
+      coordinateSource: { label: "OpenStreetMap · Coordinate del presidio", href: "https://www.openstreetmap.org/way/815640245" },
+    },
+    {
+      name: "Ospedale San Camillo de Lellis", city: "Rieti", region: "Lazio",
+      address: "Via del Terminillo, 42", source: slaCentreSource("per_malattia/650/144"),
+      coordinates: [42.42259, 12.90793],
+      coordinateSource: { label: "OpenStreetMap · Coordinate del presidio", href: "https://www.openstreetmap.org/way/24981934" },
+    },
+    {
+      name: "Ospedale Santa Rosa", city: "Viterbo", region: "Lazio",
+      address: "Strada Sammartinese", source: slaCentreSource("per_malattia/1118/144"),
+      coordinates: [42.39318, 12.12368],
+      coordinateSource: { label: "OpenStreetMap · Coordinate del presidio", href: "https://www.openstreetmap.org/way/442731711" },
+    },
+    {
+      name: "Policlinico Federico II", city: "Napoli", region: "Campania",
+      address: "Via Sergio Pansini, 5", source: slaCentreSource("dettaglio/863"),
+      coordinates: [40.87033, 14.2191],
+      coordinateSource: { label: "OpenStreetMap · Coordinate del presidio", href: "https://www.openstreetmap.org/way/37330011" },
+    },
+    {
+      name: "Centro NeMO · Ospedale Monaldi", city: "Napoli", region: "Campania",
+      address: "Via Leonardo Bianchi, Ospedale Monaldi, Blocco A Nord", source: slaCentreSource("per_malattia/864/144"),
+      coordinates: [40.869618, 14.210953],
+      coordinateSource: { label: "U.S. Navy Medicine · Coordinate del presidio", href: "https://naples.tricare.mil/Portals/120/documents/PPN%20Handbook%202024.pdf#page=11" },
+    },
+    {
+      name: "AOU Luigi Vanvitelli · Neurologia", city: "Napoli", region: "Campania",
+      address: "Piazza Luigi Miraglia, 2", source: slaCentreSource("per_malattia/862/144"),
+    },
+    {
+      name: "Ospedale Santobono · Neurologia pediatrica", city: "Napoli", region: "Campania",
+      address: "Via della Croce Rossa, 8", source: slaCentreSource("per_malattia/861/144"),
+    },
+    {
+      name: "Ospedale San Giuseppe Moscati", city: "Avellino", region: "Campania",
+      address: "Via Contrada Amoretta, 5", source: slaCentreSource("per_malattia/216/144"),
+    },
+    {
+      name: "Ospedale San Pio · Neurologia", city: "Benevento", region: "Campania",
+      address: "Via dell’Angelo, 1", source: slaCentreSource("per_malattia/859/144"),
+    },
+    {
+      name: "AOU San Giovanni di Dio e Ruggi d’Aragona", city: "Salerno", region: "Campania",
+      address: "Via San Leonardo, 1", source: slaCentreSource("per_malattia/877/144"),
+    },
+    {
+      name: "Ospedale Sant’Anna e San Sebastiano", city: "Caserta", region: "Campania",
+      address: "Via Ferdinando Palasciano", source: slaCentreSource("per_malattia/860/144"),
+    },
+    {
       name: "Ospedale Niguarda", city: "Milano", region: "Lombardia",
       address: "Piazza Ospedale Maggiore, 3", source: slaCentreSource("per_malattia/38/144"),
       coordinates: [45.5093281, 9.1884761],
@@ -63,14 +147,6 @@ export const scenarioReferences = {
       address: "Via Celoria, 11", source: slaCentreSource("per_malattia/49/144"),
       coordinates: [45.4771861, 9.230385],
       coordinateSource: { label: "Wikidata · Coordinate del presidio", href: "https://www.wikidata.org/wiki/Q5041465#P625" },
-    },
-    {
-      name: "Policlinico Federico II", city: "Napoli", region: "Campania",
-      address: "Via Sergio Pansini, 5", source: slaCentreSource("dettaglio/863"),
-    },
-    {
-      name: "Centro NeMO · Ospedale Monaldi", city: "Napoli", region: "Campania",
-      address: "Via Leonardo Bianchi, Ospedale Monaldi, Blocco A Nord", source: slaCentreSource("per_malattia/864/144"),
     },
     {
       name: "Policlinico di Bari", city: "Bari", region: "Puglia",
