@@ -13,6 +13,7 @@ import { hospitals, resolveEntry } from "@/lib/regulatory"
 import StatusSection from "./status"
 import { getSearchScenario } from "@/lib/search-orchestrator"
 import ScenarioPage from "./scenario"
+import { scenarioIngredients } from "@/lib/scenario-ingredients"
 
 type DetailPageProps = { params: Promise<{ id: string }> }
 
@@ -82,7 +83,7 @@ export async function generateMetadata({ params }: DetailPageProps): Promise<Met
 export default async function CatalogEntryPage({ params }: DetailPageProps) {
   const id = decodeEntrySegment((await params).id)
   const scenario = getSearchScenario(id)
-  if (scenario) return <ScenarioPage key={scenario.id} scenario={scenario} />
+  if (scenario) return <ScenarioPage key={scenario.id} scenario={scenario} {...scenarioIngredients(scenario)} />
   const entry = catalogDetail(id)
   if (!entry) notFound()
 

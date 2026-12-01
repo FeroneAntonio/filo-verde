@@ -61,6 +61,11 @@ function entry(kind: CatalogKind, row: SourceRow): CatalogDetail {
   }
 }
 
+function internationalName(row: { international_non_proprietary_name?: string | null }) {
+  const name = row.international_non_proprietary_name?.trim()
+  return name && /\p{L}/u.test(name) && !/^(?:not applicable|not available|n\/a|none|see )/iu.test(name) ? name : undefined
+}
+
 const details: Record<CatalogKind, CatalogDetail[]> = {
   scheda: catalog.schede.map((sheet) => ({
     id: sheet.id, kind: "scheda", title: sheet.name, syn: sheet.synonyms,
@@ -74,9 +79,8 @@ const details: Record<CatalogKind, CatalogDetail[]> = {
   icd11: catalog.icd11_mms.filter((row) => row.chapter !== "X" && row.chapter !== "V").map((row) => entry("icd11", row)),
   principio: catalog.aifa_principi_attivi.map((row) => entry("principio", row)),
   ema: catalog.ema_medicinali_umani.flatMap((row) => {
-    const name = row.international_non_proprietary_name?.trim()
-    return name && /\p{L}/u.test(name) && !/^(?:not applicable|not available|n\/a|none|see )/iu.test(name)
-      ? [entry("ema", { ...row, name })] : []
+    const name = internationalName(row)
+    return name ? [entry("ema", { ...row, name })] : []
   }),
 }
 
@@ -142,11 +146,11 @@ type RawRegulatory = {
 const regulatory = catalog as unknown as RawRegulatory
 write("regulatory", {
   ema: regulatory.ema_medicinali_umani
-    .filter((row) => row.international_non_proprietary_name || row.name)
-    .map((row) => ({
-      id: row.id, inn: row.international_non_proprietary_name ?? row.name, mesh: row.mesh_topics ?? [],
-      status: row.medicine_status ?? null, approved: row.approval_date ?? null, atc: row.atc ?? null,
-    })),
+    .flatMap((row) => {
+      const inn = internationalName(row)
+      return inn ? [{ id: row.id, inn, mesh: row.mesh_topics ?? [], status: row.medicine_status ?? null, approved: row.approval_date ?? null, atc: row.atc ?? null }]
+        : []
+    }),
   aifa: [...new Set(regulatory.aifa_principi_attivi.map((row) => normalizeCatalog(row.name)))],
   registers: regulatory.aifa_registri_indicizzati.map((row) => ({
     id: row.id, indication: row.name, substance: row.active_substance, type: row.monitoring_type, status: row.list_status, area: row.area ?? null,

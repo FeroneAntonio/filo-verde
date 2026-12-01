@@ -1,0 +1,182 @@
+.group,
+.ingredients,
+.ingredient,
+.timeline {
+  display: grid;
+  gap: .75rem;
+  min-width: 0;
+}
+
+.ingredient {
+  gap: 1rem;
+}
+
+.ingredientHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: .5rem 1rem;
+}
+
+.ingredientHead h3,
+.ingredientHead h4 {
+  margin: 0;
+  font-size: 1.22rem;
+  line-height: 1.3;
+}
+
+.badge {
+  display: inline-flex;
+  padding: .25rem .55rem;
+  border: 1px solid var(--tint-2);
+  border-radius: .4rem;
+  background: var(--tint);
+  color: var(--dark-2);
+  font-weight: 700;
+  font-size: .88rem;
+}
+
+.badge[data-status="EMA_APPROVED_PENDING_IT"] {
+  border-color: #eed5a3;
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.badge[data-status="CLINICAL_TRIAL_ONLY"] {
+  border-color: #c5daf3;
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: .6rem .25rem;
+}
+
+.step {
+  position: relative;
+  min-width: 0;
+  color: var(--muted);
+}
+
+.step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset: 1.25rem -50% auto 50%;
+  height: 2px;
+  background: var(--line);
+}
+
+.step[data-state="complete"]::after {
+  background: var(--primary);
+}
+
+.step button {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: .4rem;
+  width: 100%;
+  min-height: 4rem;
+  padding: .15rem .15rem .25rem;
+  border: 0;
+  border-radius: .35rem;
+  background: none;
+  color: inherit;
+  font-size: .82rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.step button:is(:hover, [aria-expanded="true"]) > span:last-child {
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+
+.stepMark {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 2px solid var(--field);
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.step[data-state="unknown"] .stepMark {
+  border-style: dashed;
+}
+
+.step:is([data-state="current"], [data-state="complete"]) {
+  color: var(--dark-2);
+}
+
+.step[data-state="current"] .stepMark {
+  border-color: var(--primary);
+  background: var(--lime);
+  box-shadow: 0 0 0 3px var(--tint-2);
+}
+
+.step[data-state="documented"] .stepMark {
+  border-color: var(--primary);
+  background: var(--tint);
+  color: var(--dark-2);
+}
+
+.step[data-state="complete"] .stepMark {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+.definition,
+.studyDate {
+  display: grid;
+  justify-items: start;
+  gap: .35rem;
+  padding: .85rem 1rem;
+  border-inline-start: 3px solid var(--primary);
+  border-radius: .35rem;
+  background: var(--tint);
+}
+
+.definition[hidden] {
+  display: none;
+}
+
+.details {
+  padding: .25rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.details summary {
+  display: list-item;
+  min-height: 2.75rem;
+  align-content: center;
+  font-weight: 700;
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.trials {
+  display: grid;
+  gap: .6rem;
+  padding-block: .5rem .75rem;
+}
+
+.trials > li {
+  display: grid;
+  gap: .3rem;
+  padding: .5rem .75rem;
+  border-radius: .35rem;
+  background: var(--surface);
+}

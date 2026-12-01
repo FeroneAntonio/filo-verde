@@ -8,6 +8,7 @@ export type IngredientStatus =
   | "CLINICAL_TRIAL_ONLY"
   | "REFERENCE_CENTERS_ONLY"
   | "AIFA_LISTED"
+  | "REGULATORY_UNVERIFIED"
 
 export type IngredientProgress = {
   inn: string
@@ -58,6 +59,7 @@ const statusOrder: readonly IngredientStatus[] = [
   "CLINICAL_TRIAL_ONLY",
   "REFERENCE_CENTERS_ONLY",
   "AIFA_LISTED",
+  "REGULATORY_UNVERIFIED",
 ]
 const phaseOrder: readonly (ClinicalPhase | undefined)[] = [3, 2, 1, undefined]
 const reportedHistory = new Set(["COMPLETED", "ACTIVE_NOT_RECRUITING", "TERMINATED", "SUSPENDED"])
@@ -65,6 +67,7 @@ const reportedHistory = new Set(["COMPLETED", "ACTIVE_NOT_RECRUITING", "TERMINAT
 const evidenceNotes: Partial<Record<IngredientStatus, string>> = {
   AIFA_LISTED: "L’anagrafica AIFA documenta il principio attivo. Per verificare rimborso e condizioni serve la determina della confezione e dell’indicazione.",
   EMA_AUTHORISED_IT_UNVERIFIED: "È documentata l’autorizzazione europea. Stato del rimborso e tempi dell’iter in Italia da verificare.",
+  REGULATORY_UNVERIFIED: "Le fonti del catalogo non documentano un iter clinico o regolatorio per questa voce.",
   REFERENCE_CENTERS_ONLY: "Sono documentati i centri di riferimento. Lo stato regolatorio richiede una fonte dedicata.",
 }
 
@@ -75,6 +78,7 @@ const regulatoryStages: Record<Exclude<IngredientStatus, "CLINICAL_TRIAL_ONLY">,
   EMA_AUTHORISED_IT_UNVERIFIED: ["unknown", "unknown", "unknown", "complete", "unknown", "unknown"],
   REFERENCE_CENTERS_ONLY: unknownStages,
   AIFA_LISTED: unknownStages,
+  REGULATORY_UNVERIFIED: unknownStages,
 }
 
 function studyRank(study: Study, includePhase4: boolean) {
@@ -104,7 +108,7 @@ function researchPhase(study?: Study): ClinicalPhase | undefined {
 function makeStages(status: IngredientStatus, phase?: ClinicalPhase, documentedPhase?: ClinicalPhase): IngredientStage[] {
   if (status === "CLINICAL_TRIAL_ONLY" && !phase && documentedPhase) {
     return stageIds.map((id, index) => ({
-      id, state: index + 1 === documentedPhase ? "documented" : index < documentedPhase ? "unknown" : "future",
+      id, state: index + 1 === documentedPhase ? "documented" : "unknown",
     }))
   }
   if (status !== "CLINICAL_TRIAL_ONLY" || !phase) {

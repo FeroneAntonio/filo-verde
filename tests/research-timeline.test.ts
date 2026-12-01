@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { daysBetween, observedTimeline, timelineStudy } from "../lib/research-timeline.ts"
-import type { Study, TrialReport } from "../lib/trials.ts"
+import { daysBetween, localDate, observedTimeline } from "../lib/research-timeline.ts"
+import type { Study } from "../lib/trials.ts"
 
 const recruiting: Study = {
   id: "NCT00000001", type: "INTERVENTIONAL", phases: ["PHASE2"], overallStatus: "RECRUITING",
@@ -22,10 +22,6 @@ test("distingue avvio effettivo, data prevista e previsione superata", () => {
   assert.equal(observedTimeline({ ...recruiting, primaryCompletion: { date: "2027-01-01", type: "ACTUAL" } }, "2026-12-01").remainingDays, undefined)
 })
 
-test("sceglie uno studio attivo con fase e reclutamento locale quando presenti", () => {
-  const completed = { ...recruiting, id: "NCT00000002", overallStatus: "COMPLETED" }
-  const observational: Study = { ...recruiting, id: "NCT00000003", phases: ["NA"] }
-  const report: TrialReport = { condition: "SLA", fetchedAt: "2026-12-01", live: false, italy: [completed, observational, recruiting], italyTotal: 3, europe: [] }
-  assert.equal(timelineStudy(report)?.id, recruiting.id)
-  assert.equal(timelineStudy({ ...report, italy: [completed] }), undefined)
+test("il giorno corrente usa il fuso italiano", () => {
+  assert.equal(localDate(new Date("2026-11-30T23:10:00.000Z")), "2026-12-01")
 })

@@ -21,10 +21,6 @@ const slaCentreSource = (path: string): Reference => ({
   label: "Ministero e ISS · Scheda del centro",
   href: `https://www.malattierare.gov.it/centri_cura/${path}`,
 })
-const slaTofersen = {
-  label: "AIFA · Registro di monitoraggio del tofersen",
-  href: "https://www.aifa.gov.it/-/attivazione-web-e-pubblicazione-schede-di-monitoraggio-registro-qalsody",
-}
 const veneto = {
   label: "Regione Veneto · Centri prescrittori, registro e classificazione",
   href: "https://bur.regione.veneto.it/BurvServices/pubblica/DettaglioDecreto.aspx?id=428536",
@@ -38,9 +34,9 @@ export const scenarioReferences = {
       source: { label: "Gazzetta Ufficiale · Determina AIFA 70/2024", href: "https://www.gazzettaufficiale.it/eli/gu/2024/02/17/40/sg/pdf#page=41" },
     },
     {
-      inn: "tofersen", className: "Rimborsabilità con registro AIFA",
+      inn: "tofersen", className: "H · Registro di monitoraggio AIFA",
       reference: "Il rimborso riguarda gli adulti con SLA associata a mutazione SOD1, secondo la determina e il registro.",
-      source: slaTofersen,
+      source: { label: "AIFA · Determina 1253/2026 e classe H", href: "https://www.aifa.gov.it/documents/20142/847786/Determina_Pres-1253-2026_QALSODY.pdf#page=3" },
     },
   ] satisfies Reimbursement[],
   slaCentres: [
@@ -104,7 +100,6 @@ export const scenarioReferences = {
     },
   ] satisfies CentreReference[],
   slaDirectory,
-  slaTofersen,
   migraineMolecules: [
     {
       inn: "erenumab", className: "A/PHT",

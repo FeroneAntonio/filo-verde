@@ -20,3 +20,8 @@ test("malattia rara senza farmaci né studi collegati: caso 4, centri di riferim
   const entry = catalogDetail("orpha:58")!
   assert.equal(resolveEntry(entry, studiesForEntry(entry).studies, []).primary, "REFERENCE_CENTERS_ONLY")
 })
+
+test("una molecola senza autorizzazioni o studi documentati rimanda ai centri di riferimento", () => {
+  const entry = { id: "principio-di-test", title: "Principio attivo sintetico per il test", kind: "principio", src: "aifa-pa" } as const
+  assert.equal(resolveEntry(entry, [], []).primary, "REFERENCE_CENTERS_ONLY")
+})

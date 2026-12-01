@@ -104,7 +104,7 @@ test("uno studio storico documenta la fase senza descriverla come in corso", () 
   assert.equal(item.anchorStudy, undefined)
   assert.equal(stage(item, "phase1"), "unknown")
   assert.equal(stage(item, "phase2"), "documented")
-  assert.equal(stage(item, "phase3"), "future")
+  assert.equal(stage(item, "phase3"), "unknown")
   assert.ok(!item.stages.some(({ state }) => state === "current"))
 })
 

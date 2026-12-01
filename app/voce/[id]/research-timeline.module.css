@@ -1,0 +1,117 @@
+.timing {
+  display: grid;
+  gap: .85rem;
+}
+
+.timeline {
+  --marker: 1.05rem;
+  --rail: .42rem;
+  --space: 1rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space);
+  margin-block: .35rem;
+}
+
+.stop {
+  --first-thread: var(--field);
+  --second-thread: var(--field);
+  --thread-style: dashed;
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: .35rem;
+  padding-block-start: 1.6rem;
+  overflow-wrap: anywhere;
+}
+
+.stop[data-state="complete"] {
+  --first-thread: var(--primary);
+  --second-thread: var(--accent);
+  --thread-style: solid;
+}
+
+.stop > span {
+  color: var(--muted);
+}
+
+.stop[aria-current="step"] > strong {
+  color: var(--primary);
+}
+
+.stop::before {
+  box-sizing: border-box;
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: var(--marker);
+  block-size: var(--marker);
+  border: 2px solid var(--field);
+  border-radius: 50%;
+  background: var(--bg);
+  content: "";
+}
+
+.stop[data-state="complete"]::before {
+  border-color: var(--primary);
+  background: var(--primary);
+  box-shadow: inset 0 0 0 2px var(--bg);
+}
+
+.stop[aria-current="step"]::before {
+  border-color: var(--primary);
+  background: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--bg), 0 0 0 .23rem var(--tint-2);
+}
+
+.stop:not(:last-child)::after {
+  box-sizing: border-box;
+  position: absolute;
+  inset-block-start: calc((var(--marker) - var(--rail)) / 2);
+  inset-inline-start: calc(var(--marker) / 2);
+  inset-inline-end: calc(-1 * var(--space) - var(--marker) / 2);
+  block-size: var(--rail);
+  border-block: 2px var(--thread-style) var(--first-thread);
+  border-block-end-color: var(--second-thread);
+  content: "";
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stop[aria-current="step"]::before {
+    animation: marker-pulse 2.4s ease-out 2;
+  }
+
+  @keyframes marker-pulse {
+    from {
+      box-shadow: inset 0 0 0 2px var(--bg), 0 0 0 .23rem var(--tint-2);
+    }
+
+    to {
+      box-shadow: inset 0 0 0 2px var(--bg), 0 0 0 .62rem transparent;
+    }
+  }
+}
+
+@media (max-width: 39rem) {
+  .timeline {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stop {
+    padding-block-start: 0;
+    padding-inline-start: calc(var(--marker) + .75rem);
+  }
+
+  .stop:not(:last-child)::after {
+    inset-block-start: calc(var(--marker) / 2);
+    inset-block-end: calc(-1 * var(--space) - var(--marker) / 2);
+    inset-inline-start: calc((var(--marker) - var(--rail)) / 2);
+    inset-inline-end: auto;
+    inline-size: var(--rail);
+    block-size: auto;
+    border-block: 0;
+    border-inline: 2px var(--thread-style) var(--first-thread);
+    border-inline-end-color: var(--second-thread);
+  }
+}

@@ -9,17 +9,8 @@ export function isActiveStudy(study: Study) {
   return activeStatuses.includes(study.overallStatus ?? "")
 }
 
-export function timelineStudy(report: TrialReport) {
-  const active = report.italy.filter(isActiveStudy)
-  const asOf = report.fetchedAt.slice(0, 10)
-  const recruitingPhase = active.filter((study) =>
-    (study.phases.includes("PHASE2") || study.phases.includes("PHASE3")) &&
-    study.centres.some((site) => site.recruiting))
-  return recruitingPhase.find((study) => observedTimeline(study, asOf).remainingDays !== undefined)
-    ?? recruitingPhase.find((study) => study.start && study.primaryCompletion?.date)
-    ?? active.find((study) => study.start && study.primaryCompletion?.date)
-    ?? active[0]
-}
+const romeDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" })
+export const localDate = (date = new Date()) => romeDate.format(date)
 
 function asTimestamp(value: string) {
   if (!/^\d{4}(?:-\d{2}){0,2}$/u.test(value)) return

@@ -60,7 +60,8 @@ Invarianti da non rompere: ogni annuncio del quiz con `risky: true` deve produrr
 | `/privacy` | Verifiche nel browser e descrizione di cosa resta sul dispositivo e cosa arriva al server. |
 
 ## Regole sui dati
-- La linea della ricerca usa le date di avvio e rilevazione dell’esito principale di ClinicalTrials.gov e distingue valori effettivi e stimati. La mappa usa geometria Natural Earth locale e ordina i centri nel browser.
+- La linea della ricerca usa le date di avvio e rilevazione dell’esito principale di ClinicalTrials.gov e distingue valori effettivi e stimati. La mappa usa geometria Natural Earth locale, ordina i centri nel browser e permette di passare dai centri di riferimento alle sedi in reclutamento. Usa coordinate pubbliche del presidio dove documentate, altrimenti quelle del comune.
+- Ogni principio attivo ha una scheda con sei tappe proprie. Mantieni separati lo storico della patologia, gli esiti di un singolo studio e i tempi di autorizzazione o rimborso. L’anagrafica AIFA da sola non documenta rimborsabilità, indicazione o recepimento regionale.
 - Gli indici in `data/derived/` si generano con `npm run catalog` (lo fanno da soli dev, build e test) e restano sul server.
 - Le API `/api/cerca`, `/api/asl`, `/api/studi` usano POST: il testo cercato non entra negli URL né nei log. Al registro esterno vanno solo termini predefiniti. Se il registro non risponde si mostra l'istantanea con la sua data.
 - Studi: distingui lo stato complessivo dallo stato della sede; calcola le distanze solo nel browser; se quello della sede manca, dillo. I riferimenti AIFA sono documentazione: mai elenchi di trattamenti suggeriti.
@@ -80,6 +81,7 @@ npm test         # test di logica
 npm run check    # tsc --noEmit
 npm run build && npm start  # usa PORT oppure 3000
 npm run snapshot           # aggiorna l’istantanea dal registro
+npm run snapshot:ingredienti # aggiorna i trial associati agli INN curati
 ```
 Prima di dichiarare finito un lavoro: `npm run check` e `npm test` verdi.
 

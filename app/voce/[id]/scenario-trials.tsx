@@ -4,7 +4,6 @@ import { useEffect, useState } from "react"
 import { ArrowUpRight, FlaskConical } from "lucide-react"
 import { locationStatus, phaseInfo, type Centre, type Study, type TrialReport } from "@/lib/trials"
 import { Source } from "@/app/ui"
-import CentresMap from "./centres-map"
 import styles from "./page.module.css"
 
 type TrialState = { state: "loading" } | { state: "error" } | { state: "ready"; report: TrialReport }
@@ -86,16 +85,6 @@ export function trialCentres(studies: Study[]) {
     }
   }
   return [...centres.values()]
-}
-
-export function RecruitingCentres({ report, origin, city }: {
-  report: TrialReport; origin?: [number, number]; city?: string
-}) {
-  const centres = trialCentres(report.italy)
-  return centres.length > 0 ? (
-    <CentresMap id="scenario-sedi" heading="Sedi italiane in reclutamento" centres={centres} origin={origin} city={city}
-      note="Le sedi provengono da ClinicalTrials.gov. La ricerca riporta lo stato della singola sede." />
-  ) : null
 }
 
 function RegisteredStudyStatuses({ report }: { report: TrialReport }) {

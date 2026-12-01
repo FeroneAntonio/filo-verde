@@ -11,17 +11,19 @@ import { cityInRegion, regions } from "@/lib/conditions"
 import { channels, type Channel } from "@/lib/content"
 import { cityCoordinates } from "@/lib/geo"
 import { isActiveStudy } from "@/lib/research-timeline"
+import type { IngredientProgress } from "@/lib/molecule-progress"
 import { getScenarioView, type SearchScenario } from "@/lib/search-orchestrator"
 import { scenarioReferences } from "@/lib/search-references"
 import { sources } from "@/lib/sources"
-import CentresMap from "./centres-map"
+import CentresMap, { type MapCentre } from "./centres-map"
 import CountryChart from "./country-chart"
+import IngredientProgressSection from "./ingredient-progress"
 import { AvailabilityTimeline, ResearchTimeline } from "./research-timeline"
-import ScenarioTrials, { RecruitingCentres, useTrialReport } from "./scenario-trials"
+import ScenarioTrials, { trialCentres, useTrialReport } from "./scenario-trials"
 import styles from "./page.module.css"
 
 type Reference = { label: string; href: string }
-type ReferenceCentre = { name: string; city: string; region: string; source: Reference }
+type ReferenceCentre = Omit<MapCentre, "id"> & { region: string; source: Reference }
 
 const copy = {
   emicrania: {
@@ -62,11 +64,6 @@ const unionRegister = {
   label: "Commissione europea · Registro delle autorizzazioni",
   href: "https://ec.europa.eu/health/documents/community-register/html/h794.htm",
 }
-const tominersenPip = {
-  label: "EMA · Piano di sviluppo pediatrico di tominersen",
-  href: "https://www.ema.europa.eu/en/medicines/human/paediatric-investigation-plans/emea-002546-pip01-19",
-}
-
 function ReferenceLink({ reference }: { reference: Reference }) {
   return (
     <a className="link" href={reference.href} target="_blank" rel="noopener noreferrer">
@@ -75,42 +72,27 @@ function ReferenceLink({ reference }: { reference: Reference }) {
   )
 }
 
-function ReferenceCentres({ heading, centres, origin, city, note }: {
-  heading: string; centres: readonly ReferenceCentre[]; origin?: [number, number]; city?: string; note: string
+function ReferenceCentres({ heading, centres, origin, city, note, trialSites }: {
+  heading: string; centres: readonly ReferenceCentre[]; origin?: [number, number]; city?: string; note: string; trialSites?: MapCentre[]
 }) {
-  return <CentresMap id="scenario-centri" heading={heading} origin={origin} city={city} note={note}
-    centres={centres.map((centre) => ({ ...centre, id: `${centre.city}-${centre.name}` }))} />
-}
+  const [recruiting, setRecruiting] = useState(false)
+  const showTrialSites = recruiting && Boolean(trialSites?.length)
 
-function ActiveIngredients({ technical, sla }: { technical: boolean; sla: boolean }) {
-  const medicines = [...(sla ? scenarioReferences.slaMolecules : scenarioReferences.migraineMolecules)].sort((a, b) => a.inn.localeCompare(b.inn, "it"))
   return (
-    <section className="status-case" aria-labelledby="scenario-aifa">
-      <h2 id="scenario-aifa">Principi attivi rimborsati dal SSN</h2>
-      {sla && <p>Il rimborso riguarda indicazioni specifiche. Per esempio, quello del tofersen è documentato per la SLA associata a mutazione SOD1.</p>}
-      <p>Elenco amministrativo e informativo in ordine alfabetico. Non è un suggerimento terapeutico. Il rimborso si applica alle indicazioni e alle condizioni documentate da AIFA.</p>
-      {technical ? (
-        <ul className={styles.scenarioList}>
-          {medicines.map((item) => (
-            <li key={item.inn}>
-              <h3>{item.inn}</h3>
-              <p><strong>{item.className}</strong> · {item.reference}</p>
-              <ReferenceLink reference={item.source} />
-            </li>
-          ))}
-        </ul>
-      ) : <ul className="plain-list">{medicines.map(({ inn }) => <li key={inn}>{inn}</li>)}</ul>}
-      {technical && !sla && (
-        <div className="stack">
-          <h3>Elenchi regionali dei centri prescrittori</h3>
-          <ul className={styles.scenarioList}>
-            {scenarioReferences.migrainePrescribers.map((reference) => <li key={reference.href}><ReferenceLink reference={reference} /></li>)}
-          </ul>
-        </div>
-      )}
-      {sla && <ReferenceLink reference={scenarioReferences.slaTofersen} />}
-      <Source id="aifa" />
-    </section>
+    <div className="stack">
+      {Boolean(trialSites?.length) && <div className={styles.centreViews} role="group" aria-label="Vista della mappa">
+        <button type="button" className={`button ${!showTrialSites ? "primary" : ""}`} aria-pressed={!showTrialSites}
+          aria-controls="scenario-map" onClick={() => setRecruiting(false)}>Centri SSN</button>
+        <button type="button" className={`button ${showTrialSites ? "primary" : ""}`} aria-pressed={showTrialSites}
+          aria-controls="scenario-map" onClick={() => setRecruiting(true)}>Sedi in reclutamento</button>
+      </div>}
+      <div id="scenario-map">
+        <CentresMap key={showTrialSites ? "reclutamento" : "ssn"} id="scenario-centri"
+          heading={showTrialSites ? "Sedi italiane in reclutamento" : heading} origin={origin} city={city}
+          note={showTrialSites ? "ClinicalTrials.gov · Stato di reclutamento dichiarato per la singola sede." : note}
+          centres={showTrialSites && trialSites ? trialSites : centres.map((centre) => ({ ...centre, id: `${centre.city}-${centre.name}` }))} />
+      </div>
+    </div>
   )
 }
 
@@ -159,40 +141,24 @@ function AccessChecklist({ channel }: { channel: Channel }) {
   )
 }
 
-function Brentuximab({ checklists }: { checklists: boolean }) {
+function EarlyAccess() {
   return (
-    <>
-      <section className="status-case" aria-labelledby="scenario-iter">
-        <h2 id="scenario-iter">Stato regolatorio e accesso</h2>
-        <p>Brentuximab vedotin ha un’autorizzazione europea e indicazioni già documentate in Italia. Per la nuova indicazione di questo scenario, lo stato italiano è una simulazione.</p>
-        <ul className={styles.scenarioList}>
-          <li><ReferenceLink reference={scenarioReferences.europeanAuthorisation} /></li>
-          <li><ReferenceLink reference={scenarioReferences.italianStatus} /></li>
-        </ul>
-      </section>
-      {checklists ? (
-        <section className="stack" aria-labelledby="scenario-checklist">
-          <h2 id="scenario-checklist">Checklist di accesso anticipato</h2>
-          <p>Il centro e il medico valutano requisiti e indicazione secondo le procedure vigenti. Le checklist si riferiscono ai canali generali di accesso.</p>
-          {channels.map((channel) => <AccessChecklist key={channel.id} channel={channel} />)}
-          <div className="sources">
-            <ReferenceLink reference={aifaContacts} />
-            <ReferenceLink reference={ethicsCommittees} />
-            <ReferenceLink reference={unionRegister} />
-          </div>
-        </section>
-      ) : (
-        <section className="status-case" aria-labelledby="scenario-accesso-precoce">
-          <h2 id="scenario-accesso-precoce">Cosa chiedere al centro</h2>
-          <p>Il medico può verificare se per quella indicazione esiste un percorso di accesso anticipato. Tra i canali previsti ci sono la Legge 648/1996, l’uso compassionevole e il Fondo nazionale AIFA.</p>
-          <Source id="early" />
-        </section>
-      )}
-    </>
+    <section className="stack" id="scenario-checklist" aria-labelledby="titolo-scenario-checklist">
+      <h3 id="titolo-scenario-checklist">Checklist di accesso anticipato</h3>
+      <p>Il centro e il medico valutano i requisiti e l’indicazione secondo le procedure vigenti.</p>
+      {channels.map((channel) => <AccessChecklist key={channel.id} channel={channel} />)}
+      <div className="sources">
+        <ReferenceLink reference={aifaContacts} />
+        <ReferenceLink reference={ethicsCommittees} />
+        <ReferenceLink reference={unionRegister} />
+      </div>
+    </section>
   )
 }
 
-export default function ScenarioPage({ scenario }: { scenario: SearchScenario }) {
+export default function ScenarioPage({ scenario, items, trialArchiveDate }: {
+  scenario: SearchScenario; items: readonly IngredientProgress[]; trialArchiveDate?: string
+}) {
   const { profile } = useApp()
   const specialist = profile?.kind === "professionista"
   const citizen = profile?.kind === "cittadino" ? profile : undefined
@@ -208,6 +174,8 @@ export default function ScenarioPage({ scenario }: { scenario: SearchScenario })
   const result = useTrialReport(research ? scenario.id : undefined)
   const report = result.state === "ready" ? result.report : undefined
   const active = Boolean(report?.italy.some(isActiveStudy))
+  const trialSites = report ? trialCentres(report.italy) : undefined
+  const ingredients = tominersen && report ? items.map((item) => ({ ...item, trials: report.italy })) : items
   const status = research && active ? "Ricerca clinica attiva"
     : sla && !report ? "Ricerca clinica · verifica del registro"
     : sla && !active ? "Ricerca clinica · nessuno studio attivo nei dati mostrati"
@@ -232,10 +200,23 @@ export default function ScenarioPage({ scenario }: { scenario: SearchScenario })
         <span className="badge">{specialist ? "Vista specialistica" : "Vista pubblica"}</span>
       </header>
 
-      {scenario.searchType === "CONDITION" && <ActiveIngredients technical={sla ? specialist : view.showReimbursementDetails} sla={sla} />}
+      <IngredientProgressSection items={ingredients} specialist={specialist} origin={origin}
+        heading={scenario.searchType === "CONDITION" ? "Principi attivi" : "Sviluppo clinico e regolatorio"}
+        checklist={view.showAccessChecklists ? <EarlyAccess /> : undefined} />
+      {trialArchiveDate && <p className="fine">
+        Studi collegati da un’istantanea di ClinicalTrials.gov del <time dateTime={trialArchiveDate}>{new Intl.DateTimeFormat("it-IT", { dateStyle: "long", timeZone: "Europe/Rome" }).format(new Date(trialArchiveDate))}</time>.
+        Il rimborso riguarda le indicazioni documentate. La disponibilità locale va verificata con il centro.
+      </p>}
+      {scenario.key === "emicrania" && specialist && <section className="card">
+        <h2>Elenchi regionali dei centri prescrittori</h2>
+        <ul className={styles.scenarioList}>
+          {scenarioReferences.migrainePrescribers.map((reference) => <li key={reference.href}><ReferenceLink reference={reference} /></li>)}
+        </ul>
+      </section>}
+
 
       {scenario.key === "brentuximab-vedotin" && <AvailabilityTimeline demo regionalStep={view.regionalStep} />}
-      {report && active && <ResearchTimeline report={report} specialist={specialist} />}
+      {sla && report && active && <ResearchTimeline report={report} />}
       {tominersen && report && !active && <section className="card" aria-labelledby="tempi-sperimentale">
         <h2 id="tempi-sperimentale">Tempi di disponibilità</h2>
         <p>Nei dati consultati non risulta una data pubblicata per l’eventuale autorizzazione o disponibilità in Italia.</p>
@@ -247,25 +228,29 @@ export default function ScenarioPage({ scenario }: { scenario: SearchScenario })
       )}
       {sla && (
         <ReferenceCentres heading="Centri SSN di riferimento per la SLA" centres={scenarioReferences.slaCentres}
-          origin={origin} city={city} note="Selezione dall’elenco del Ministero della Salute e dell’Istituto Superiore di Sanità." />
+          origin={origin} city={city} trialSites={trialSites} note="Selezione dall’elenco del Ministero della Salute e dell’Istituto Superiore di Sanità." />
       )}
       {scenario.key === "brentuximab-vedotin" && (
         <>
           <ReferenceCentres heading="Centri ematologici più vicini" centres={scenarioReferences.oncologyCentres}
             origin={origin} city={city} note="Riferimenti ospedalieri per orientarsi. L’accesso per l’indicazione simulata va verificato con il centro." />
-          <Brentuximab checklists={view.showAccessChecklists} />
+          <section className="status-case" aria-labelledby="scenario-iter">
+            <h2 id="scenario-iter">Informazioni sull’accesso</h2>
+            <p>Per le indicazioni già documentate in Italia, consulta la determina AIFA.</p>
+            <ReferenceLink reference={scenarioReferences.italianStatus} />
+            {!specialist && <p>Il medico può verificare i canali di accesso anticipato per un’indicazione specifica. <Source id="early" /></p>}
+          </section>
         </>
       )}
       {tominersen && (
         <ReferenceCentres heading="Centri di riferimento per la malattia di Huntington" centres={scenarioReferences.huntingtonCentres}
-          origin={origin} city={city} note="Selezione di centri di diagnosi e cura dal portale del Ministero e dell’ISS." />
+          origin={origin} city={city} trialSites={trialSites} note="Selezione di centri di diagnosi e cura dal portale del Ministero e dell’ISS." />
       )}
-      {report && active && <RecruitingCentres report={report} origin={origin} city={city} />}
       {tominersen && (
         <section className="status-case" aria-labelledby="scenario-reti">
           <h2 id="scenario-reti">Reti e riferimenti per la malattia di Huntington</h2>
           <p>Alla data della consultazione, tominersen risulta sperimentale nell’Unione europea e in Italia.</p>
-          <ReferenceLink reference={tominersenPip} />
+          <ReferenceLink reference={scenarioReferences.tominersenDevelopment} />
           <ReferenceLink reference={scenarioReferences.huntingtonDirectory} />
           <ReferenceLink reference={scenarioReferences.huntingtonNetwork} />
           {specialist && <ReferenceLink reference={{ label: "AIFA · Accesso precoce e uso off-label", href: sources.early.href }} />}

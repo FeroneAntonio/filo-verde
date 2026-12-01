@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { ArrowUpRight, Building2, CircleCheck, Clock, FlaskConical, Hospital as HospitalIcon, MapPin } from "lucide-react"
 import { cityCoordinates, distanceKm } from "@/lib/geo"
-import { displayTitle } from "@/lib/catalog-types"
+import { displayTitle, sourceInfo } from "@/lib/catalog-types"
 import type { CaseKey, Hospital, Molecule, Resolution } from "@/lib/regulatory"
 import { phaseInfo, type Phase } from "@/lib/trials"
 import { sources } from "@/lib/sources"
@@ -11,18 +11,19 @@ import { useApp } from "@/app/providers"
 import { Ask } from "@/app/ui"
 import CentresMap from "./centres-map"
 import CountryChart from "./country-chart"
-import { AvailabilityTimeline, ResearchTimeline } from "./research-timeline"
+import IngredientProgressSection from "./ingredient-progress"
+import type { IngredientProgress } from "@/lib/molecule-progress"
+import { ResearchTimeline } from "./research-timeline"
 import { useTrialReport } from "./scenario-trials"
 import styles from "./page.module.css"
 
 const caseInfo: Record<CaseKey, { label: string; plain: string; icon: typeof CircleCheck; tone: string }> = {
-  SSN_AVAILABLE: { label: "Presente in Italia", plain: "Nei registri ufficiali risultano principi attivi già presenti nelle liste AIFA.", icon: CircleCheck, tone: "ok" },
-  EMA_APPROVED_PENDING_IT: { label: "Approvato in Europa, in attesa in Italia", plain: "Autorizzato dall’Agenzia europea, non ancora nelle liste AIFA consultate.", icon: Clock, tone: "warn" },
+  SSN_AVAILABLE: { label: "Presente nelle liste AIFA", plain: "Verifica con la fonte ufficiale il rimborso SSN per l’indicazione.", icon: CircleCheck, tone: "ok" },
+  EMA_APPROVED_PENDING_IT: { label: "Autorizzato EMA · stato italiano da verificare", plain: "Le fonti del catalogo documentano l’autorizzazione europea. Per lo stato italiano fa fede la fonte AIFA.", icon: Clock, tone: "warn" },
   CLINICAL_TRIAL_ONLY: { label: "Ricerca clinica documentata", plain: "Il catalogo riporta studi clinici collegati. Lo stato di ciascuno dipende dal registro.", icon: FlaskConical, tone: "info" },
   REFERENCE_CENTERS_ONLY: { label: "Nessun medicinale o studio collegato nei dati consultati", plain: "Il punto di partenza sono i centri di riferimento. Le fonti ufficiali possono avere altri dati.", icon: HospitalIcon, tone: "info" },
 }
 
-const disclaimer = "Elenco puramente informativo dello stato regolatorio. Non costituisce suggerimento terapeutico né confronto tra trattamenti: la scelta della terapia spetta esclusivamente al medico specialista."
 const priority = (type: string) => /IRCCS|UNIVERSIT|AZIENDA OSPEDALIERA|A\.O\./u.test(type.toUpperCase()) ? 0 : 1
 const readable = (text: string) => text.toLocaleLowerCase("it").replace(/(^|[\s'(/-])(\p{L})/gu, (_, before, letter) => before + letter.toLocaleUpperCase("it"))
 
@@ -46,28 +47,16 @@ function Centers({ hospitals, origin, regionCode, city }: {
     note="Anagrafe del Ministero della Salute (2022). Il medico o l’ASL possono indicare la struttura abilitata per il singolo caso." /> : null
 }
 
-function MoleculeList({ items, specialist }: { items: Molecule[]; specialist: boolean }) {
-  if (specialist) {
-    return (
-      <div className="status-table" role="region" aria-label="Dettaglio regolatorio" tabIndex={0}>
-        <table>
-          <thead><tr><th scope="col">Principio attivo (INN)</th><th scope="col">ATC</th><th scope="col">EMA</th><th scope="col">Registri AIFA</th><th scope="col">Legge 648</th></tr></thead>
-          <tbody>
-            {items.map((item) => (
-              <tr key={item.inn}>
-                <th scope="row">{displayTitle(item.inn)}</th>
-                <td>{item.atc ?? "—"}</td>
-                <td>{item.emaStatus === "Authorised" ? `Autorizzato${item.emaApproved ? ` · ${item.emaApproved}` : ""}` : item.emaStatus ?? "—"}</td>
-                <td>{item.registers.length ? item.registers.map((row) => `${row.type} ${row.status}: ${readable(row.indication)}`).join("; ") : "—"}</td>
-                <td>{item.law648 ? `Sì · ${item.law648}` : "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    )
+function ingredient(item: Molecule, status: IngredientProgress["status"]): IngredientProgress {
+  const source = status === "AIFA_LISTED" ? sourceInfo["aifa-pa"]
+    : item.emaStatus ? sourceInfo["ema-medicines"] : undefined
+  return {
+    inn: displayTitle(item.inn),
+    status,
+    emaDate: item.emaApproved ?? undefined,
+    regulatoryNote: item.registers.length > 0 ? "Sono presenti riferimenti di monitoraggio AIFA. Verifica indicazione e criteri nella fonte ufficiale." : undefined,
+    source: source && { label: source.label, href: source.url },
   }
-  return <ul className="status-molecules">{items.map((item) => <li key={item.inn}>{displayTitle(item.inn)}</li>)}</ul>
 }
 
 export default function StatusSection({ resolution, hospitals, title, sheetId }: { resolution: Resolution; hospitals: Hospital[]; title: string; sheetId?: string }) {
@@ -79,8 +68,11 @@ export default function StatusSection({ resolution, hospitals, title, sheetId }:
   const { primary, available, pending, other, trials } = resolution
   const info = caseInfo[primary]
   const Icon = info.icon
-  const condition = resolution.type === "CONDITION"
-  const listTitle = "Principi attivi (INN) associati a questa indicazione nei registri ufficiali EMA / AIFA"
+  const ingredients = [
+    ...available.map((item) => ingredient(item, "AIFA_LISTED")),
+    ...pending.map((item) => ingredient(item, "EMA_AUTHORISED_IT_UNVERIFIED")),
+    ...other.map((item) => ingredient(item, "REGULATORY_UNVERIFIED")),
+  ]
   const city = profile?.kind === "cittadino" ? profile.city : profile?.kind === "professionista" ? profile.order : undefined
   const result = useTrialReport(sheetId)
   const report = result.state === "ready" ? result.report : undefined
@@ -101,43 +93,10 @@ export default function StatusSection({ resolution, hospitals, title, sheetId }:
         <span className="badge">{specialist ? "Vista specialistica" : "Vista pubblica"}</span>
       </header>
 
-      {available.length > 0 && (
-        <article className="status-case">
-          <h3><CircleCheck aria-hidden="true" size={20} />Presenti nelle liste AIFA</h3>
-          {condition && <p className="status-list-title">{listTitle}</p>}
-          <p className="fine">{disclaimer}</p>
-          <MoleculeList items={available} specialist={specialist} />
-          {!specialist && <p className="hint">Il recepimento nel prontuario della tua regione non è nel catalogo: verificalo con il centro o con la tua ASL.</p>}
-          {!specialist && <Ask item={{ id: `stato-ssn-${title}`, label: title, question: `Ho visto nei registri ufficiali che per ${title} esistono principi attivi presenti nelle liste AIFA: qual è il percorso indicato per il mio caso?` }} />}
-        </article>
-      )}
+      {ingredients.length > 0 && <IngredientProgressSection items={ingredients} specialist={specialist} origin={origin}
+        heading={resolution.type === "CONDITION" ? "Principi attivi" : "Sviluppo clinico e regolatorio"} />}
 
-      {pending.length > 0 && (
-        <article className="status-case">
-          <h3><Clock aria-hidden="true" size={20} />Approvati in Europa, non ancora nelle liste AIFA</h3>
-          {condition && <p className="status-list-title">{listTitle}</p>}
-          <p className="fine">{disclaimer}</p>
-          <MoleculeList items={pending} specialist={specialist} />
-          {specialist ? (
-            <div className="status-actions">
-              <p>Canali di accesso precoce da valutare: Legge 648/1996, uso compassionevole, Fondo AIFA 5%.</p>
-              <Link className="button primary" href="/medico">Apri le checklist operative</Link>
-            </div>
-          ) : <>
-            <Ask item={{ id: `stato-attesa-${title}`, label: title, question: `Ho visto nei registri ufficiali che per ${title} esistono opzioni approvate in Europa ma non ancora in Italia: esistono canali di accesso anticipato applicabili al mio caso?` }} />
-          </>}
-        </article>
-      )}
-
-      {other.length > 0 && (
-        <article className="status-case">
-          <h3><FlaskConical aria-hidden="true" size={20} />Stato dichiarato da EMA</h3>
-          <p>{displayTitle(other[0].inn)}: {other[0].emaStatus ?? "non autorizzato"}. Non risulta nelle liste AIFA consultate.</p>
-        </article>
-      )}
-
-      {primary === "EMA_APPROVED_PENDING_IT" && <AvailabilityTimeline />}
-      {primary !== "SSN_AVAILABLE" && report && <ResearchTimeline report={report} specialist={specialist} />}
+      {primary !== "SSN_AVAILABLE" && report && <ResearchTimeline report={report} />}
       <Centers hospitals={hospitals} origin={origin} regionCode={regionCode} city={city} />
 
       {trials.total > 0 && (
