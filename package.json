@@ -4,9 +4,15 @@
   "private": true,
   "license": "SEE LICENSE IN LICENSE.md",
   "scripts": {
+    "catalog": "node --experimental-strip-types scripts/build-catalog.ts",
+    "predev": "npm run catalog",
+    "prebuild": "npm run catalog",
+    "pretest": "npm run catalog",
+    "presnapshot": "npm run catalog",
+    "snapshot": "node --experimental-strip-types scripts/snapshot.ts",
     "dev": "next dev -H 127.0.0.1 -p 3200",
     "build": "next build",
-    "start": "next start -H 127.0.0.1 -p 3200",
+    "start": "next start",
     "check": "tsc --noEmit",
     "prepare": "git config core.hooksPath .githooks || exit 0",
     "test": "node --test --experimental-strip-types tests/*.test.ts"

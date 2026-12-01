@@ -12,6 +12,13 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  outputFileTracingIncludes: {
+    "/api/cerca": ["./data/derived/search.json"],
+    "/api/asl": ["./data/derived/asl.json"],
+    "/api/studi": ["./data/derived/schede.json", "./data/derived/details/scheda.json", "./data/derived/trials.json"],
+    "/cura": ["./data/derived/schede.json"],
+    "/voce/*": ["./data/derived/details/*.json", "./data/derived/schede.json", "./data/derived/trials.json"],
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }]
   },
