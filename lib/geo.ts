@@ -18,7 +18,7 @@ const cities: Record<string, [number, number]> = {
   rozzano: [45.3811, 9.1547], negrar: [45.5289, 10.9389], pozzilli: [41.5115, 14.0629], campobasso: [41.5603, 14.6627],
   "san giovanni rotondo": [41.7064, 15.7286], ferrara: [44.8381, 11.6198], rimini: [44.0678, 12.5695], meldola: [44.1273, 12.0622],
   candiolo: [44.9597, 7.6028], orbassano: [45.0063, 7.5383], aviano: [46.0708, 12.5952], vicenza: [45.5455, 11.5354],
-  pordenone: [45.9564, 12.6615],
+  pordenone: [45.9564, 12.6615], matera: [40.6684, 16.5936], terracina: [41.2873, 13.236], vigodarzere: [45.46, 11.88],
   treviso: [45.6669, 12.243], livorno: [43.5485, 10.3106], terni: [42.5636, 12.6427], latina: [41.4676, 12.9037],
 }
 const english: Record<string, string> = { rome: "roma", milan: "milano", naples: "napoli", turin: "torino", florence: "firenze", genoa: "genova", padua: "padova", venice: "venezia", syracuse: "siracusa", leghorn: "livorno" }

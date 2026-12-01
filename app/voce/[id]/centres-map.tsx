@@ -16,6 +16,7 @@ export type MapCentre = {
   label?: string
   href?: string
   address?: string
+  areaOnly?: boolean
   coordinates?: [number, number]
   coordinateSource?: { label: string; href: string }
   source?: { label: string; href: string }
@@ -26,7 +27,7 @@ type CentresMapProps = {
   centres: readonly MapCentre[]
   origin?: [number, number]
   city?: string
-  note?: string
+  note?: ReactNode
   controls?: ReactNode
   id: string
 }
@@ -261,13 +262,13 @@ export default function CentresMap({ heading, centres, origin, city, note, contr
                   </span>
                 </button>
                 <div className={styles.links}>
-                  <a
+                  {!centre.areaOnly && <a
                     className="link"
                     aria-label={`Apri ${centre.name} su Google Maps`}
                     href={mapsHref(centre)}
                     target="_blank"
                     rel="noopener noreferrer"
-                  >Apri in Maps <ArrowUpRight size={16} aria-hidden="true" /></a>
+                  >Apri in Maps <ArrowUpRight size={16} aria-hidden="true" /></a>}
                   {centre.href?.startsWith("#") && <a className="link" href={centre.href}>Studi della scheda</a>}
                   {centre.href?.startsWith("/") && !centre.href.startsWith("//") && (
                     <Link className="link" href={centre.href} prefetch={false}>Scheda del centro</Link>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { ArrowUpRight, Check, CircleCheck, Clock, FlaskConical } from "lucide-react"
 import { PageHead } from "@/app/page-head"
 import { useApp } from "@/app/providers"
@@ -13,6 +13,7 @@ import { cityCoordinates } from "@/lib/geo"
 import { isActiveStudy } from "@/lib/research-timeline"
 import type { IngredientProgress } from "@/lib/molecule-progress"
 import { getScenarioView, type SearchScenario } from "@/lib/search-orchestrator"
+import { slaAssociations } from "@/lib/sla-associations"
 import { scenarioReferences } from "@/lib/search-references"
 import { sources } from "@/lib/sources"
 import CentresMap, { type MapCentre } from "./centres-map"
@@ -72,27 +73,38 @@ function ReferenceLink({ reference }: { reference: Reference }) {
   )
 }
 
-function ReferenceCentres({ heading, centres, origin, city, note, trialSites }: {
-  heading: string; centres: readonly ReferenceCentre[]; origin?: [number, number]; city?: string; note: string; trialSites?: MapCentre[]
+function ReferenceCentres({ heading, centres, origin, city, note, trialSites, associations }: {
+  heading: string; centres: readonly ReferenceCentre[]; origin?: [number, number]; city?: string; note: string
+  trialSites?: MapCentre[]; associations?: readonly MapCentre[]
 }) {
-  const [recruiting, setRecruiting] = useState(false)
-  const showTrialSites = recruiting && Boolean(trialSites?.length)
-
-  const controls = trialSites?.length ? (
+  type View = "ssn" | "associations" | "trial"
+  const [view, setView] = useState<View>("ssn")
+  const views: { id: View; label: string; heading: string; note: ReactNode; centres: readonly MapCentre[] }[] = [
+    { id: "ssn", label: "Centri SSN", heading, note, centres: centres.map((centre) => ({ ...centre, id: `${centre.city}-${centre.name}` })) },
+  ]
+  if (associations?.length) views.push({
+    id: "associations", label: "Reti associative", heading: "Reti associative per la SLA",
+    note: <>Enti e reti territoriali del Terzo Settore. Iscrizione verificata nell’elenco del 1° dicembre 2026. I punti indicano il comune di riferimento. Per recapiti e attività consulta l’ente. <a href="https://servizi.lavoro.gov.it/runts/it-it/Lista-enti" target="_blank" rel="noopener noreferrer">Elenco RUNTS</a></>,
+    centres: associations,
+  })
+  if (trialSites?.length) views.push({
+    id: "trial", label: "Sedi in reclutamento", heading: "Sedi italiane in reclutamento",
+    note: "ClinicalTrials.gov · Stato di reclutamento dichiarato per la singola sede.", centres: trialSites,
+  })
+  const active = views.find(({ id }) => id === view) ?? views[0]
+  const controls = views.length > 1 ? (
     <div className={styles.centreViews} role="group" aria-label="Vista della mappa">
-      <button type="button" className={`button ${!showTrialSites ? "primary" : ""}`} aria-pressed={!showTrialSites}
-        aria-controls="scenario-map" onClick={() => setRecruiting(false)}>Centri SSN</button>
-      <button type="button" className={`button ${showTrialSites ? "primary" : ""}`} aria-pressed={showTrialSites}
-        aria-controls="scenario-map" onClick={() => setRecruiting(true)}>Sedi in reclutamento</button>
+      {views.map(({ id, label }) => (
+        <button key={id} type="button" className={`button ${id === active.id ? "primary" : ""}`}
+          aria-pressed={id === active.id} aria-controls="scenario-map" onClick={() => setView(id)}>{label}</button>
+      ))}
     </div>
   ) : undefined
 
   return (
     <div id="scenario-map">
-      <CentresMap id="scenario-centri" controls={controls}
-        heading={showTrialSites ? "Sedi italiane in reclutamento" : heading} origin={origin} city={city}
-        note={showTrialSites ? "ClinicalTrials.gov · Stato di reclutamento dichiarato per la singola sede." : note}
-        centres={showTrialSites && trialSites ? trialSites : centres.map((centre) => ({ ...centre, id: `${centre.city}-${centre.name}` }))} />
+      <CentresMap id="scenario-centri" controls={controls} heading={active.heading} origin={origin} city={city}
+        note={active.note} centres={active.centres} />
     </div>
   )
 }
@@ -229,7 +241,7 @@ export default function ScenarioPage({ scenario, items, trialArchiveDate }: {
       )}
       {sla && (
         <ReferenceCentres heading="Centri SSN di riferimento per la SLA" centres={scenarioReferences.slaCentres}
-          origin={origin} city={city} trialSites={trialSites} note="Selezione dall’elenco del Ministero della Salute e dell’Istituto Superiore di Sanità." />
+          origin={origin} city={city} trialSites={trialSites} associations={slaAssociations} note="Selezione dall’elenco del Ministero della Salute e dell’Istituto Superiore di Sanità." />
       )}
       {scenario.key === "brentuximab-vedotin" && (
         <>
