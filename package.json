@@ -10,6 +10,7 @@
     "pretest": "npm run catalog",
     "presnapshot": "npm run catalog",
     "snapshot": "node --experimental-strip-types scripts/snapshot.ts",
+    "snapshot:ingredienti": "node --experimental-strip-types scripts/ingredient-snapshot.ts",
     "dev": "next dev -H 127.0.0.1 -p 3200",
     "build": "next build",
     "start": "next start",
