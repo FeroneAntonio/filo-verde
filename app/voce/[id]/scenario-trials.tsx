@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react"
 import { ArrowUpRight, FlaskConical } from "lucide-react"
-import { locationStatus, phaseInfo, type Centre, type Study, type TrialReport } from "@/lib/trials"
+import type { CatalogTrial } from "@/lib/catalog-types"
+import { cityCoordinates, rankByDistance } from "@/lib/geo"
+import { cityName, locationStatus, phaseInfo, type Centre, type Study, type TrialReport } from "@/lib/trials"
+import { useProfileLocation } from "@/app/providers"
 import { Source } from "@/app/ui"
 import styles from "./page.module.css"
 
@@ -42,20 +45,47 @@ function phases(study: Study) {
 }
 
 function SiteList({ sites, european = false }: { sites: Centre[]; european?: boolean }) {
+  const { origin } = useProfileLocation()
+  const ranked = rankByDistance(sites, origin, (site) => european ? undefined : cityCoordinates(site.city))
   return <ul className={styles.scenarioList}>
-    {sites.map((site, index) => {
+    {ranked.map(({ item: site, km }, index) => {
       return (
         <li key={index}>
           <strong>{facilityName(site.facility) || site.city}</strong>
           <span>
             {site.facility && `${site.city} · `}
             {european && `${site.country} · `}
-            {locationStatus(site.status, site.recruiting)}
+            {locationStatus(site.status, site.recruiting)}{km !== undefined && ` · circa ${km} km`}
           </span>
         </li>
       )
     })}
   </ul>
+}
+
+export function CatalogStudySites({ cities, centres }: {
+  cities: CatalogTrial["italy_cities"]
+  centres: CatalogTrial["italian_institutional_centres"]
+}) {
+  const { origin } = useProfileLocation()
+  const byCity = rankByDistance(cities, origin, (entry) => cityCoordinates(entry.city))
+  const byCentre = rankByDistance(centres, origin, (entry) => cityCoordinates(entry.city))
+  return <>
+    <ul className="fine" aria-label="Stati riportati per città">
+      {byCity.map(({ item: { city, reported_statuses: statuses }, km }) => (
+        <li key={city}><strong>{cityName(city)}</strong> · {statuses.length ? statuses.map((status) => locationStatus(status)).join(", ") : locationStatus(null)}{km !== undefined && ` · circa ${km} km`}</li>
+      ))}
+      {!cities.length && <li>Sede italiana · {locationStatus(null)}</li>}
+    </ul>
+    {centres.length > 0 && <details>
+      <summary>Nomi e stato delle singole sedi</summary>
+      <ul className="fine">
+        {byCentre.map(({ item: { name, city, status }, km }, index) => (
+          <li key={index}><strong>{cityName(city)}</strong> · {facilityName(name)} · {locationStatus(status)}{km !== undefined && ` · circa ${km} km`}</li>
+        ))}
+      </ul>
+    </details>}
+  </>
 }
 
 function TechnicalStudy({ study }: { study: Study }) {

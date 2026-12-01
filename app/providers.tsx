@@ -1,7 +1,8 @@
 "use client"
 
-import { createContext, use, useCallback, useEffect, useRef, useState } from "react"
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { CircleCheck } from "lucide-react"
+import { cityCoordinates } from "@/lib/geo"
 
 /*
  * Stato condiviso SOLO in memoria: nessun cookie, nessun localStorage, nessun server.
@@ -86,4 +87,18 @@ export function useApp() {
   const app = use(AppContext)
   if (!app) throw new Error("useApp fuori da Providers")
   return app
+}
+
+export function useProfileLocation() {
+  const { profile } = useApp()
+  return useMemo((): { city?: string; origin?: [number, number] } => {
+    if (profile?.kind === "cittadino") {
+      const { lat, lng } = profile.domicile
+      return { city: profile.city, origin: [lat, lng] }
+    }
+    if (profile?.kind === "professionista") {
+      return { city: profile.order, origin: cityCoordinates(profile.order) }
+    }
+    return {}
+  }, [profile])
 }

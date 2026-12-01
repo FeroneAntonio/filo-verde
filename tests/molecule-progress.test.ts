@@ -1,3 +1,5 @@
+import { cityCoordinates, rankByDistance } from "../lib/geo.ts"
+import { scenarioReferences } from "../lib/search-references.ts"
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
@@ -161,4 +163,18 @@ test("la timeline riempie le fasi documentate e non deduce quelle mancanti", () 
     inn: "b", status: "EMA_APPROVED_PENDING_IT", completedClinicalPhases: [2],
   }])[0].subgroups[0].molecules
   assert.deepEqual(pending.stages.map(({ state }) => state), ["unknown", "complete", "unknown", "complete", "current", "future"])
+})
+
+test("i centri SLA più vicini cambiano con il comune del profilo", () => {
+  const centres = [...scenarioReferences.slaCentres, { city: "Comune senza coordinate", coordinates: undefined }]
+  for (const city of ["Napoli", "Roma", "Bari"]) {
+    const origin = cityCoordinates(city)
+    assert.ok(origin)
+    const ranked = rankByDistance(centres, origin, (centre) => centre.coordinates ?? cityCoordinates(centre.city))
+    assert.equal(ranked[0].item.city, city)
+    assert.equal(ranked.at(-1)?.km, undefined)
+    for (let index = 1; index < ranked.length; index++) {
+      assert.ok((ranked[index - 1].km ?? Infinity) <= (ranked[index].km ?? Infinity))
+    }
+  }
 })

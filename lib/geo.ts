@@ -29,10 +29,24 @@ export function cityCoordinates(name: string): [number, number] | undefined {
 }
 
 /** Distanza in linea d'aria (formula dell'emisenoverso), in km. */
-export function distanceKm(a: [number, number], b: [number, number]) {
+function distanceInKm(a: [number, number], b: [number, number]) {
   const rad = Math.PI / 180
   const dLat = (b[0] - a[0]) * rad
   const dLng = (b[1] - a[1]) * rad
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLng / 2) ** 2
-  return Math.round(2 * 6371 * Math.asin(Math.sqrt(h)))
+  return 2 * 6371 * Math.asin(Math.sqrt(Math.min(1, h)))
+}
+
+
+export function distanceKm(a: [number, number], b: [number, number]) {
+  return Math.round(distanceInKm(a, b))
+}
+
+/** Ordina una lista senza modificare i dati di origine. Le sedi senza coordinate seguono quelle localizzabili. */
+export function rankByDistance<T>(items: readonly T[], origin: [number, number] | undefined, coordinates: (item: T) => [number, number] | undefined) {
+  return items.map((item) => {
+    const point = origin && coordinates(item)
+    return { item, km: origin && point ? distanceInKm(origin, point) : undefined }
+  }).sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity))
+    .map(({ item, km }) => ({ item, km: km === undefined ? undefined : Math.round(km) }))
 }

@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 import Link from "next/link"
 import { ArrowUpRight, ChevronLeft, ChevronRight, MapPin, Minus, Plus, Search } from "lucide-react"
 import { normalizeCatalog } from "@/lib/catalog-types"
-import { cityCoordinates, distanceKm } from "@/lib/geo"
+import { cityCoordinates, rankByDistance } from "@/lib/geo"
 import GoogleCentresMap, { type GoogleViewport } from "./google-centres-map"
 import styles from "./centres-map.module.css"
 
@@ -29,7 +29,6 @@ type CentresMapProps = {
   city?: string
   note?: ReactNode
   controls?: ReactNode
-  priorityRegions?: readonly string[]
   id: string
 }
 
@@ -84,7 +83,7 @@ function withinMap(x: number, y: number) {
   return { x: Math.max(0, Math.min(extent.width, x)), y: Math.max(0, Math.min(extent.height, y)) }
 }
 
-export default function CentresMap({ heading, centres, origin, city, note, controls, priorityRegions, id }: CentresMapProps) {
+export default function CentresMap({ heading, centres, origin, city, note, controls, id }: CentresMapProps) {
   const stage = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag>(null)
   const googleViewport = useRef<GoogleViewport>(null)
@@ -99,23 +98,17 @@ export default function CentresMap({ heading, centres, origin, city, note, contr
   const [dragging, setDragging] = useState(false)
   const rows: MapRow[] = useMemo(() => {
     const terms = normalizeCatalog(query).split(" ").filter(Boolean)
-    const order = new Map(priorityRegions?.map((region, index) => [normalizeCatalog(region), index]))
-    const rank = (region?: string) => order.get(normalizeCatalog(region ?? "")) ?? order.size
-    return centres.filter((centre) => {
+    const candidates = centres.filter((centre) => {
       if (!terms.length) return true
       const text = normalizeCatalog([centre.name, centre.city, centre.region, centre.address].join(" "))
       return terms.every((term) => text.includes(term))
-    }).map((centre) => {
-      const position = centre.coordinates ?? cityCoordinates(centre.city)
-      return {
-        ...centre, position,
-        point: position ? project(position) : undefined,
-        km: origin && position ? distanceKm(origin, position) : undefined,
-      }
-    }).sort((a, b) => rank(a.region) - rank(b.region)
-      || (a.km ?? Infinity) - (b.km ?? Infinity)
-      || a.city.localeCompare(b.city, "it") || a.name.localeCompare(b.name, "it"))
-  }, [centres, origin, priorityRegions, query])
+    }).map((centre) => ({
+      ...centre, position: centre.coordinates ?? cityCoordinates(centre.city),
+    })).sort((a, b) => a.city.localeCompare(b.city, "it") || a.name.localeCompare(b.name, "it"))
+
+    return rankByDistance(candidates, origin, (centre) => centre.position)
+      .map(({ item, km }) => ({ ...item, km, point: item.position ? project(item.position) : undefined }))
+  }, [centres, origin, query])
   const googleCentres = useMemo(() => rows.flatMap(({ id, name, city, position }) =>
     position ? [{ id, name, city, position }] : []), [rows])
   const rowId = (centreId: string) => `${id}-centro-${encodeURIComponent(centreId)}`

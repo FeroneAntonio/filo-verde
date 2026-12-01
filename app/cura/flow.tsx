@@ -8,11 +8,12 @@ import {
 } from "lucide-react"
 import { cityInRegion, regions, type Region } from "@/lib/conditions"
 import type { CatalogSheet, CatalogSource, ServicePath } from "@/lib/catalog-types"
+import { cityCoordinates, rankByDistance } from "@/lib/geo"
 import { reminderKinds, travelDocuments } from "@/lib/content"
 import { buildIcs, isValidDate } from "@/lib/calendar"
 import { europeCountries, locationStatus, phaseInfo, topPhase, type Study, type TrialReport } from "@/lib/trials"
 import { Ask, SheetBar, Source } from "../ui"
-import { useApp } from "../providers"
+import { useApp, useProfileLocation } from "../providers"
 import { Tabs } from "../tabs"
 import AslFinder from "./asl"
 import { PageHead } from "../page-head"
@@ -63,7 +64,7 @@ export default function CureFlow({ sheet, paths, sources, initialTab = "studi" }
           if (id === "tappe") return <Journey condition={sheet} />
           return <div className="stack">
             {sheet.trial_query_en && <label className="region-field">
-              <span><MapPin aria-hidden="true" size={18} />Regione <small>(facoltativa)</small></span>
+              <span><MapPin aria-hidden="true" size={18} />Regione per il riepilogo <small>(facoltativa)</small></span>
               <select value={region} onChange={(event) => setRegion(event.target.value as Region | "")}>
                 <option value="">Tutta Italia</option>
                 {regions.map((name) => <option key={name}>{name}</option>)}
@@ -104,6 +105,7 @@ function CatalogSources({ ids, sources }: { ids: string[]; sources: CatalogSourc
 }
 
 function Trials({ condition, region }: { condition: CatalogSheet; region: Region | "" }) {
+  const { origin } = useProfileLocation()
   const [report, setReport] = useState<TrialReport | null>(null)
   const [error, setError] = useState(false)
   const [all, setAll] = useState(false)
@@ -133,7 +135,10 @@ function Trials({ condition, region }: { condition: CatalogSheet; region: Region
   const studies = report.italy
   const near = region ? studies.filter((s) => s.centres.some((c) => cityInRegion(c.city, region))) : []
   const byPhase = (a: Study, b: Study) => phaseInfo[topPhase(b)].step - phaseInfo[topPhase(a)].step
-  const sorted = region ? [...[...near].sort(byPhase), ...studies.filter((s) => !near.includes(s)).sort(byPhase)] : [...studies].sort(byPhase)
+  const ordered = studies.map((study) => ({
+    ...study, sites: rankByDistance(study.centres, origin, (centre) => cityCoordinates(centre.city)),
+  }))
+  const sorted = ordered.sort((a, b) => (a.sites[0]?.km ?? Infinity) - (b.sites[0]?.km ?? Infinity) || byPhase(a, b))
   const shown = all ? sorted : sorted.slice(0, 6)
   const max = Math.max(report.italyTotal, ...report.europe.map((e) => e.total), 1)
   const date = new Date(report.fetchedAt).toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Rome" })
@@ -169,7 +174,7 @@ function Trials({ condition, region }: { condition: CatalogSheet; region: Region
       <h2 className="section-h">Gli studi, in parole semplici</h2>
       <p className="hint">Partecipare a uno studio non dipende da te né da noi: lo valuta il centro con il tuo medico. Tocca «Chiedi al medico» per portare la domanda alla visita.</p>
       {shown.length === 0 ? <p>Nessuno studio disponibile nel risultato del registro per questa scheda.</p> : <ul className="studies">
-        {shown.map((study) => <StudyCard key={study.id} study={study} region={region} />)}
+        {shown.map((study) => <StudyCard key={study.id} study={study} region={region} sites={study.sites} />)}
       </ul>}
       {!all && sorted.length > 6 && <button type="button" className="button" onClick={() => setAll(true)}>Mostra tutti i {sorted.length} studi</button>}
       <div className="sources"><p className="sources-title">Fonti dei dati</p><Source id="ctgov" /><Source id="ctis" /><Source id="ricerca" /></div>
@@ -177,13 +182,13 @@ function Trials({ condition, region }: { condition: CatalogSheet; region: Region
   )
 }
 
-function StudyCard({ study, region }: { study: Study; region: Region | "" }) {
+function StudyCard({ study, region, sites }: { study: Study; region: Region | ""; sites: { item: Study["centres"][number]; km?: number }[] }) {
   const phase = phaseInfo[topPhase(study)]
-  const centres = region ? [...study.centres].sort((a, b) => Number(cityInRegion(b.city, region)) - Number(cityInRegion(a.city, region))) : study.centres
-  const first = centres[0]
-  const local = region && first && cityInRegion(first.city, region)
+  const first = sites[0]
+  const local = region && sites.some(({ item }) => cityInRegion(item.city, region))
   const siteLabel = (centre: Study["centres"][number]) =>
     centre.facility ? `${centre.facility}, ${centre.city}` : `Sede a ${centre.city}`
+  const distanceLabel = (km?: number) => km === undefined ? "" : ` · circa ${km} km`
   const kind = { INTERVENTIONAL: "Studio di intervento", OBSERVATIONAL: "Studio osservazionale" }[study.type]
   return (
     <li className="study">
@@ -192,13 +197,13 @@ function StudyCard({ study, region }: { study: Study; region: Region | "" }) {
         {local && <span className="near"><MapPin aria-hidden="true" size={14} />Nella tua regione</span>}
       </div>
       <p className="study-plain">{kind && <strong>{kind}. </strong>}{phase.plain}</p>
-      {first && <p className="study-where"><Building2 aria-hidden="true" size={18} /><span><strong>{siteLabel(first)}</strong> · {locationStatus(first.status, first.recruiting)}</span></p>}
-      {centres.length > 1 && <details>
-        <summary className={styles.summary}>Altre sedi in Italia ({centres.length - 1})</summary>
-        <ul>{centres.slice(1).map((centre, i) => <li key={i}>{siteLabel(centre)} · {locationStatus(centre.status, centre.recruiting)}</li>)}</ul>
+      {first && <p className="study-where"><Building2 aria-hidden="true" size={18} /><span><strong>{siteLabel(first.item)}</strong> · {locationStatus(first.item.status, first.item.recruiting)}{distanceLabel(first.km)}</span></p>}
+      {sites.length > 1 && <details>
+        <summary className={styles.summary}>Altre sedi in Italia ({sites.length - 1})</summary>
+        <ul>{sites.slice(1).map(({ item, km }, i) => <li key={i}>{siteLabel(item)} · {locationStatus(item.status, item.recruiting)}{distanceLabel(km)}</li>)}</ul>
       </details>}
       <div className="study-actions">
-        <Ask item={{ id: `studio-${study.id}`, label: `Studio ${study.id} · ${phase.label}`, question: `Lo studio ${study.id} (${phase.label}) ${first ? `(${siteLabel(first)}) ` : ""}può essere adatto alla mia situazione? Chi può verificarlo con il centro?` }} />
+        <Ask item={{ id: `studio-${study.id}`, label: `Studio ${study.id} · ${phase.label}`, question: `Lo studio ${study.id} (${phase.label}) ${first ? `(${siteLabel(first.item)}) ` : ""}può essere adatto alla mia situazione? Chi può verificarlo con il centro?` }} />
         <a className="link" href={`https://clinicaltrials.gov/study/${study.id}`} target="_blank" rel="noopener noreferrer">Scheda ufficiale {study.id}<ExternalLink aria-hidden="true" size={15} /></a>
       </div>
     </li>

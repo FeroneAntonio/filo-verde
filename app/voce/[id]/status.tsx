@@ -3,12 +3,12 @@
 import Link from "next/link"
 import { ArrowUpRight, Building2, CircleCheck, Clock, FlaskConical, Hospital as HospitalIcon, MapPin } from "lucide-react"
 import { cityInRegion, regions } from "@/lib/conditions"
-import { cityCoordinates, distanceKm } from "@/lib/geo"
+import { cityCoordinates, rankByDistance } from "@/lib/geo"
 import { displayTitle, sourceInfo } from "@/lib/catalog-types"
 import type { CaseKey, Hospital, Molecule, Resolution } from "@/lib/regulatory"
 import { phaseInfo, type Phase } from "@/lib/trials"
 import { sources } from "@/lib/sources"
-import { useApp } from "@/app/providers"
+import { useApp, useProfileLocation } from "@/app/providers"
 import { Ask } from "@/app/ui"
 import CentresMap from "./centres-map"
 import CountryChart from "./country-chart"
@@ -28,21 +28,16 @@ const caseInfo: Record<CaseKey, { label: string; plain: string; icon: typeof Cir
 const priority = (type: string) => /IRCCS|UNIVERSIT|AZIENDA OSPEDALIERA|A\.O\./u.test(type.toUpperCase()) ? 0 : 1
 const readable = (text: string) => text.toLocaleLowerCase("it").replace(/(^|[\s'(/-])(\p{L})/gu, (_, before, letter) => before + letter.toLocaleUpperCase("it"))
 
-function nearest(hospitals: Hospital[], origin: [number, number] | undefined, regionCode: string | undefined) {
-  const pool = regionCode ? hospitals.filter((row) => row.regionCode.startsWith(regionCode.padStart(2, "0"))) : hospitals
-  return pool
-    .map((row) => {
-      const point = cityCoordinates(row.municipality)
-      return { ...row, km: origin && point ? distanceKm(origin, point) : undefined }
-    })
-    .sort((a, b) => (a.km ?? 9999) - (b.km ?? 9999) || priority(a.type) - priority(b.type) || a.name.localeCompare(b.name, "it"))
-    .slice(0, 5)
+function nearest(hospitals: Hospital[], origin: [number, number] | undefined) {
+  const sorted = [...hospitals].sort((a, b) => priority(a.type) - priority(b.type) || a.name.localeCompare(b.name, "it"))
+  return rankByDistance(sorted, origin, (row) => cityCoordinates(row.municipality))
+    .slice(0, 5).map(({ item }) => item)
 }
 
-function Centers({ hospitals, origin, regionCode, city }: {
-  hospitals: Hospital[]; origin?: [number, number]; regionCode?: string; city?: string
+function Centers({ hospitals, origin, city }: {
+  hospitals: Hospital[]; origin?: [number, number]; city?: string
 }) {
-  const list = nearest(hospitals, origin, regionCode)
+  const list = nearest(hospitals, origin)
   return list.length ? <CentresMap id="centri-catalogo" heading="Strutture pubbliche vicine" origin={origin} city={city}
     centres={list.map((row) => ({ id: row.id, name: readable(row.name), city: readable(row.municipality), region: row.province }))}
     note="Anagrafe del Ministero della Salute (2022). Il medico o l’ASL possono indicare la struttura abilitata per il singolo caso." /> : null
@@ -63,9 +58,7 @@ function ingredient(item: Molecule, status: IngredientProgress["status"]): Ingre
 export default function StatusSection({ resolution, hospitals, title, sheetId }: { resolution: Resolution; hospitals: Hospital[]; title: string; sheetId?: string }) {
   const { profile } = useApp()
   const specialist = profile?.kind === "professionista"
-  const origin = profile?.kind === "cittadino" ? [profile.domicile.lat, profile.domicile.lng] as [number, number]
-    : profile?.kind === "professionista" ? cityCoordinates(profile.order) : undefined
-  const regionCode = profile?.kind === "cittadino" ? profile.domicile.regionCode : undefined
+  const { city, origin } = useProfileLocation()
   const region = profile?.kind === "professionista" ? regions.find((item) => cityInRegion(profile.order, item)) : undefined
   const { primary, available, pending, other, trials } = resolution
   const info = caseInfo[primary]
@@ -75,13 +68,11 @@ export default function StatusSection({ resolution, hospitals, title, sheetId }:
     ...pending.map((item) => ingredient(item, "EMA_AUTHORISED_IT_UNVERIFIED")),
     ...other.map((item) => ingredient(item, "REGULATORY_UNVERIFIED")),
   ]
-  const city = profile?.kind === "cittadino" ? profile.city : profile?.kind === "professionista" ? profile.order : undefined
   const result = useTrialReport(sheetId)
   const report = result.state === "ready" ? result.report : undefined
   const phases = Object.entries(trials.phases).sort(([a], [b]) => (phaseInfo[b as Phase]?.step ?? 0) - (phaseInfo[a as Phase]?.step ?? 0))
-  const trialCities = trials.cities
-    .map((row) => { const point = cityCoordinates(row.city); return { ...row, km: origin && point ? distanceKm(origin, point) : undefined } })
-    .sort((a, b) => (a.km ?? 9999) - (b.km ?? 9999) || b.count - a.count).slice(0, 5)
+  const trialCities = rankByDistance([...trials.cities].sort((a, b) => b.count - a.count), origin, (row) => cityCoordinates(row.city))
+    .slice(0, 5).map(({ item, km }) => ({ ...item, km }))
 
   return (
     <section className="status" aria-labelledby="titolo-stato">
@@ -100,7 +91,7 @@ export default function StatusSection({ resolution, hospitals, title, sheetId }:
         heading={resolution.type === "CONDITION" ? "Principi attivi" : "Sviluppo clinico e regolatorio"} />}
 
       {primary !== "SSN_AVAILABLE" && report && <ResearchTimeline report={report} />}
-      <Centers hospitals={hospitals} origin={origin} regionCode={regionCode} city={city} />
+      <Centers hospitals={hospitals} origin={origin} city={city} />
 
       {trials.total > 0 && (
         <article className="status-case">

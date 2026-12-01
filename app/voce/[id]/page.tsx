@@ -4,13 +4,14 @@ import { notFound } from "next/navigation"
 import { ArrowUpRight } from "lucide-react"
 import { catalogDetail, catalogEditorial, europeanTwin, searchCatalog, studiesForEntry } from "@/lib/catalog"
 import { catalogKinds, displayTitle, normalizeCatalog, type CatalogSource, type CatalogTrial } from "@/lib/catalog-types"
-import { cityName, locationStatus, phaseInfo, type Phase } from "@/lib/trials"
+import { phaseInfo, type Phase } from "@/lib/trials"
 import { Ask, SheetBar } from "@/app/ui"
 import styles from "./page.module.css"
 import { PageHead } from "@/app/page-head"
 import TrackEntry from "@/app/track-entry"
 import { hospitals, resolveEntry } from "@/lib/regulatory"
 import StatusSection from "./status"
+import { CatalogStudySites } from "./scenario-trials"
 import { getSearchScenario } from "@/lib/search-orchestrator"
 import ScenarioPage from "./scenario"
 import { scenarioIngredients } from "@/lib/scenario-ingredients"
@@ -44,22 +45,7 @@ function CatalogStudy({ study }: { study: CatalogTrial }) {
     <li className="card">
       <h3><a href={study.url} target="_blank" rel="noopener noreferrer">{study.id}</a></h3>
       <p>{[studyTypeLabels[study.study_type], ...phaseLabels].filter(Boolean).join(" · ") || "Tipo non indicato"}</p>
-      <ul className="fine" aria-label="Stati riportati per città">
-        {study.italy_cities.map(({ city, reported_statuses }) => (
-          <li key={city}><strong>{cityName(city)}</strong> · {reported_statuses.length ? reported_statuses.map((status) => locationStatus(status)).join(", ") : locationStatus(null)}</li>
-        ))}
-        {study.italy_cities.length === 0 && <li>Sede italiana · {locationStatus(null)}</li>}
-      </ul>
-      {study.italian_institutional_centres.length > 0 && (
-        <details>
-          <summary>Nomi e stato delle singole sedi</summary>
-          <ul className="fine">
-            {study.italian_institutional_centres.map(({ name, city, status }, index) => (
-              <li key={index}><strong>{cityName(city)}</strong> · {name.replace(/\s*\/ID#.*$/u, "")} · {locationStatus(status)}</li>
-            ))}
-          </ul>
-        </details>
-      )}
+      <CatalogStudySites cities={study.italy_cities} centres={study.italian_institutional_centres} />
     </li>
   )
 }

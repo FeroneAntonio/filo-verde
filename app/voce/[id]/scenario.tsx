@@ -4,13 +4,12 @@ import Link from "next/link"
 import { useState, type ReactNode } from "react"
 import { ArrowUpRight, Check, CircleCheck, Clock, FlaskConical } from "lucide-react"
 import { PageHead } from "@/app/page-head"
-import { useApp } from "@/app/providers"
+import { useApp, useProfileLocation } from "@/app/providers"
 import TrackEntry from "@/app/track-entry"
 import { Ask, SheetBar, Source } from "@/app/ui"
 import { displayTitle } from "@/lib/catalog-types"
 import { cityInRegion, regions } from "@/lib/conditions"
 import { channels, type Channel } from "@/lib/content"
-import { cityCoordinates } from "@/lib/geo"
 import { isActiveStudy } from "@/lib/research-timeline"
 import type { IngredientProgress } from "@/lib/molecule-progress"
 import { getScenarioView, type SearchScenario } from "@/lib/search-orchestrator"
@@ -87,9 +86,9 @@ function ReferenceLink({ reference }: { reference: Reference }) {
   )
 }
 
-function ReferenceCentres({ heading, centres, origin, city, note, trialSites, associations, associationsLabel, associationsNote, priorityRegions }: {
+function ReferenceCentres({ heading, centres, origin, city, note, trialSites, associations, associationsLabel, associationsNote }: {
   heading: string; centres: readonly ReferenceCentre[]; origin?: [number, number]; city?: string; note: string
-  trialSites?: MapCentre[]; associations?: readonly MapCentre[]; associationsLabel?: string; associationsNote?: ReactNode; priorityRegions?: readonly string[]
+  trialSites?: MapCentre[]; associations?: readonly MapCentre[]; associationsLabel?: string; associationsNote?: ReactNode
 }) {
   type View = "ssn" | "associations" | "trial"
   const [view, setView] = useState<View>("ssn")
@@ -118,7 +117,7 @@ function ReferenceCentres({ heading, centres, origin, city, note, trialSites, as
   return (
     <div id="scenario-map">
       <CentresMap id="scenario-centri" controls={controls} heading={active.heading} origin={origin} city={city}
-        note={active.note} centres={active.centres} priorityRegions={active.id === "ssn" ? priorityRegions : undefined} />
+        note={active.note} centres={active.centres} />
     </div>
   )
 }
@@ -234,8 +233,7 @@ export default function ScenarioPage({ scenario, items, trialArchiveDate }: {
   const specialist = profile?.kind === "professionista"
   const citizen = profile?.kind === "cittadino" ? profile : undefined
   const region = citizen?.region ?? (profile?.kind === "professionista" ? regions.find((item) => cityInRegion(profile.order, item)) : undefined)
-  const city = citizen?.city ?? (profile?.kind === "professionista" ? profile.order : undefined)
-  const origin: [number, number] | undefined = citizen ? [citizen.domicile.lat, citizen.domicile.lng] : city ? cityCoordinates(city) : undefined
+  const { city, origin } = useProfileLocation()
   const view = getScenarioView(scenario, specialist ? "SPECIALIST" : "PUBLIC", region)
   const current = copy[scenario.key]
   const title = scenario.searchType === "MOLECULE" ? displayTitle(scenario.title) : scenario.title
@@ -311,8 +309,8 @@ export default function ScenarioPage({ scenario, items, trialArchiveDate }: {
           origin={origin} city={city} note="Selezione di ambulatori per le cefalee verificati sulle fonti pubbliche degli ospedali." />
       )}
       {sla && (
-        <ReferenceCentres heading="Centri SSN di riferimento per la SLA" centres={scenarioReferences.slaCentres} priorityRegions={["Lazio", "Campania"]}
-          origin={origin} city={city} trialSites={trialSites} associations={slaAssociations} note="Selezione dall’elenco del Ministero della Salute e dell’Istituto Superiore di Sanità. Lazio e Campania in cima all’elenco." />
+        <ReferenceCentres heading="Centri SSN di riferimento per la SLA" centres={scenarioReferences.slaCentres}
+          origin={origin} city={city} trialSites={trialSites} associations={slaAssociations} note="Selezione dall’elenco del Ministero della Salute e dell’Istituto Superiore di Sanità." />
       )}
       {scenario.key === "brentuximab-vedotin" && (
         <>
