@@ -1,0 +1,178 @@
+import type { Metadata } from "next"
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { ArrowLeft, ArrowUpRight } from "lucide-react"
+import { catalogDetail, catalogEditorial, searchCatalog, studiesForEntry } from "@/lib/catalog"
+import { catalogKinds, normalizeCatalog, type CatalogSource, type CatalogTrial } from "@/lib/catalog-types"
+import { cityName, locationStatus, phaseInfo, type Phase } from "@/lib/trials"
+import { Ask, Listen, SheetBar } from "@/app/ui"
+import styles from "./page.module.css"
+
+type DetailPageProps = { params: Promise<{ id: string }> }
+
+const italianDate = new Intl.DateTimeFormat("it-IT", { dateStyle: "long", timeZone: "UTC" })
+const studyTypeLabels: Readonly<Record<string, string>> = {
+  INTERVENTIONAL: "Studio di intervento",
+  OBSERVATIONAL: "Studio osservazionale",
+  EXPANDED_ACCESS: "Accesso allargato",
+}
+
+function Attribution({ source, href = source.url }: { source: CatalogSource; href?: string }) {
+  return (
+    <li className="source">
+      <a href={href} target="_blank" rel="noopener noreferrer">
+        {source.ente} · {source.titolo} <ArrowUpRight aria-hidden="true" size={16} />
+      </a>
+      <small>Consultata il <time dateTime={source.consultato_il}>{italianDate.format(new Date(source.consultato_il))}</time></small>
+    </li>
+  )
+}
+
+function CatalogStudy({ study }: { study: CatalogTrial }) {
+  const phaseLabels = study.phases.flatMap((phase) =>
+    phase !== "NA" && Object.hasOwn(phaseInfo, phase) ? [phaseInfo[phase as Phase].label] : []
+  )
+
+  return (
+    <li className="card">
+      <h3><a href={study.url} target="_blank" rel="noopener noreferrer">{study.id}</a></h3>
+      <p>{[studyTypeLabels[study.study_type], ...phaseLabels].filter(Boolean).join(" · ") || "Tipo non indicato"}</p>
+      <ul className="fine" aria-label="Stati riportati per città">
+        {study.italy_cities.map(({ city, reported_statuses }) => (
+          <li key={city}><strong>{cityName(city)}</strong> · {reported_statuses.length ? reported_statuses.map((status) => locationStatus(status)).join(", ") : locationStatus(null)}</li>
+        ))}
+        {study.italy_cities.length === 0 && <li>Sede italiana · {locationStatus(null)}</li>}
+      </ul>
+      {study.italian_institutional_centres.length > 0 && (
+        <details>
+          <summary>Nomi e stato delle singole sedi</summary>
+          <ul className="fine">
+            {study.italian_institutional_centres.map(({ name, city, status }, index) => (
+              <li key={index}><strong>{cityName(city)}</strong> · {name.replace(/\s*\/ID#.*$/u, "")} · {locationStatus(status)}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </li>
+  )
+}
+
+function entryFromSegment(segment: string) {
+  let id: string
+  try {
+    id = decodeURIComponent(segment)
+  } catch {
+    return
+  }
+  return catalogDetail(id)
+}
+
+export async function generateMetadata({ params }: DetailPageProps): Promise<Metadata> {
+  const entry = entryFromSegment((await params).id)
+  return { title: entry?.title ?? "Voce del catalogo" }
+}
+
+export default async function CatalogEntryPage({ params }: DetailPageProps) {
+  const entry = entryFromSegment((await params).id)
+  if (!entry) notFound()
+
+  const editorial = catalogEditorial()
+  const sheet = entry.kind === "scheda" ? editorial.schede.find((item) => item.id === entry.id) : undefined
+  const sources = [...new Set([entry.src, ...(sheet?.source_ids ?? [])])]
+    .map((id) => editorial.fonti.find((source) => source.id === id))
+    .filter((source) => source !== undefined)
+  const isNomenclature = entry.kind === "principio" || entry.kind === "ema"
+  const article = !isNomenclature && entry.kind !== "issalute"
+    ? searchCatalog(entry.title, "issalute").results.find((item) => normalizeCatalog(item.title) === normalizeCatalog(entry.title))
+    : undefined
+  const trialSource = editorial.fonti.find((source) => source.id === "ctgov-italia")
+  const ctis = editorial.fonti.find((source) => source.id === "ctis")
+  const snapshot = isNomenclature ? undefined : studiesForEntry(entry)
+  const codes = [...new Set([...(entry.code ? [entry.code] : []), ...(entry.codes ?? [])])]
+  const introduction = sheet?.plain ?? entry.definitions?.[0]
+  const question = sheet?.questions[0] ?? (isNomenclature
+    ? `Dove posso verificare il significato della voce di nomenclatura «${entry.title}»?`
+    : `A quale fonte o servizio posso rivolgermi per approfondire «${entry.title}»?`)
+
+  return (
+    <article className={`shell page ${styles.entry}`}>
+      <Link href="/cura" className="back"><ArrowLeft aria-hidden="true" size={18} /> Torna alla ricerca</Link>
+      <header className={styles.entryHeader}>
+        <p className="kicker">{catalogKinds[entry.kind]}</p>
+        <h1>{entry.title}</h1>
+        {codes.length > 0 && (
+          <p className="fine">
+            {isNomenclature ? "Codici ATC" : entry.kind === "orphanet" ? "Codice ORPHA" : codes.length === 1 ? "Codice" : "Codici"} · {codes.join(", ")}
+          </p>
+        )}
+        {entry.status && <p className="fine">Stato nel catalogo · {entry.status}</p>}
+      </header>
+
+      {introduction && (
+        <section className="card" aria-labelledby="voce-in-breve">
+          <h2 id="voce-in-breve">{sheet ? "In parole semplici" : "Definizione di Orphanet"}</h2>
+          {(sheet ? [introduction] : entry.definitions ?? []).map((text) => <p key={text}>{text}</p>)}
+          <Listen text={introduction} />
+        </section>
+      )}
+
+      {sheet ? (
+        <div className="row wrap">
+          <Link className="button primary" href={{ pathname: "/cura", query: { scheda: sheet.id } }}>
+            Apri la scheda guidata
+          </Link>
+          {sheet.id === "diabete-1" && (
+            <Link className="button" href={{ pathname: "/cura", query: { scheda: sheet.id, sezione: "viaggio" } }}>
+              Trova il riferimento per il tuo percorso
+            </Link>
+          )}
+        </div>
+      ) : (
+        <p className="notice">Scheda divulgativa non disponibile per questa voce. Consulta la fonte ufficiale o chiedi al servizio che ti segue.</p>
+      )}
+
+      <section className="card" aria-labelledby="voce-fonti">
+        <h2 id="voce-fonti">Fonti ufficiali</h2>
+        <ul className="stack">
+          {sources.map((source) => <Attribution key={source.id} source={source} />)}
+        </ul>
+        {entry.url && entry.url !== sources[0]?.url && (
+          <p><a className="link" href={entry.url} target="_blank" rel="noopener noreferrer">Apri la voce nella fonte ufficiale <ArrowUpRight aria-hidden="true" size={16} /></a></p>
+        )}
+        {article?.url && (
+          <p><a className="link" href={article.url} target="_blank" rel="noopener noreferrer">Leggi su ISSalute · {article.title} <ArrowUpRight aria-hidden="true" size={16} /></a></p>
+        )}
+      </section>
+
+      {snapshot && (
+        <section className="stack" aria-labelledby="voce-studi">
+          <h2 id="voce-studi" className="section-h">Studi nel registro pubblico</h2>
+          <p className="fine">Dati salvati il <time dateTime={snapshot.date}>{italianDate.format(new Date(snapshot.date))}</time>.</p>
+          {snapshot.studies.length ? (
+            <>
+              <p>Lo stato riportato riguarda la sede o le sedi nella città. Il centro valuta la partecipazione insieme al medico.</p>
+              <ul className="studies">
+                {snapshot.studies.slice(0, 3).map((study) => <CatalogStudy key={study.id} study={study} />)}
+              </ul>
+              {snapshot.studies.length > 3 && (
+                <details>
+                  <summary>Mostra gli altri {snapshot.studies.length - 3} studi in questo archivio</summary>
+                  <ul className="studies">
+                    {snapshot.studies.slice(3).map((study) => <CatalogStudy key={study.id} study={study} />)}
+                  </ul>
+                </details>
+              )}
+            </>
+          ) : <p>Non abbiamo trovato studi associati a questa voce nei dati salvati. Puoi consultare i registri ufficiali qui sotto.</p>}
+          <ul className="sources">
+            {trialSource && <Attribution source={trialSource} />}
+            {ctis && <Attribution source={ctis} href={ctis.data_url ?? ctis.url} />}
+          </ul>
+        </section>
+      )}
+
+      <Ask item={{ id: `voce-${entry.id}`, label: entry.title, question }} />
+      <SheetBar />
+    </article>
+  )
+}

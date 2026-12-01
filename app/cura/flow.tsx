@@ -1,107 +1,127 @@
 "use client"
 
-import { useEffect, useRef, useState, type CSSProperties } from "react"
+import Link from "next/link"
+import { useEffect, useState } from "react"
 import {
-  ArrowLeft, Brain, Building2, CalendarPlus, Check, Clock, ExternalLink, FileText, Globe2, Hourglass, Landmark,
-  LoaderCircle, MapPin, Microscope, Route, Wind, Droplet, Luggage,
+  ArrowLeft, Building2, CalendarPlus, Check, Clock, ExternalLink, FileText, Globe2, Hourglass, Landmark,
+  LoaderCircle, MapPin, Microscope, Route, Luggage,
 } from "lucide-react"
-import { conditions, cityInRegion, regions, type Condition, type Region } from "@/lib/conditions"
-import { reminderKinds, travelDocuments, travelSteps } from "@/lib/content"
+import { cityInRegion, regions, type Region } from "@/lib/conditions"
+import type { CatalogSheet, CatalogSource, ServicePath } from "@/lib/catalog-types"
+import { reminderKinds, travelDocuments } from "@/lib/content"
 import { buildIcs, isValidDate } from "@/lib/calendar"
-import { phaseInfo, topPhase, type Study, type TrialReport } from "@/lib/trials"
-import { Ask, Listen, SheetBar, Source, Term } from "../ui"
+import { locationStatus, phaseInfo, topPhase, type Study, type TrialReport } from "@/lib/trials"
+import { Ask, Listen, SheetBar, Source } from "../ui"
 import { useApp } from "../providers"
+import { Tabs } from "../tabs"
+import AslFinder from "./asl"
+import styles from "./flow.module.css"
 
-type Tab = "studi" | "tappe" | "viaggio"
-const areaIcon = { polmoni: Wind, nervi: Brain, metabolismo: Droplet } as const
+const tabs = [
+  { id: "studi", label: "Studi aperti", icon: <Microscope aria-hidden="true" size={20} /> },
+  { id: "tappe", label: "Le tappe di una cura", icon: <Route aria-hidden="true" size={20} /> },
+  { id: "viaggio", label: "Curarsi lontano da casa", icon: <Luggage aria-hidden="true" size={20} /> },
+] as const
+type Tab = (typeof tabs)[number]["id"]
 
-export default function CureFlow() {
-  const [condition, setCondition] = useState<Condition | null>(null)
+type Props = {
+  sheet: CatalogSheet
+  paths: ServicePath[]
+  sources: CatalogSource[]
+  initialTab?: "studi" | "viaggio"
+}
+
+export default function CureFlow({ sheet, paths, sources, initialTab = "studi" }: Props) {
   const [region, setRegion] = useState<Region | "">("")
-  const [tab, setTab] = useState<Tab>("studi")
-  const heading = useRef<HTMLHeadingElement>(null)
+  const [tab, setTab] = useState<Tab>(initialTab)
 
-  useEffect(() => { if (condition) { heading.current?.focus({ preventScroll: true }); heading.current?.scrollIntoView({ block: "start", behavior: "smooth" }) } }, [condition])
 
-  if (!condition) {
-    return (
-      <div className="shell page">
-        <p className="kicker">Arrivare alla cura · passo 1 di 2</p>
-        <h1>Di quale patologia vuoi sapere?</h1>
-        <p className="lead">Tocca una patologia. Non ti chiediamo nome, età né dati sulla tua salute.</p>
-        <label className="region-field">
-          <span><MapPin aria-hidden="true" size={18} />In quale regione vivi? <small>(facoltativo, per i centri vicini)</small></span>
-          <select value={region} onChange={(e) => setRegion(e.target.value as Region | "")}>
-            <option value="">Preferisco non dirlo</option>
-            {regions.map((r) => <option key={r} value={r}>{r}</option>)}
-          </select>
-        </label>
-        <ul className="tiles" aria-label="Patologie">
-          {conditions.map((c, i) => {
-            const Icon = areaIcon[c.area]
-            return (
-              <li key={c.id} style={{ "--i": i } as CSSProperties}>
-                <button type="button" className="tile" onClick={() => { setCondition(c); setTab("studi") }}>
-                  <span className="tile-icon" aria-hidden="true"><Icon size={28} strokeWidth={1.7} /></span>
-                  <strong>{c.name}</strong>
-                  <span>{c.plain}</span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-        <p className="fine">Elenco dimostrativo. Il sistema funziona con qualsiasi patologia presente nei registri pubblici.</p>
-      </div>
-    )
-  }
-
-  const Icon = areaIcon[condition.area]
   return (
-    <div className="shell page">
-      <button type="button" className="back" onClick={() => setCondition(null)}><ArrowLeft aria-hidden="true" size={18} />Cambia patologia</button>
-      <div className="result-title">
-        <span className="tile-icon big" aria-hidden="true"><Icon size={32} strokeWidth={1.7} /></span>
+    <div className={`shell page ${styles.guided}`}>
+      <Link href="/cura#cerca-catalogo" className="back"><ArrowLeft aria-hidden="true" size={18} />Torna alla ricerca</Link>
+      <header className={`result-title ${styles.heading}`}>
+        <span className="tile-icon big" aria-hidden="true"><Route size={32} strokeWidth={1.7} /></span>
         <div>
-          <p className="kicker">Arrivare alla cura · passo 2 di 2{region ? ` · ${region}` : ""}</p>
-          <h1 ref={heading} tabIndex={-1}>{condition.name}</h1>
-          <p className="lead">{condition.plain}</p>
-          <Listen text={`${condition.name}. ${condition.plain}`} />
+          <p className="kicker">Scheda guidata</p>
+          <h1>{sheet.name}</h1>
+          <p className="lead">{sheet.plain}</p>
+          <Listen text={`${sheet.name}. ${sheet.plain}`} />
         </div>
-      </div>
+      </header>
 
-      <div className="tabs" role="tablist" aria-label="Sezioni">
-        {([["studi", Microscope, "Studi aperti"], ["tappe", Route, "Le tappe di una cura"], ["viaggio", Luggage, "Curarsi lontano da casa"]] as const).map(([id, TabIcon, label]) => (
-          <button key={id} type="button" role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`panel-${id}`} onClick={() => setTab(id)}>
-            <TabIcon aria-hidden="true" size={20} />{label}
-          </button>
-        ))}
-      </div>
+      {sheet.id === "diabete-1" && tab !== "viaggio" && <div>
+        <button type="button" className="button primary" onClick={() => {
+          setTab("viaggio")
+          document.getElementById("cura-tab-viaggio")?.focus()
+        }}>Trova il riferimento per il tuo percorso</button>
+      </div>}
 
-      <div className="tab-panel" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} key={tab}>
-        {tab === "studi" && <Trials condition={condition} region={region} />}
-        {tab === "tappe" && <Journey condition={condition} />}
-        {tab === "viaggio" && <Travel condition={condition} />}
-      </div>
+      <Tabs label="Sezioni della scheda" items={tabs} active={tab} onSelect={setTab} idPrefix="cura">
+        {(id, active) => {
+          if (id === "viaggio") return <Travel condition={sheet} paths={paths} sources={sources} />
+          if (!active) return null
+          if (id === "tappe") return <Journey condition={sheet} />
+          return <div className="stack">
+            {sheet.trial_query_en && <label className="region-field">
+              <span><MapPin aria-hidden="true" size={18} />Regione <small>(facoltativa)</small></span>
+              <select value={region} onChange={(event) => setRegion(event.target.value as Region | "")}>
+                <option value="">Tutta Italia</option>
+                {regions.map((name) => <option key={name}>{name}</option>)}
+              </select>
+            </label>}
+            <Trials condition={sheet} region={region} />
+          </div>
+        }}
+      </Tabs>
 
+      {!!sheet.questions.length && <section className="card" aria-labelledby="titolo-domande-percorso">
+        <h2 id="titolo-domande-percorso">Domande da portare alla visita</h2>
+        <ul className="stack">
+          {sheet.questions.map((question, index) => (
+            <li key={question} className="stack">
+              <p>{question}</p>
+              <Ask item={{ id: `${sheet.id}-domanda-${index}`, label: sheet.name, question }} />
+            </li>
+          ))}
+        </ul>
+      </section>}
+      <CatalogSources ids={sheet.source_ids} sources={sources} />
       <SheetBar />
     </div>
   )
 }
 
-function Trials({ condition, region }: { condition: Condition; region: Region | "" }) {
+function CatalogSources({ ids, sources }: { ids: string[]; sources: CatalogSource[] }) {
+  const show = ids.flatMap((id) => sources.filter((source) => source.id === id))
+  if (!show.length) return null
+  return <div className="sources">{show.map(({ id, ente, titolo, url, consultato_il }) => (
+    <span key={id} className="source"><a href={url}>{ente} · {titolo}</a><small>Consultata il {consultato_il}</small></span>
+  ))}</div>
+}
+
+function Trials({ condition, region }: { condition: CatalogSheet; region: Region | "" }) {
   const [report, setReport] = useState<TrialReport | null>(null)
   const [error, setError] = useState(false)
   const [all, setAll] = useState(false)
 
   useEffect(() => {
-    let alive = true
-    setReport(null); setError(false)
-    fetch(`/api/studi?id=${encodeURIComponent(condition.id)}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((data: TrialReport) => { if (alive) setReport(data) })
-      .catch(() => { if (alive) setError(true) })
-    return () => { alive = false }
-  }, [condition.id])
+    if (!condition.trial_query_en) return
+    const controller = new AbortController()
+    fetch("/api/studi", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: condition.id }),
+      signal: controller.signal,
+    })
+      .then((response) => response.ok ? response.json() : Promise.reject())
+      .then((data: TrialReport) => { if (!controller.signal.aborted) setReport(data) })
+      .catch(() => { if (!controller.signal.aborted) setError(true) })
+    return () => controller.abort()
+  }, [condition.id, condition.trial_query_en])
+
+  if (!condition.trial_query_en) return (
+    <p className="notice">Questa scheda riunisce forme diverse. Per cercare studi su una forma specifica puoi consultare i registri pubblici. <Source id="ctgov" /> <Source id="ctis" /></p>
+  )
 
   if (error) return <p className="notice">Il registro degli studi non risponde. Puoi consultarlo direttamente: <Source id="ctgov" /></p>
   if (!report) return <p className="loading"><LoaderCircle className="spin" aria-hidden="true" size={22} />Sto leggendo il registro pubblico degli studi…</p>
@@ -113,60 +133,70 @@ function Trials({ condition, region }: { condition: Condition; region: Region | 
   const shown = all ? sorted : sorted.slice(0, 6)
   const max = Math.max(report.italyTotal, ...report.europe.map((e) => e.total), 1)
   const date = new Date(report.fetchedAt).toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" })
-  const summary = `In Italia ci sono ${report.italyTotal} studi in reclutamento per ${condition.name}${region ? `, ${near.length} con un centro in ${region}` : ""}.`
+  const countLabel = report.live || report.europe.length
+    ? "studi in reclutamento con sedi in Italia"
+    : "studi associati alla scheda con sedi in Italia"
+  const summary = `${report.italyTotal} ${countLabel} per ${condition.name}${region ? `. Tra quelli elencati, ${near.length} con sedi in ${region}` : ""}.`
 
   return (
     <div className="stack">
       <p className={report.live ? "data-badge is-live" : "data-badge"}>
-        <span aria-hidden="true" />{report.live ? "Dati in tempo reale" : `Dati salvati il ${date}`} da ClinicalTrials.gov, registro pubblico degli studi clinici
+        <span aria-hidden="true" />{report.live ? "ClinicalTrials.gov · risposta conservata fino a un’ora" : `ClinicalTrials.gov · dati salvati il ${date}`}
       </p>
 
       <div className="summary">
-        <p className="summary-main"><strong>{report.italyTotal}</strong><span>studi <Term name="In reclutamento">in reclutamento</Term> in Italia</span></p>
-        {region && <p className="summary-main"><strong>{near.length}</strong><span>con un centro in {region}</span></p>}
+        <p className="summary-main"><strong>{report.italyTotal}</strong><span>{countLabel}</span></p>
+        {region && <p className="summary-main"><strong>{near.length}</strong><span>tra quelli elencati, con una sede in {region}</span></p>}
         <Listen text={summary} />
       </div>
 
-      <section aria-labelledby="titolo-europa" className="card">
+      {report.europe.length > 0 && <section aria-labelledby="titolo-europa" className="card">
         <h2 id="titolo-europa"><Globe2 aria-hidden="true" size={22} />Italia ed Europa a confronto</h2>
         <ul className="bars">
-          {[{ italian: "Italia", total: report.italyTotal }, ...report.europe].map((row, i) => (
-            <li key={row.italian} className={row.italian === "Italia" ? "is-italy" : undefined} style={{ "--p": row.total / max, "--i": i } as CSSProperties}>
+          {[{ italian: "Italia", total: report.italyTotal }, ...report.europe].map((row) => (
+            <li key={row.italian}>
               <span className="bar-label">{row.italian}</span>
-              <span className="bar-track" aria-hidden="true"><span /></span>
+              <meter className={styles.meter} aria-label={`Studi in ${row.italian}`} min={0} max={max} value={row.total} />
               <span className="bar-value">{row.total} studi</span>
             </li>
           ))}
         </ul>
         <p className="fine">Studi in reclutamento con almeno un centro nel paese. Uno studio può avere centri in più paesi.</p>
-      </section>
+      </section>}
 
       <h2 className="section-h">Gli studi, in parole semplici</h2>
       <p className="hint">Partecipare a uno studio non dipende da te né da noi: lo valuta il centro con il tuo medico. Tocca «Chiedi al medico» per portare la domanda alla visita.</p>
-      <ul className="studies">
-        {shown.map((study, i) => <StudyCard key={study.id} study={study} region={region} index={i} />)}
-      </ul>
+      {shown.length === 0 ? <p>Nessuno studio disponibile nel risultato del registro per questa scheda.</p> : <ul className="studies">
+        {shown.map((study) => <StudyCard key={study.id} study={study} region={region} />)}
+      </ul>}
       {!all && sorted.length > 6 && <button type="button" className="button" onClick={() => setAll(true)}>Mostra tutti i {sorted.length} studi</button>}
       <div className="sources"><Source id="ctgov" /><Source id="ctis" /><Source id="ricerca" /></div>
     </div>
   )
 }
 
-function StudyCard({ study, region, index }: { study: Study; region: Region | ""; index: number }) {
+function StudyCard({ study, region }: { study: Study; region: Region | "" }) {
   const phase = phaseInfo[topPhase(study)]
   const centres = region ? [...study.centres].sort((a, b) => Number(cityInRegion(b.city, region)) - Number(cityInRegion(a.city, region))) : study.centres
   const first = centres[0]
   const local = region && first && cityInRegion(first.city, region)
+  const siteLabel = (centre: Study["centres"][number]) =>
+    centre.facility ? `${centre.facility}, ${centre.city}` : `Sede a ${centre.city}`
+  const kind = { INTERVENTIONAL: "Studio di intervento", OBSERVATIONAL: "Studio osservazionale" }[study.type]
   return (
-    <li className="study" style={{ "--i": index } as CSSProperties}>
+    <li className="study">
       <div className="study-head">
         <span className="phase" data-step={phase.step}>{phase.label}</span>
         {local && <span className="near"><MapPin aria-hidden="true" size={14} />Nella tua regione</span>}
       </div>
-      <p className="study-plain">{phase.plain}</p>
-      <p className="study-where"><Building2 aria-hidden="true" size={18} /><span><strong>{first.facility}</strong>, {first.city}{centres.length === 2 ? " e un altro centro in Italia" : centres.length > 2 ? ` e altri ${centres.length - 1} centri in Italia` : ""}</span></p>
+      <p className="study-plain">{kind && <strong>{kind}. </strong>}{phase.plain}</p>
+      {first && <p className="study-where"><Building2 aria-hidden="true" size={18} /><span><strong>{siteLabel(first)}</strong> · {locationStatus(first.status, first.recruiting)}</span></p>}
+      {centres.length > 1 && <details>
+        <summary className={styles.summary}>Altre sedi in Italia ({centres.length - 1})</summary>
+        <ul>{centres.slice(1).map((centre, i) => <li key={i}>{siteLabel(centre)} · {locationStatus(centre.status, centre.recruiting)}</li>)}</ul>
+      </details>}
       <div className="study-actions">
-        <Ask item={{ id: `studio-${study.id}`, label: `Studio ${study.id} · ${phase.label}`, question: `Lo studio ${study.id} (${phase.label}) presso ${first.facility}, ${first.city}, può essere adatto alla mia situazione? Chi può verificarlo con il centro?` }} />
+        <Ask item={{ id: `studio-${study.id}`, label: `Studio ${study.id} · ${phase.label}`, question: `Lo studio ${study.id} (${phase.label}) ${first ? `(${siteLabel(first)}) ` : ""}può essere adatto alla mia situazione? Chi può verificarlo con il centro?` }} />
         <a className="link" href={`https://clinicaltrials.gov/study/${study.id}`} target="_blank" rel="noopener noreferrer">Scheda ufficiale {study.id}<ExternalLink aria-hidden="true" size={15} /></a>
       </div>
     </li>
@@ -181,14 +211,14 @@ const stages = [
   { icon: Check, title: "La tua visita", text: "Lo specialista valuta il tuo caso. Durante l’attesa esistono canali legali di accesso anticipato che solo il medico può attivare." },
 ]
 
-function Journey({ condition }: { condition: Condition }) {
+function Journey({ condition }: { condition: CatalogSheet }) {
   const all = stages.map((s) => `${s.title}. ${s.text}`).join(" ")
   return (
     <div className="stack">
       <div className="row-between"><h2 className="section-h">Come una nuova cura arriva fino a te</h2><Listen text={all} label="Ascolta tutte le tappe" /></div>
       <ol className="stages">
         {stages.map(({ icon: Icon, title, text }, i) => (
-          <li key={title} style={{ "--i": i } as CSSProperties}>
+          <li key={title}>
             <span className="stage-dot" aria-hidden="true"><Icon size={22} strokeWidth={1.8} /></span>
             <div><h3>{i + 1}. {title}</h3><p>{text}</p></div>
           </li>
@@ -204,7 +234,7 @@ function Journey({ condition }: { condition: Condition }) {
   )
 }
 
-function Travel({ condition }: { condition: Condition }) {
+function Travel({ condition, paths, sources }: { condition: CatalogSheet; paths: ServicePath[]; sources: CatalogSource[] }) {
   const { notify } = useApp()
   const [checked, setChecked] = useState<string[]>([])
   const [kind, setKind] = useState<string>(reminderKinds[0])
@@ -224,6 +254,7 @@ function Travel({ condition }: { condition: Condition }) {
 
   return (
     <div className="stack">
+      <AslFinder sources={sources} />
       <section className="card" aria-labelledby="titolo-documenti">
         <div className="row-between">
           <h2 id="titolo-documenti"><FileText aria-hidden="true" size={22} />Cosa portare con te</h2>
@@ -257,9 +288,18 @@ function Travel({ condition }: { condition: Condition }) {
         <button type="button" className="button primary" onClick={download}><CalendarPlus aria-hidden="true" size={20} />Aggiungi al calendario</button>
       </section>
 
-      <ul className="info-cards">
-        {travelSteps.map((s) => <li key={s.title}><h3>{s.title}</h3><p>{s.plain}</p><Listen text={`${s.title}. ${s.plain}`} /></li>)}
-      </ul>
+      <section className="stack" aria-labelledby="titolo-percorsi">
+        <h2 id="titolo-percorsi" className="section-h">Percorsi e servizi</h2>
+        {paths.map(({ id, label, steps, source_ids }) => (
+          <details className="card" key={id}>
+            <summary className={styles.summary}>{label}</summary>
+            <ol className={styles.steps}>{steps.map((step) => <li key={step}>{step}</li>)}</ol>
+            <Listen text={`${label}. ${steps.join(" ")}`} />
+            {id === "emergenza" && <a className="link" href="tel:112">Chiama il 112</a>}
+            <CatalogSources ids={source_ids} sources={sources} />
+          </details>
+        ))}
+      </section>
       <Ask item={{ id: `viaggio-${condition.id}`, label: "Curarmi fuori regione", question: "Se devo curarmi fuori regione o all’estero, quali autorizzazioni e rimborsi posso chiedere alla mia ASL?" }} />
       <div className="sources"><Source id="team" /></div>
     </div>

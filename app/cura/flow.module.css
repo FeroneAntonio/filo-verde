@@ -1,0 +1,38 @@
+.summary {
+  min-height: 2.8rem;
+  align-content: center;
+  font-weight: 700;
+  color: var(--green);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.steps {
+  padding-inline-start: 1.4rem;
+  list-style: decimal;
+}
+
+.steps li + li {
+  margin-block-start: .45rem;
+}
+
+.meter {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--green);
+}
+
+.guided {
+  overflow-wrap: anywhere;
+}
+
+.field :is(select, input) {
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 31rem) {
+  .heading > span {
+    display: none;
+  }
+}

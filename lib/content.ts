@@ -11,12 +11,6 @@ export const travelDocuments: { id: string; title: string; plain: string; when?:
   { id: "appuntamento", title: "Conferma dell’appuntamento", plain: "Con indirizzo del reparto e un numero di telefono del centro." },
 ]
 
-export const travelSteps: { title: string; plain: string }[] = [
-  { title: "Fuori dalla tua regione", plain: "Le cure del SSN valgono in tutta Italia. Per rimborsi di viaggio o alloggio, le regole cambiano da Regione a Regione: chiedi alla tua ASL prima di partire." },
-  { title: "In un altro paese dell’UE", plain: "Per una cura programmata all’estero serve di solito l’autorizzazione preventiva della tua ASL (modulo S2). Chiedila prima di prenotare." },
-  { title: "Le associazioni pazienti", plain: "Molte associazioni aiutano con alloggi vicini ai centri e informazioni pratiche. Chiedi al centro di cura." },
-]
-
 export const reminderKinds = ["Rinnovo del piano terapeutico", "Rinnovo dell’esenzione", "Ritiro della ricetta", "Visita di controllo", "Rinnovo dei dispositivi (sensori, microinfusore)"] as const
 
 /** Glossario in parole semplici. */

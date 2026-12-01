@@ -5,7 +5,7 @@
  * nomi commerciali o aziende (regola 2 del bando): si mostrano fase, tipo di studio, centri e link alla scheda ufficiale.
  */
 export type Phase = "EARLY_PHASE1" | "PHASE1" | "PHASE2" | "PHASE3" | "PHASE4" | "NA"
-export type Centre = { facility: string; city: string; country: string; recruiting: boolean }
+export type Centre = { facility: string; city: string; country: string; recruiting: boolean; status?: string }
 export type Study = { id: string; phases: Phase[]; type: "INTERVENTIONAL" | "OBSERVATIONAL" | string; start?: string; centres: Centre[] }
 export type TrialReport = {
   condition: string
@@ -40,7 +40,7 @@ const italianCity: Record<string, string> = {
   Milan: "Milano", Rome: "Roma", Naples: "Napoli", Turin: "Torino", Florence: "Firenze", Genoa: "Genova",
   Padua: "Padova", Venice: "Venezia", Bologna: "Bologna", Syracuse: "Siracusa", Leghorn: "Livorno",
 }
-const cityName = (city: string) => italianCity[city] ?? city
+export const cityName = (city: string) => italianCity[city] ?? city
 
 export function normalizeStudy(raw: RawStudy): Study {
   const p = raw.protocolSection
@@ -50,8 +50,11 @@ export function normalizeStudy(raw: RawStudy): Study {
     type: p.designModule?.studyType ?? "",
     start: p.statusModule?.startDateStruct?.date,
     centres: (p.contactsLocationsModule?.locations ?? [])
-      .filter((l) => l.country === "Italy" && l.facility && l.city)
-      .map((l) => ({ facility: l.facility!, city: cityName(l.city!), country: "Italia", recruiting: l.status === "RECRUITING" })),
+      .filter((l) => l.country === "Italy" && l.city)
+      .map((l) => ({
+        facility: l.facility ?? "", city: cityName(l.city!), country: "Italia",
+        recruiting: l.status === "RECRUITING", status: l.status,
+      })),
   }
 }
 
@@ -88,5 +91,28 @@ export const phaseInfo: Record<Phase, { label: string; plain: string; step: numb
 }
 
 export function topPhase(study: Study): Phase {
-  return [...study.phases].sort((a, b) => phaseInfo[b].step - phaseInfo[a].step)[0] ?? "NA"
+  return [...study.phases].filter((phase) => Object.hasOwn(phaseInfo, phase))
+    .sort((a, b) => phaseInfo[b].step - phaseInfo[a].step)[0] ?? "NA"
+}
+
+const locationStatuses: Readonly<Record<string, string>> = {
+  RECRUITING: "In reclutamento",
+  ACTIVE_NOT_RECRUITING: "Attiva, non in reclutamento",
+  NOT_YET_RECRUITING: "Reclutamento non ancora iniziato",
+  ENROLLING_BY_INVITATION: "Iscrizione su invito",
+  COMPLETED: "Conclusa",
+  SUSPENDED: "Sospesa",
+  TERMINATED: "Interrotta",
+  WITHDRAWN: "Ritirata",
+  AVAILABLE: "Disponibile",
+  NO_LONGER_AVAILABLE: "Non più disponibile",
+  TEMPORARILY_NOT_AVAILABLE: "Temporaneamente non disponibile",
+  APPROVED_FOR_MARKETING: "Autorizzata alla commercializzazione",
+}
+
+export function locationStatus(status?: string | null, recruiting = false) {
+  if (!status || status === "UNKNOWN" || status === "UNKNOWN_STATUS") {
+    return recruiting ? "In reclutamento" : "Stato non indicato"
+  }
+  return Object.hasOwn(locationStatuses, status) ? locationStatuses[status] : status.replaceAll("_", " ")
 }

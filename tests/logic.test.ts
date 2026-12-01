@@ -50,6 +50,10 @@ test("calendario: caratteri speciali escapati, date non valide rifiutate", () =>
 test("città nella regione", () => {
   assert.ok(cityInRegion("Milan", "Lombardia"))
   assert.ok(!cityInRegion("Milan", "Lazio"))
+  assert.ok(cityInRegion("Pozzilli", "Molise"))
+  assert.ok(!cityInRegion("Pozzilli", "Campania"))
+  assert.ok(!cityInRegion("Romano di Lombardia", "Lazio"))
+  assert.ok(cityInRegion("L’Aquila", "Abruzzo"))
 })
 
 test("normalizzazione studio: solo centri italiani, fase più avanzata", () => {

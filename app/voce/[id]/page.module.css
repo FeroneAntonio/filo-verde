@@ -1,0 +1,23 @@
+.entry {
+  overflow-wrap: anywhere;
+}
+
+.entryHeader {
+  display: grid;
+  gap: .45rem;
+  padding-inline-start: 1rem;
+  border-inline-start: .2rem solid var(--green);
+}
+
+.entry summary {
+  display: list-item;
+  min-height: 2.8rem;
+  align-content: center;
+  font-weight: 700;
+  color: var(--green);
+  cursor: pointer;
+}
+
+.entry summary + ul {
+  margin-block-start: .5rem;
+}
