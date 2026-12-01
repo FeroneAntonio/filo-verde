@@ -62,14 +62,16 @@ export default function Header() {
     return () => document.removeEventListener("keydown", onKey)
   }, [open])
 
+  function navigateHome() {
+    setOpen(false)
+    if (path === "/") window.scrollTo({ top: 0, behavior: "instant" })
+    else returnToTop.current = true
+  }
+
   return (
     <header className="site-header">
       <div className="shell masthead">
-        <Link className="wordmark" href="/" scroll={false} onNavigate={() => {
-          setOpen(false)
-          if (path === "/") window.scrollTo({ top: 0, behavior: "instant" })
-          else returnToTop.current = true
-        }}>
+        <Link className="wordmark" href="/" scroll={false} onNavigate={navigateHome}>
           <Logo size={40} tone="white" />
           <strong>Filo Verde</strong>
         </Link>
@@ -77,7 +79,8 @@ export default function Header() {
           <ul>
             {links.map(({ href, label, icon: Icon }) => (
               <li key={href}>
-                <Link href={href} aria-current={isCurrent(path, href) ? "page" : undefined}>
+                <Link href={href} aria-current={isCurrent(path, href) ? "page" : undefined}
+                  scroll={href === "/" ? false : undefined} onNavigate={href === "/" ? navigateHome : undefined}>
                   <Icon className="mainnav-icon" aria-hidden="true" size={20} />
                   <span>{label}</span>
                   <ChevronRight className="mainnav-chevron" aria-hidden="true" size={20} />
