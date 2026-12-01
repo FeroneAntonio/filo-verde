@@ -5,7 +5,7 @@ import { BadgeCheck, Gamepad2, MessageSquareWarning, RotateCcw, ScanSearch, Shie
 import { checkAd, levelLabel, type AdResult, type ProductKind } from "@/lib/ad-check"
 import { quiz } from "@/lib/content"
 import type { SourceId } from "@/lib/sources"
-import { Listen, Source, Term } from "../ui"
+import { Source, Term } from "../ui"
 import { Tabs } from "../tabs"
 import { useApp } from "../providers"
 import SiteChecker from "./site-checker"
@@ -67,7 +67,6 @@ function AdChecker() {
   const [result, setResult] = useState<AdResult | null>(null)
   const tone = result?.level === "alto" ? "danger" : result?.level === "medio" ? "warn" : result?.level === "basso" ? "info" : "ok"
   const guidance = productGuidance[kind]
-  const spoken = result ? `${levelLabel[result.level]}. ${result.signals.map((signal) => `${signal.title}. ${signal.why}`).join(" ")} ${guidance.next}` : ""
   return (
     <div className="stack">
       <form className="card" onSubmit={(event) => { event.preventDefault(); setResult(checkAd(text, kind)) }}>
@@ -96,10 +95,7 @@ function AdChecker() {
       <div role="status">
         {result && (
           <section className="result" data-tone={tone}>
-            <div className="row-between">
-              <h2>{result.level === "alto" ? <ShieldX aria-hidden="true" size={28} /> : result.level === "nessuno" ? <ShieldCheck aria-hidden="true" size={28} /> : <TriangleAlert aria-hidden="true" size={28} />}{levelLabel[result.level]}</h2>
-              <Listen text={spoken} />
-            </div>
+            <h2>{result.level === "alto" ? <ShieldX aria-hidden="true" size={28} /> : result.level === "nessuno" ? <ShieldCheck aria-hidden="true" size={28} /> : <TriangleAlert aria-hidden="true" size={28} />}{levelLabel[result.level]}</h2>
             {result.signals.length > 0 ? (
               <ul className="signals">
                 {result.signals.map((s, i) => (
@@ -166,7 +162,6 @@ function Training() {
       <article className="ad" aria-label={`Annuncio simulato: ${item.channel}`}>
         <span className="ad-channel">{item.channel} · {productLabels[item.kind]}</span>
         <p>{item.text}</p>
-        <Listen text={item.text} />
       </article>
       {answer === null ? (
         <div className="answer-row">

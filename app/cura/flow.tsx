@@ -10,7 +10,7 @@ import type { CatalogSheet, CatalogSource, ServicePath } from "@/lib/catalog-typ
 import { reminderKinds, travelDocuments } from "@/lib/content"
 import { buildIcs, isValidDate } from "@/lib/calendar"
 import { europeCountries, locationStatus, phaseInfo, topPhase, type Study, type TrialReport } from "@/lib/trials"
-import { Ask, Listen, SheetBar, Source } from "../ui"
+import { Ask, SheetBar, Source } from "../ui"
 import { useApp } from "../providers"
 import { Tabs } from "../tabs"
 import AslFinder from "./asl"
@@ -45,7 +45,6 @@ export default function CureFlow({ sheet, paths, sources, initialTab = "studi" }
       <PageHead crumbs={[{ href: "/cura", label: "Percorso di cura" }]} current={sheet.name}
         title={sheet.name} lead={sheet.plain}>
         <div className="row wrap">
-          <Listen text={`${sheet.name}. ${sheet.plain}`} />
           {sheet.id === "diabete-1" && tab !== "viaggio" && <button type="button" className="button primary" onClick={() => {
             setTab("viaggio")
             document.getElementById("cura-tab-viaggio")?.focus()
@@ -139,7 +138,6 @@ function Trials({ condition, region }: { condition: CatalogSheet; region: Region
   const countLabel = report.live || report.europe.length
     ? "studi in reclutamento con sedi in Italia"
     : "studi associati alla scheda con sedi in Italia"
-  const summary = `${report.italyTotal} ${countLabel} per ${condition.name}${region ? `. Tra quelli elencati, ${near.length} con sedi in ${region}` : ""}.`
 
   return (
     <div className="stack">
@@ -148,7 +146,6 @@ function Trials({ condition, region }: { condition: CatalogSheet; region: Region
       <div className="summary">
         <p className="summary-main"><strong>{report.italyTotal}</strong><span>{countLabel}</span></p>
         {region && <p className="summary-main"><strong>{near.length}</strong><span>tra quelli elencati, con una sede in {region}</span></p>}
-        <Listen text={summary} />
       </div>
 
       {report.europe.length > 0 && <section aria-labelledby="titolo-europa" className="card">
@@ -209,16 +206,15 @@ function StudyCard({ study, region }: { study: Study; region: Region | "" }) {
 const stages = [
   { icon: Microscope, title: "Ricerca clinica", text: "Il medicinale viene provato in fasi successive su persone volontarie. Possono servire anni." },
   { icon: Landmark, title: "Valutazione europea", text: "L’agenzia europea EMA controlla sicurezza ed efficacia. Poi la Commissione europea autorizza il medicinale." },
-  { icon: Hourglass, title: "Decisione italiana", text: "AIFA decide se e come il medicinale è a carico del Servizio Sanitario Nazionale. In media passano 393 giorni dall’ok europeo." },
+  { icon: Hourglass, title: "Decisione italiana", text: "AIFA decide se e come il medicinale è a carico del Servizio Sanitario Nazionale. Per i medicinali autorizzati nel 2021–2024, il tempo mediano dall’autorizzazione europea alla disponibilità in Italia è stato di 393 giorni." },
   { icon: MapPin, title: "La tua regione", text: "Ognuna delle 21 sanità regionali organizza dove e come averlo: centri, farmacie ospedaliere, piani terapeutici." },
   { icon: Check, title: "La tua visita", text: "Lo specialista valuta il tuo caso. Durante l’attesa esistono canali legali di accesso anticipato che solo il medico può attivare." },
 ]
 
 function Journey({ condition }: { condition: CatalogSheet }) {
-  const all = stages.map((s) => `${s.title}. ${s.text}`).join(" ")
   return (
     <div className="stack">
-      <div className="row-between"><h2 className="section-h">Come una nuova cura arriva fino a te</h2><Listen text={all} label="Ascolta tutte le tappe" /></div>
+      <h2 className="section-h">Come una nuova cura arriva fino a te</h2>
       <ol className="stages">
         {stages.map(({ icon: Icon, title, text }, i) => (
           <li key={title} style={{ "--i": i } as CSSProperties}>
@@ -297,7 +293,6 @@ function Travel({ condition, paths, sources }: { condition: CatalogSheet; paths:
           <details className="card" key={id}>
             <summary className={styles.summary}>{label}</summary>
             <ol className={styles.steps}>{steps.map((step) => <li key={step}>{step}</li>)}</ol>
-            <Listen text={`${label}. ${steps.join(" ")}`} />
             {id === "emergenza" && <a className="link" href="tel:112">Chiama il 112</a>}
             <CatalogSources ids={source_ids} sources={sources} />
           </details>

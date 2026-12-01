@@ -6,7 +6,6 @@ import { useState } from "react"
 import { consulted } from "@/lib/sources"
 import { Logo } from "../logo"
 import { useApp } from "../providers"
-import { Listen } from "../ui"
 import { PageHead } from "../page-head"
 
 const base = [
@@ -52,14 +51,13 @@ export default function Sheet() {
       setBusy(false)
     }
   }
-  const all = [...sheet.map((s) => s.question), ...base]
   return (
     <div className="shell page">
       <div className="print-hide"><PageHead current="La tua scheda per il medico" title="La tua scheda per il medico"
         lead="Le domande che hai scelto diventano un PDF ordinato da portare al medico, con lo spazio per le risposte. Si crea su questo dispositivo e non viene inviato." /></div>
       <div className="print-hide row-between">
         <Link className="back" href="/cura"><ArrowLeft aria-hidden="true" size={18} />Aggiungi altre domande</Link>
-        <div className="row wrap"><Listen text={all.join(" ")} label="Ascolta le domande" /><button type="button" className="button primary" onClick={downloadPdf} disabled={busy}>{busy ? <LoaderCircle className="spin" aria-hidden="true" size={20} /> : <FileDown aria-hidden="true" size={20} />}Scarica il PDF per il medico</button></div>
+        <button type="button" className="button primary" onClick={downloadPdf} disabled={busy}>{busy ? <LoaderCircle className="spin" aria-hidden="true" size={20} /> : <FileDown aria-hidden="true" size={20} />}Scarica il PDF per il medico</button>
       </div>
       <article className="sheet">
         <header className="sheet-head"><span><Logo size={24} tone="white" />Filo Verde</span><span>Scheda per il medico</span></header>

@@ -16,7 +16,7 @@ const stops: Stop[] = [
   { id: "ue", label: "Autorizzazione UE", who: "Commissione europea", x: 420, y: 240, source: "ema",
     text: "Dopo il parere, la Commissione europea autorizza il medicinale in tutti i Paesi dell’Unione." },
   { id: "aifa", label: "Prezzo e rimborso", who: "AIFA", x: 590, y: 100, source: "efpia",
-    text: "In Italia AIFA decide se e come il medicinale è a carico del Servizio sanitario. In media passano 393 giorni dall’ok europeo." },
+    text: "In Italia AIFA decide se e come il medicinale è a carico del Servizio sanitario. Per i medicinali autorizzati nel 2021–2024, il tempo mediano dall’autorizzazione europea alla disponibilità in Italia è stato di 393 giorni." },
   { id: "regione", label: "Regione e ospedale", who: "Servizio sanitario regionale", x: 755, y: 245, source: "aifa",
     text: "Regioni e ospedali organizzano dove e come averlo: centri, farmacie ospedaliere, piani terapeutici." },
   { id: "visita", label: "La tua visita", who: "Il tuo medico", x: 910, y: 120,

@@ -28,7 +28,6 @@ Il Fascicolo Sanitario Elettronico è operativo e il suo potenziamento è ancora
 
 ## Accessibilità
 - **Modalità facile**: testo più grande e meno dettagli.
-- **«Ascolta»** sui contenuti quando il browser dispone di una voce italiana locale. La lettura avviene sul dispositivo.
 - **Glossario** integrato per le parole difficili.
 - Carattere Atkinson Hyperlegible, pulsanti da almeno 48 px, contrasto alto, navigazione da tastiera, movimento ridotto rispettato.
 
@@ -46,7 +45,6 @@ Non commerciale. Nessun marchio né nome commerciale: dagli studi si mostrano fa
 - **ClinicalTrials.gov API v2** alimenta gli studi in reclutamento e il confronto tra paesi. In caso di timeout o limite di richieste, l’app legge l’istantanea locale e ne mostra data e fonte. [Documentazione del registro](https://clinicaltrials.gov/data-api/api)
 - **Classificazioni e registri istituzionali** alimentano un unico indice interrogabile per nome, codice, sigla e sinonimo. Include ICD‑11 OMS, Orphanet, ISSalute, ICD‑10 Istat e nomenclature AIFA ed EMA. Il percorso ASL usa i dati ministeriali su comuni e recapiti. [Fonti e condizioni dei dati](data/fonte/catalogo-2026-12-01-note.md)
 - **iCalendar (RFC 5545)** permette di importare scadenze e avvisi nel proprio calendario. Il browser genera il file `.ics` sul dispositivo. [Standard IETF](https://www.rfc-editor.org/rfc/rfc5545)
-- **Web Speech API** dà voce ai testi usando la sintesi italiana locale, quando disponibile. [Specifiche Web Speech API](https://webaudio.github.io/web-speech-api/#dom-speechsynthesisvoice-localservice)
 
 La piattaforma usa Next.js 16 (App Router), React 19, TypeScript, CSS, Lucide e `node:test`.
 

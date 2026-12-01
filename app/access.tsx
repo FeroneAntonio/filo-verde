@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useRef, useState, type FormEvent } from "react"
 import { ArrowRight, CalendarCheck, ClipboardCheck, ClipboardList, Fingerprint, HeartHandshake, IdCard, LockKeyhole, MapPinned, Microscope, Stethoscope, Users, X } from "lucide-react"
@@ -10,6 +11,7 @@ const demoCitizens = [
   { name: "Giulia Esposito", city: "Napoli", region: "Campania", domicile: { regionCode: "15", cap: "80138", lat: 40.8518, lng: 14.2681 } },
   { name: "Marco Bianchi", city: "Milano", region: "Lombardia", domicile: { regionCode: "03", cap: "20121", lat: 45.4642, lng: 9.19 } },
   { name: "Anna Ferri", city: "Bari", region: "Puglia", domicile: { regionCode: "16", cap: "70121", lat: 41.1171, lng: 16.8719 } },
+  { name: "Elena Romano", city: "Roma", region: "Lazio", domicile: { regionCode: "12", cap: "00184", lat: 41.9028, lng: 12.4964 } },
 ]
 const orders = ["Roma", "Milano", "Napoli", "Torino", "Bologna", "Firenze", "Bari", "Palermo"]
 
@@ -52,13 +54,32 @@ export default function Access({ stay = false, only, title = "Come vuoi entrare?
     if (!stay) router.push("/area")
   }
 
+  function exit() {
+    setProfile(null)
+    router.push("/")
+  }
+
+  const profileLabel = profile?.kind === "cittadino" ? profile.name : profile && `professionista · Ordine di ${profile.order}`
+  if (profile && !stay && !only) {
+    return (
+      <section id="accesso" className="access access-active" aria-labelledby="titolo-accesso">
+        <h2 id="titolo-accesso" className="access-title">Il tuo profilo è attivo</h2>
+        <p>Accesso simulato come {profileLabel}</p>
+        <div className="row wrap">
+          <Link className="button primary" href="/area">Vai alla mia area<ArrowRight aria-hidden="true" size={20} /></Link>
+          <button type="button" className="button" onClick={exit}>Esci</button>
+        </div>
+      </section>
+    )
+  }
+
   return (
     <section id="accesso" className="access" aria-labelledby="titolo-accesso">
       <h2 id="titolo-accesso" className="access-title">{title}</h2>
       {profile && (
         <p className="access-signed">
-          {profile.kind === "cittadino" ? `Accesso simulato come ${profile.name}` : `Accesso simulato come professionista · Ordine di ${profile.order}`}
-          <button type="button" onClick={() => { setProfile(null); router.push("/") }}>Esci</button>
+          Accesso simulato come {profileLabel}
+          <button type="button" onClick={exit}>Esci</button>
         </p>
       )}
       <div className={only ? "access-grid is-single" : "access-grid"}>

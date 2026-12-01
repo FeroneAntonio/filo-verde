@@ -1,50 +1,11 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useId, useState } from "react"
-import { ArrowUpRight, BookOpen, Check, ClipboardList, MessageCirclePlus, Square, Volume2 } from "lucide-react"
+import { useId, useState } from "react"
+import { ArrowUpRight, BookOpen, Check, ClipboardList, MessageCirclePlus } from "lucide-react"
 import { glossary } from "@/lib/content"
 import { consulted, sources, type SourceId } from "@/lib/sources"
 import { useApp, type SheetItem } from "./providers"
-
-/** Legge ad alta voce usando una voce italiana disponibile sul dispositivo. */
-export function Listen({ text, label = "Ascolta" }: { text: string; label?: string }) {
-  const [voice, setVoice] = useState<SpeechSynthesisVoice | null>(null)
-  const [speaking, setSpeaking] = useState(false)
-  useEffect(() => {
-    if (!("speechSynthesis" in window)) return
-    const synth = window.speechSynthesis
-    function updateVoice() {
-      const italianVoice = synth.getVoices().find((item) => item.localService && /^it(?:[-_]|$)/iu.test(item.lang))
-      setVoice(italianVoice ?? null)
-    }
-    updateVoice()
-    synth.addEventListener("voiceschanged", updateVoice)
-    return () => synth.removeEventListener("voiceschanged", updateVoice)
-  }, [])
-  useEffect(() => () => { if (speaking) window.speechSynthesis.cancel() }, [speaking])
-  if (!voice) return null
-  function toggle() {
-    if (!voice) return
-    const synth = window.speechSynthesis
-    if (speaking) { synth.cancel(); setSpeaking(false); return }
-    synth.cancel()
-    const u = new SpeechSynthesisUtterance(text)
-    u.lang = voice.lang
-    u.rate = 0.95
-    u.voice = voice
-    u.onend = () => setSpeaking(false)
-    u.onerror = () => setSpeaking(false)
-    setSpeaking(true)
-    synth.speak(u)
-  }
-  return (
-    <button type="button" className="listen" onClick={toggle} aria-pressed={speaking}>
-      {speaking ? <Square aria-hidden="true" size={16} /> : <Volume2 aria-hidden="true" size={18} />}
-      {speaking ? "Ferma" : label}
-    </button>
-  )
-}
 
 /** Parola difficile con spiegazione semplice, apribile con un tocco. */
 export function Term({ name, children }: { name: keyof typeof glossary | string; children?: React.ReactNode }) {

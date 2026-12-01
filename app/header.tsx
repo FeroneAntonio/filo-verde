@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { BookOpenCheck, ChevronRight, HeartHandshake, House, LayoutGrid, LogIn, LogOut, Menu, Microscope, Route, Search, ShieldCheck, Stethoscope, Type, UserRound, X } from "lucide-react"
 import { Logo } from "./logo"
 import { useApp } from "./providers"
@@ -40,6 +40,14 @@ export default function Header() {
   const path = usePathname()
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
+  const returnToTop = useRef(false)
+
+  useLayoutEffect(() => {
+    if (path !== "/" || !returnToTop.current) return
+    returnToTop.current = false
+    const frame = requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" }))
+    return () => cancelAnimationFrame(frame)
+  }, [path])
 
   // Il menu mobile si chiude cambiando pagina e con il tasto Esc.
   useEffect(() => { setOpen(false) }, [path])
@@ -57,7 +65,11 @@ export default function Header() {
   return (
     <header className="site-header">
       <div className="shell masthead">
-        <Link className="wordmark" href="/">
+        <Link className="wordmark" href="/" scroll={false} onNavigate={() => {
+          setOpen(false)
+          if (path === "/") window.scrollTo({ top: 0, behavior: "instant" })
+          else returnToTop.current = true
+        }}>
           <Logo size={40} tone="white" />
           <strong>Filo Verde</strong>
         </Link>

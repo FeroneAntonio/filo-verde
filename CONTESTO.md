@@ -16,9 +16,9 @@ Pubblico: persone con poca dimestichezza digitale, anziani, famiglie, giovani. T
 2. **Nessuna diagnosi.** I sintomi non vengono interpretati. Nessun consiglio su farmaci o dosaggi. Rimandi a medico, farmacista, SSN e 112 in ogni pagina.
 3. **Solo dati aperti o sintetici**, dichiarati come tali. Gli annunci del quiz e i domini `*-demo.test` sono inventati: nessun venditore o sito reale viene giudicato.
 4. **Privacy by default.** Nessuna registrazione, nessun cookie, nessun `localStorage`, nessun tracciamento. Lo stato (modalità facile, scheda del medico) vive solo in memoria (`app/providers.tsx`) e sparisce chiudendo la pagina. Il testo che l'utente incolla per il controllo annunci **non lascia mai il browser**.
-5. **Al registro esterno arriva solo un termine scelto da un elenco chiuso** (schede del catalogo, campo `trial_query_en`). L’API `/api/studi` accetta via POST soltanto identificativi noti e risponde con `no-store`.
+5. **Al registro esterno arriva solo un termine scelto da un elenco chiuso** (schede del catalogo, campo `trial_query_en`, o scenari verificati, campo `enTerm`). L’API `/api/studi` accetta via POST soltanto identificativi noti e risponde con `no-store`.
 6. **Il motore dei segnali non giudica il venditore**: elenca segnali, spiega perché, rimanda alle fonti ufficiali (`lib/ad-check.ts`). Regole deterministiche e spiegabili, niente LLM a runtime.
-7. **Accessibilità** è una funzione, non un extra: modalità facile (testo più grande), «Ascolta» (sintesi vocale del browser), glossario, Atkinson Hyperlegible, target ≥ 48 px, tastiera, `prefers-reduced-motion`.
+7. **Accessibilità** è una funzione, non un extra: modalità facile (testo più grande), glossario, Atkinson Hyperlegible, target ≥ 48 px, tastiera, `prefers-reduced-motion`.
 8. **Ogni affermazione ha una fonte** (`lib/sources.ts`, mostrata con data di consultazione tramite il componente `Source`).
 
 ## Stack
@@ -39,10 +39,10 @@ Next.js 16 (App Router) · React 19 · TypeScript · CSS a mano (`app/globals.cs
 | `data/fonte/` | Catalogo dati di Codex compresso (`.json.gz`) + note di integrazione. **Non importarlo nel bundle del browser**; ricerca lato server via POST |
 | `scripts/build-catalog.ts` · `lib/catalog.ts` | Generazione degli indici, ricerca sul server, dettaglio, dati ASL e studi da snapshot |
 | `app/api/cerca/` · `app/api/asl/` · `app/api/studi/` | POST per catalogo, comuni e studi. Lo scambio con il registro può usare una cache server di un’ora e uno snapshot datato. |
-| `app/voce/[id]/` | Voci del catalogo e fonti |
+| `lib/search-orchestrator.ts` · `app/voce/[id]/` | Quattro scenari ricercabili nell’indice, con vista cittadino e specialistica, fonti e profilo simulato in memoria. |
 | `app/tabs.tsx` | Navigazione a tab condivisa, con frecce e pannelli associati |
 | `app/cura/` · `app/online/` · `app/medico/` · `app/scheda/` · `app/privacy/` | Le pagine. `/privacy` esegue controlli dal vivo nel browser |
-| `app/providers.tsx` · `app/ui.tsx` | Stato condiviso in memoria; componenti `Listen`, `Term`, `Source`, `Ask`, `SheetBar` |
+| `app/providers.tsx` · `app/ui.tsx` | Stato condiviso in memoria; componenti `Term`, `Source`, `Ask`, `SheetBar` |
 | `proxy.ts` · `next.config.ts` | CSP con nonce per richiesta, anti-iframe, nosniff, no-referrer, HSTS, permessi disattivati |
 | `scripts/snapshot.ts` | Rigenera `data/snapshot.json` (paracadute se la rete cade) |
 | `tests/logic.test.ts` | Test di logica: segnali, calendario, domini, studi, coerenza quiz↔motore |
@@ -53,16 +53,16 @@ Invarianti da non rompere: ogni annuncio del quiz con `risky: true` deve produrr
 | Pagina | Funzione |
 |---|---|
 | `/cura` | Ricerca nel catalogo per nome, codice, sinonimo o sigla. Il diabete di tipo 1 apre il percorso in evidenza. `/cura?scheda=diabete-1` apre la scheda guidata: studi dal registro, regione facoltativa, ASL, documenti, promemoria, domande per il medico. |
-| `/voce/[id]` | Fonte, data, eventuale definizione e studi associati da uno snapshot datato. Principi attivi ed EMA sono solo nomenclatura. |
+| `/voce/[id]` | Fonte, data, eventuale definizione e studi associati da uno snapshot datato. Gli scenari di emicrania, SLA, brentuximab vedotin e tominersen hanno una scheda dedicata. L’iter italiano per una nuova indicazione di brentuximab vedotin è simulato. |
 | `/online` | Controllo locale degli annunci (medicinali, integratori o categoria non chiara), verifica dei siti nel registro del Ministero o nei registri UE con domini fittizi per la demo, quiz sui segnali d'allarme. |
-| `/medico` | Anteprima delle checklist di accesso precoce. Gli accessi differenziati per ruolo non esistono ancora. |
+| `/medico` | Checklist di accesso precoce con profilo professionista simulato. La demo non autentica professionisti sanitari. |
 | `/fonti` | Fonti istituzionali del catalogo e riferimenti citati nelle pagine, con data di consultazione. |
 | `/privacy` | Verifiche nel browser e descrizione di cosa resta sul dispositivo e cosa arriva al server. |
 
 ## Regole sui dati
 - Gli indici in `data/derived/` si generano con `npm run catalog` (lo fanno da soli dev, build e test) e restano sul server.
 - Le API `/api/cerca`, `/api/asl`, `/api/studi` usano POST: il testo cercato non entra negli URL né nei log. Al registro esterno vanno solo termini predefiniti. Se il registro non risponde si mostra l'istantanea con la sua data.
-- Studi: distingui lo stato complessivo dallo stato della sede; se quello della sede manca, dillo. I riferimenti AIFA sono documentazione: mai elenchi di trattamenti suggeriti.
+- Studi: distingui lo stato complessivo dallo stato della sede; calcola le distanze solo nel browser; se quello della sede manca, dillo. I riferimenti AIFA sono documentazione: mai elenchi di trattamenti suggeriti.
 - ASL: separa l'anno della corrispondenza comune-ASL dall'anno dei recapiti. Un comune può avere più ASL (Roma).
 - Testo degli annunci, domande della scheda e promemoria restano nel browser. Modalità facile e scheda sono solo in memoria.
 - Gli indicatori di screening con verifica primaria pendente non vanno nelle schermate pubbliche.
