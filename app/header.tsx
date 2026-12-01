@@ -62,10 +62,18 @@ export default function Header() {
     return () => document.removeEventListener("keydown", onKey)
   }, [open])
 
-  function navigateHome() {
+  function navigateHome(event: { preventDefault: () => void }) {
     setOpen(false)
-    if (path === "/") window.scrollTo({ top: 0, behavior: "instant" })
-    else returnToTop.current = true
+    if (path !== "/") {
+      returnToTop.current = true
+      return
+    }
+
+    event.preventDefault()
+    if (window.location.hash || window.location.search) {
+      window.history.replaceState(window.history.state, "", "/")
+    }
+    window.scrollTo({ top: 0, behavior: "instant" })
   }
 
   return (
