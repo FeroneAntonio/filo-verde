@@ -11,3 +11,15 @@
 .resultTitle svg {
   flex: none;
 }
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(12rem, 1fr);
+  gap: .75rem;
+}
+
+@media (max-width: 42rem) {
+  .fields {
+    grid-template-columns: 1fr;
+  }
+}

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { CircleCheck, CircleHelp, CircleMinus, ExternalLink, ScanSearch } from "lucide-react"
-import { frenchRegistryUrl, type RegistryStatus } from "@/lib/pharmacy-registry"
+import { frenchRegistryUrl, type RegistryCountry, type RegistryResult } from "@/lib/pharmacy-registry"
 import { absentDemoDomain, checkDomain, demoWhitelist, europeanRegistryUrl, italianRegistryUrl, normalizeHostname } from "@/lib/site-check"
 import { Source } from "../ui"
 import styles from "./site-checker.module.css"
@@ -13,13 +13,14 @@ const registries = {
   UE: { label: "Altro Paese UE", name: "EMA · Elenco dei registri nazionali", href: europeanRegistryUrl },
 } as const
 
-type Country = keyof typeof registries
-type Result = { domain: string; status: RegistryStatus; demo?: boolean; countryName?: string }
+type Result = RegistryResult & { domain: string; demo?: boolean; countryName?: string }
+const dateFormatter = new Intl.DateTimeFormat("it-IT", { dateStyle: "long", timeZone: "Europe/Rome" })
 
 const outcomes = {
   PRESENTE: { title: "Dominio presente nel registro", demoTitle: "Esempio presente", tone: "ok", icon: CircleCheck },
   NON_PRESENTE: { title: "Dominio non trovato nel registro", demoTitle: "Esempio assente", tone: "warn", icon: CircleMinus },
   NON_DISPONIBILE: { title: "Verifica automatica non disponibile", demoTitle: "Esempio non verificabile", tone: "info", icon: CircleHelp },
+  IN_AGGIORNAMENTO: { title: "Voce del registro in aggiornamento", demoTitle: "Esempio in aggiornamento", tone: "warn", icon: CircleMinus },
 } as const
 
 const examples = [
@@ -29,7 +30,7 @@ const examples = [
 ]
 
 export default function SiteChecker() {
-  const [country, setCountry] = useState<Country>("IT")
+  const [country, setCountry] = useState<RegistryCountry>("IT")
   const [address, setAddress] = useState("")
   const [invalid, setInvalid] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -51,20 +52,15 @@ export default function SiteChecker() {
       return
     }
 
-    if (country !== "FR") {
-      setResult({ domain, status: "NON_DISPONIBILE" })
-      return
-    }
-
     setBusy(true)
     try {
       const response = await fetch("/api/verifica-sito", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ domain }),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ domain, country }),
       })
-      const data = await response.json() as { status?: string }
-      const status = response.ok && (data.status === "PRESENTE" || data.status === "NON_PRESENTE")
+      const data = await response.json() as RegistryResult
+      const status = response.ok && Object.hasOwn(outcomes, data.status)
         ? data.status : "NON_DISPONIBILE"
-      setResult({ domain, status })
+      setResult({ domain, status, checkedAt: data.checkedAt })
     } catch {
       setResult({ domain, status: "NON_DISPONIBILE" })
     } finally {
@@ -80,22 +76,24 @@ export default function SiteChecker() {
     <div className="stack">
       <section className="card accent" aria-labelledby="titolo-registro-venditori">
         <h2 id="titolo-registro-venditori">Verifica un sito</h2>
-        <p>Incolla l’indirizzo e scegli il Paese indicato dalla bandiera sul Logo Comune. La verifica automatica copre il registro francese.</p>
+        <p>Incolla il link della farmacia e scegli il Paese indicato dalla bandiera sul Logo Comune.</p>
         <form className="stack" onSubmit={(event) => { event.preventDefault(); void check(address) }}>
-          <label className="field" htmlFor="dominio">Indirizzo o dominio
-            <input id="dominio" value={address} type="search" autoCapitalize="none" spellCheck={false}
-              placeholder="https://…" disabled={busy} aria-invalid={invalid || undefined}
-              onChange={(event) => { setAddress(event.target.value); setResult(undefined); setInvalid(false) }} />
-          </label>
-          <label className="field" htmlFor="paese-registro">Paese del Logo Comune
-            <select id="paese-registro" value={country} disabled={busy}
-              onChange={(event) => { setCountry(event.target.value as Country); setResult(undefined) }}>
-              {Object.entries(registries).map(([code, { label }]) => <option key={code} value={code}>{label}</option>)}
-            </select>
-          </label>
+          <div className={styles.fields}>
+            <label className="field" htmlFor="dominio">Indirizzo o dominio
+              <input id="dominio" value={address} type="search" autoCapitalize="none" spellCheck={false}
+                placeholder="Incolla un link o scrivi un dominio" disabled={busy} aria-invalid={invalid || undefined}
+                onChange={(event) => { setAddress(event.target.value); setResult(undefined); setInvalid(false) }} />
+            </label>
+            <label className="field" htmlFor="paese-registro">Paese del Logo Comune
+              <select id="paese-registro" value={country} disabled={busy}
+                onChange={(event) => { setCountry(event.target.value as RegistryCountry); setResult(undefined) }}>
+                {Object.entries(registries).map(([code, { label }]) => <option key={code} value={code}>{label}</option>)}
+              </select>
+            </label>
+          </div>
           {invalid && <p className="notice" role="alert">Inserisci un dominio o un indirizzo HTTP o HTTPS valido.</p>}
           <button type="submit" className="button primary" disabled={busy}>
-            <ScanSearch aria-hidden="true" size={20} />Verifica sito
+            <ScanSearch aria-hidden="true" size={20} />{busy ? "Ricerca in corso…" : "Verifica sito"}
           </button>
         </form>
         <details>
@@ -111,19 +109,21 @@ export default function SiteChecker() {
       </section>
 
       <div className={styles.resultStatus} role="status" aria-atomic="true">
-        {busy && <p className="notice">Consultazione del registro francese…</p>}
+        {busy && <p className="notice">Ricerca in corso…</p>}
         {result && outcome && OutcomeIcon && <section className="result" data-tone={outcome.tone} aria-labelledby="titolo-esito-sito">
           <h2 className={styles.resultTitle} id="titolo-esito-sito"><OutcomeIcon aria-hidden="true" />
             {result.demo ? outcome.demoTitle : outcome.title}
           </h2>
           <p><strong>{result.domain}</strong>{result.countryName && " · " + result.countryName}</p>
           {result.demo ? <p>Esito simulato su un dominio fittizio.</p> : <>
-            {result.status === "PRESENTE" && <p>Il dominio compare nell’elenco del CNOP. Il Logo Comune con bandiera francese deve aprire la scheda corrispondente.</p>}
-            {result.status === "NON_PRESENTE" && <p>Il confronto esatto non ha trovato questo dominio nell’elenco francese consultato. Verifica la bandiera sul Logo Comune e la scheda del Paese corrispondente.</p>}
+            {result.status === "PRESENTE" && <p>Il dominio coincide con una voce del registro consultato. Controlla che il Logo Comune del sito apra la scheda corrispondente.</p>}
+            {result.status === "NON_PRESENTE" && <p>Il dominio non compare nell’elenco consultato. Verifica il Paese del Logo Comune e l’indirizzo riportato sulla sua scheda.</p>}
+            {result.status === "IN_AGGIORNAMENTO" && <p>Il Ministero segnala che i dati di questa voce sono in aggiornamento.</p>}
             {result.status === "NON_DISPONIBILE" && <p>{country === "FR"
               ? "Il registro francese non è consultabile in questo momento. Riprova tra poco."
-              : country === "IT" ? "Per il registro italiano serve la consultazione manuale del portale del Ministero."
-              : "Per gli altri Paesi UE serve la consultazione del registro indicato dalla bandiera sul Logo Comune."}</p>}
+              : country === "IT" ? "L’elenco italiano disponibile non consente di concludere la verifica di questo dominio."
+              : "Per questo Paese consulta il registro nazionale indicato dal Logo Comune."}</p>}
+            {result.checkedAt && <p className="fine">Istantanea del Ministero del <time dateTime={result.checkedAt}>{dateFormatter.format(new Date(result.checkedAt))}</time></p>}
             <a className="link" href={registry.href} target="_blank" rel="noopener noreferrer">
               Fonte · {registry.name} <ExternalLink aria-hidden="true" size={16} />
             </a>
@@ -131,15 +131,16 @@ export default function SiteChecker() {
         </section>}
       </div>
 
-      <div className="sources">
+      <details className="card">
+        <summary>Come controllare il Logo Comune</summary>
         <ol className="plain-list">
           <li>Cerca il Logo Comune con la bandiera sulla pagina che vende medicinali.</li>
           <li>Controlla che il logo sia cliccabile e porti alla scheda sul registro ufficiale di quel Paese.</li>
           <li>Confronta il dominio della scheda con quello che stai visitando.</li>
         </ol>
         <p>In Italia si vendono online solo medicinali senza obbligo di prescrizione. Gli integratori alimentari seguono regole diverse.</p>
-        <Source id="ministry" /><Source id="emaRetailers" /><Source id="logo" />
-      </div>
+        <div className="sources"><Source id="logo" /><Source id="emaRetailers" /></div>
+      </details>
     </div>
   )
 }
