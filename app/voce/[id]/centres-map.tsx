@@ -357,9 +357,9 @@ export default function CentresMap({ heading, centres, origin, city, note, contr
             </div>
 
           </div>
-          <figcaption className={`fine ${styles.caption}`}>
-            <span className="visually-hidden" id={`${id}-mappa-istruzioni`}>Seleziona un centro per ingrandire la mappa. Usa il mouse o le frecce per spostarti.</span>
-            {selected && (
+          <span className="visually-hidden" id={`${id}-mappa-istruzioni`}>Seleziona un centro per ingrandire la mappa. Usa il mouse o le frecce per spostarti.</span>
+          {selected && (
+            <figcaption className={`fine ${styles.caption}`}>
               <div className={styles.selection}>
                 <p title={[selected.name, selected.address].filter(Boolean).join(" · ")}>
                   <strong>{selected.name}</strong>{selected.address && ` · ${selected.address}`}
@@ -372,12 +372,8 @@ export default function CentresMap({ heading, centres, origin, city, note, contr
                   )}
                 </div>
               </div>
-            )}
-            <p>Cartografia <a href={outline.source} target="_blank" rel="noopener noreferrer">{outline.label}</a>
-              {" · "}<a href={outline.license} target="_blank" rel="noopener noreferrer">Pubblico dominio</a>
-              {" · Posizioni comunali indicative dove mancano le coordinate del presidio."}
-            </p>
-          </figcaption>
+            </figcaption>
+          )}
         </figure>
       </div>
       {(note || origin) && <p className={`fine ${styles.note}`}>
