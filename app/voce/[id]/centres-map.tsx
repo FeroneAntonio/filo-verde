@@ -221,14 +221,14 @@ export default function CentresMap({ heading, centres, origin, city, note, contr
   return (
     <section className={styles.section} aria-labelledby={`${id}-titolo`}>
       <h3 id={`${id}-titolo`}><MapPin size={21} aria-hidden="true" />{heading}</h3>
+      <label className={styles.search}>
+        <Search size={18} aria-hidden="true" />
+        <span className="visually-hidden">Cerca un centro, un comune o una regione</span>
+        <input type="search" value={query} onChange={(event) => searchCentres(event.target.value)}
+          placeholder="Cerca centro, comune o regione" aria-controls={`${id}-elenco`} />
+      </label>
       <div className={styles.controls}>
         {controls}
-        <label className={styles.search}>
-          <Search size={18} aria-hidden="true" />
-          <span className="visually-hidden">Cerca un centro, un comune o una regione</span>
-          <input type="search" value={query} onChange={(event) => searchCentres(event.target.value)}
-            placeholder="Cerca centro, comune o regione" aria-controls={`${id}-elenco`} />
-        </label>
         <div className={styles.mapActions} role="group" aria-label="Comandi della mappa">
           <button type="button" aria-label="Riduci lo zoom" disabled={camera.zoom === 1} onClick={() => adjustZoom(1 / 1.7)}>
             <Minus size={20} aria-hidden="true" />

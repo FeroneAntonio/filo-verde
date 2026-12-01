@@ -33,9 +33,9 @@
 }
 
 .controls { justify-content: space-between; }
+.controls > :last-child { margin-inline-start: auto; }
 
 .search {
-  flex: 1 1 15rem;
   display: flex;
   align-items: center;
   gap: .5rem;
@@ -288,5 +288,5 @@
 
 @media (max-height: 680px) {
   .section { gap: .5rem; padding: .8rem; }
-  .stage { block-size: clamp(11rem, 39vh, 23rem); }
+  .stage { block-size: clamp(11rem, 36vh, 23rem); }
 }
