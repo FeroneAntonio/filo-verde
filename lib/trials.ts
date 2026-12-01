@@ -24,6 +24,7 @@ export type TrialReport = {
   live: boolean
   italy: Study[]
   italyTotal: number
+  historyStart?: string
   europe: { country: string; italian: string; total: number }[]
 }
 
@@ -99,14 +100,36 @@ async function call(params: Record<string, string>) {
   return res.json() as Promise<{ studies: RawStudy[]; totalCount?: number }>
 }
 
-export async function fetchTrialReport(query: string, searchType: TrialSearchType = "CONDITION"): Promise<TrialReport> {
+async function fetchHistoryStart(query: string) {
+  const { studies } = await call({
+    "query.cond": query,
+    "query.locn": "Italy",
+    "filter.advanced": "AREA[StudyType]INTERVENTIONAL AND AREA[StartDateType]ACTUAL AND AREA[LocationCountry]Italy",
+    sort: "StartDate:asc",
+    fields: "StudyType,StartDate,StartDateType,LocationCountry",
+    pageSize: "1",
+  })
+  const record = studies[0]?.protocolSection
+  const start = record?.statusModule?.startDateStruct
+  if (record?.designModule?.studyType === "INTERVENTIONAL" && start?.type === "ACTUAL"
+    && record.contactsLocationsModule?.locations?.some((location) => location.country === "Italy")) {
+    return start.date
+  }
+}
+
+export async function fetchTrialReport(
+  query: string,
+  searchType: TrialSearchType = "CONDITION",
+  { includeHistoryStart = false }: { includeHistoryStart?: boolean } = {},
+): Promise<TrialReport> {
   const filter: Record<string, string> = searchType === "MOLECULE"
     ? { "query.intr": query }
     : { "query.cond": query, "filter.overallStatus": "RECRUITING" }
-  const [italy, comparisons] = await Promise.all([
+  const [italy, comparisons, historyStart] = await Promise.all([
     call({ ...filter, "query.locn": "Italy", fields: FIELDS, pageSize: "40", countTotal: "true" }),
     Promise.allSettled(europeCountries.map(({ country }) =>
       call({ ...filter, "query.locn": country, pageSize: "1", countTotal: "true", fields: "NCTId" }))),
+    searchType === "CONDITION" && includeHistoryStart ? fetchHistoryStart(query).catch(() => undefined) : undefined,
   ])
   return {
     condition: query,
@@ -114,6 +137,7 @@ export async function fetchTrialReport(query: string, searchType: TrialSearchTyp
     live: true,
     italy: italy.studies.map(normalizeStudy).filter((s) => s.centres.length > 0),
     italyTotal: italy.totalCount ?? italy.studies.length,
+    historyStart,
     europe: comparisons.flatMap((result, index) => {
       if (result.status !== "fulfilled" || typeof result.value.totalCount !== "number") return []
       return [{ ...europeCountries[index], total: result.value.totalCount }]

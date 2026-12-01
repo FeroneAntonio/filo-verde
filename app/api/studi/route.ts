@@ -34,12 +34,13 @@ export async function POST(request: Request) {
   const term = scenario?.enTerm ?? sheet?.trial_query_en
   if (!term) return json({ error: "Ricerca unica non disponibile per questa voce" }, 400)
 
+  const fallbackId = scenario?.id === "scenario:sla" ? "sla" : id
+  const fallbacks = snapshot as Record<string, TrialReport>
+  const fallback = Object.hasOwn(fallbacks, fallbackId) ? fallbacks[fallbackId] : undefined
   try {
-    return json(await fetchTrialReport(term, scenario?.searchType))
+    const report = await fetchTrialReport(term, scenario?.searchType, { includeHistoryStart: fallbackId === "sla" })
+    return json(report.historyStart || !fallback?.historyStart ? report : { ...report, historyStart: fallback.historyStart })
   } catch {
-    const fallbackId = scenario?.id === "scenario:sla" ? "sla" : id
-    const fallbacks = snapshot as Record<string, TrialReport>
-    const fallback = Object.hasOwn(fallbacks, fallbackId) ? fallbacks[fallbackId] : undefined
     const entry = catalogDetail(fallbackId)
     const archive = entry && studiesForEntry(entry)
     if (fallback) {

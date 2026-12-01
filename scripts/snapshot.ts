@@ -8,7 +8,9 @@ import { fetchTrialReport, type TrialReport } from "../lib/trials.ts"
 const out: Record<string, TrialReport> = {}
 for (const sheet of catalogEditorial().schede) {
   if (!sheet.trial_query_en) continue
-  const report = await fetchTrialReport(sheet.trial_query_en)
+  const includeHistoryStart = sheet.id === "sla"
+  const report = await fetchTrialReport(sheet.trial_query_en, "CONDITION", { includeHistoryStart })
+  if (includeHistoryStart && !report.historyStart) throw new Error("Avvio storico SLA non disponibile")
   out[sheet.id] = { ...report, live: false }
   console.log(`${sheet.name}: ${report.italyTotal} studi in Italia, ${report.italy.length} con centri`)
 }
