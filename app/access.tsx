@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useRef, useState, type FormEvent } from "react"
-import { ArrowRight, CalendarCheck, ClipboardCheck, ClipboardList, Fingerprint, HeartHandshake, IdCard, LockKeyhole, MapPinned, Microscope, Stethoscope, Users, X } from "lucide-react"
+import { ArrowRight, CalendarCheck, ClipboardCheck, ClipboardList, Fingerprint, HeartHandshake, IdCard, LockKeyhole, Microscope, Stethoscope, Users, X } from "lucide-react"
 import { useApp } from "./providers"
 
 /* Identità e Ordini di prova: dati sintetici, dichiarati come tali. Nessuna credenziale reale. */
@@ -89,7 +89,6 @@ export default function Access({ stay = false, only, title = "Come vuoi entrare?
           <p>Paziente, familiare o caregiver.</p>
           <ul className="access-list">
             <li><Microscope aria-hidden="true" size={20} />Studi clinici aperti vicino a te</li>
-            <li><MapPinned aria-hidden="true" size={20} />La tua ASL, documenti e scadenze</li>
             <li><ClipboardList aria-hidden="true" size={20} />Domande pronte per la visita</li>
           </ul>
           <button type="button" className="button primary" onClick={() => open("cittadino")}>
