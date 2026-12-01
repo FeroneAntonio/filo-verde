@@ -22,16 +22,6 @@
   margin-block-start: .5rem;
 }
 
-.profileDetails {
-  padding: .35rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-
-.profileDetails[open] {
-  padding-bottom: 1rem;
-}
-
 .scenarioList {
   display: grid;
   gap: .75rem;

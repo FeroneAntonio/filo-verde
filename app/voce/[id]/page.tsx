@@ -110,7 +110,8 @@ export default async function CatalogEntryPage({ params }: DetailPageProps) {
     ].filter((term): term is string => Boolean(term)))
   const title = displayTitle(entry.title)
   const codes = [...new Set([...(entry.code ? [entry.code] : []), ...(entry.codes ?? [])])]
-  const introduction = sheet?.plain ?? entry.definitions?.[0]
+  const introduction = sheet?.plain.trim()
+  const descriptions = introduction ? [introduction] : (entry.definitions ?? []).map((text) => text.trim()).filter(Boolean)
   const question = sheet?.questions[0] ?? (isNomenclature
     ? `Dove posso verificare il significato della voce di nomenclatura «${title}»?`
     : `A quale fonte o servizio posso rivolgermi per approfondire «${title}»?`)
@@ -130,14 +131,14 @@ export default async function CatalogEntryPage({ params }: DetailPageProps) {
       <div className="with-aside">
       <div className="stack">
 
-      {introduction && (
+      {descriptions.length > 0 && (
         <section className="card" aria-labelledby="voce-in-breve">
-          <h2 id="voce-in-breve">{sheet ? "In parole semplici" : "Definizione di Orphanet"}</h2>
-          {(sheet ? [introduction] : entry.definitions ?? []).map((text) => <p key={text}>{text}</p>)}
+          <h2 id="voce-in-breve">{introduction ? "In parole semplici" : "Definizione di Orphanet"}</h2>
+          {descriptions.map((text) => <p key={text}>{text}</p>)}
         </section>
       )}
 
-      {sheet ? (
+      {sheet && (
         <div className="row wrap">
           <Link className="button primary" href={{ pathname: "/cura", query: { scheda: sheet.id } }}>
             Apri la scheda guidata
@@ -148,8 +149,6 @@ export default async function CatalogEntryPage({ params }: DetailPageProps) {
             </Link>
           )}
         </div>
-      ) : (
-        <p className="notice">Scheda divulgativa non disponibile per questa voce. Consulta la fonte ufficiale o chiedi al servizio che ti segue.</p>
       )}
 
       <StatusSection resolution={resolution} hospitals={hospitals()} title={title} sheetId={sheet?.trial_query_en ? sheet.id : undefined} />

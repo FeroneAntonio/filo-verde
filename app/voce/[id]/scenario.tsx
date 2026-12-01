@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { ArrowUpRight, Check, CircleCheck, Clock, FlaskConical, MapPin } from "lucide-react"
-import Access from "@/app/access"
 import { PageHead } from "@/app/page-head"
 import { useApp } from "@/app/providers"
 import TrackEntry from "@/app/track-entry"
@@ -236,10 +235,6 @@ export default function ScenarioPage({ scenario }: { scenario: SearchScenario })
         <div><h2>{current.status}</h2></div>
         <span className="badge">{specialist ? "Vista specialistica" : "Vista pubblica"}</span>
       </header>
-      <details className={styles.profileDetails}>
-        <summary>Cambia profilo di prova{region ? ` · ${region}` : ""}</summary>
-        <Access stay title="Scegli il profilo per questo risultato" />
-      </details>
 
       <div className={specialist ? "stack" : "with-aside"}>
         <div className="stack">
