@@ -265,3 +265,12 @@ textarea { resize: vertical; width: 100%; }
 .remove { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border: 0; border-radius: 50%; background: none; color: var(--muted); }
 .remove:hover { background: var(--red-bg); color: var(--red); }
 
+/* Privacy */
+.live { display: grid; gap: .8rem; padding: 1.4rem; border-radius: var(--radius); background: var(--dark); color: #fff; }
+.live-score { display: inline-flex; align-items: center; gap: .4rem; color: var(--lime); font-weight: 700; }
+.live ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.live li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem; padding: .8rem 1rem; border-radius: 1rem; background: rgb(255 255 255 / .07); animation: rise .4s var(--pop) both; animation-delay: calc(var(--i) * 120ms); }
+.live li > span:first-child { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: #b4442f; }
+.live li[data-ok] > span:first-child { background: var(--lime); color: var(--dark); }
+.live small { display: block; color: #cfe5d7; font-size: .85rem; }
+
