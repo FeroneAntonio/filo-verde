@@ -34,18 +34,23 @@ export function Source({ id }: { id: SourceId }) {
 
 /** Aggiunge o toglie una domanda dalla scheda per la visita. */
 export function Ask({ item, label = "Chiedi al medico" }: { item: SheetItem; label?: string }) {
-  const { inSheet, toggleSheet } = useApp()
+  const { inSheet, toggleSheet, profile } = useApp()
+  if (profile?.kind === "professionista") return null
   const active = inSheet(item.id)
   return (
-    <button type="button" className="ask" aria-pressed={active} onClick={() => toggleSheet(item)}>
-      {active ? <><Check aria-hidden="true" size={18} strokeWidth={2.6} />Nella tua scheda</> : <><MessageCirclePlus aria-hidden="true" size={18} />{label}</>}
-    </button>
+    <span className="row wrap">
+      <button type="button" className="ask" aria-pressed={active} onClick={() => toggleSheet(item)}>
+        {active ? <><Check aria-hidden="true" size={18} strokeWidth={2.6} />Nella tua scheda</> : <><MessageCirclePlus aria-hidden="true" size={18} />{label}</>}
+      </button>
+      {active && <Link className="link print-hide" href="/scheda">Apri la scheda</Link>}
+    </span>
   )
 }
 
 /** Riquadro laterale con il numero di domande nella scheda per la visita. */
 export function SheetBar() {
-  const { sheet } = useApp()
+  const { sheet, profile } = useApp()
+  if (profile?.kind === "professionista") return null
   const count = sheet.length
   return (
     <section className="sheet-bar" aria-labelledby="titolo-scheda-laterale">
