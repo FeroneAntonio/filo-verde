@@ -7,3 +7,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Contesto del progetto
+
+Prima di qualsiasi lavoro leggi [CONTESTO.md](CONTESTO.md): regole non negoziabili, mappa del codice, convenzioni. Se cambi qualcosa che le altre AI devono sapere, aggiornalo, committa e pusha subito (procedura nel file).
