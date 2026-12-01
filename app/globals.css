@@ -217,3 +217,26 @@ textarea { resize: vertical; width: 100%; }
 .sheet-bar .button.primary { background: var(--lime); border-color: var(--lime); color: var(--dark); }
 .sheet-count { position: relative; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border-radius: .9rem; background: var(--dark-2); color: var(--lime); }
 
+/* Online */
+.privacy-note { font-size: .92rem; color: var(--green); font-weight: 700; }
+.result { display: grid; gap: .9rem; padding: 1.4rem; border-radius: var(--radius); animation: rise .35s var(--pop) both; }
+.result[data-tone="danger"] { background: var(--red-bg); color: #4d1408; }
+.result[data-tone="warn"] { background: var(--amber-bg); color: #3d2600; }
+.result[data-tone="info"] { background: #e3ecfb; color: #102a52; }
+.result[data-tone="ok"] { background: var(--mint); color: var(--dark-2); }
+.result h2 { font: 400 1.7rem/1.15 var(--serif); }
+.signals { display: grid; gap: .6rem; }
+.signals li { display: grid; gap: .2rem; padding: .9rem 1rem; border-radius: 1rem; background: rgb(255 255 255 / .6); border-left: 5px solid var(--amber); animation: rise .35s var(--ease) both; animation-delay: calc(var(--i) * 90ms); }
+.signals li[data-level="alto"] { border-left-color: var(--red); }
+.signals li[data-level="basso"] { border-left-color: #4b6fb0; }
+.quote { font-style: italic; color: #5a4433; }
+.next { padding-top: .6rem; border-top: 1px solid rgb(0 0 0 / .12); }
+.info-cards.three li { counter-increment: none; }
+.ad { display: grid; gap: .8rem; padding: 1.4rem; border-radius: var(--radius); background: var(--card); border: 2px dashed #b8b2a2; max-width: 40rem; }
+.ad p { font-size: 1.2rem; }
+.ad-channel { justify-self: start; padding: .2rem .7rem; border-radius: 999px; background: #ece9df; font-weight: 700; font-size: .85rem; }
+.answer-row { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
+.answer-q { width: 100%; font-weight: 700; font-size: 1.15rem; }
+.tags { display: flex; flex-wrap: wrap; gap: .4rem; }
+.tags li { padding: .25rem .8rem; border-radius: 999px; background: rgb(255 255 255 / .65); font-weight: 700; font-size: .9rem; }
+

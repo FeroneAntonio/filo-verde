@@ -1,0 +1,167 @@
+"use client"
+
+import { useState, type CSSProperties } from "react"
+import { BadgeCheck, CircleAlert, CloudOff, Gamepad2, Info, MessageSquareWarning, MousePointerClick, RotateCcw, ScanSearch, ShieldCheck, ShieldX, ThumbsDown, ThumbsUp, TriangleAlert } from "lucide-react"
+import { checkAd, levelLabel, type AdResult } from "@/lib/ad-check"
+import { checkDomain, demoDomains, quiz, type DomainResult } from "@/lib/content"
+import { Listen, Source, Term } from "../ui"
+
+type Tab = "sito" | "annuncio" | "allenati"
+
+export default function Online() {
+  const [tab, setTab] = useState<Tab>("annuncio")
+  return (
+    <div className="shell page">
+      <p className="kicker">Comprare sicuro online</p>
+      <h1>Prima di comprare, <em>un controllo.</em></h1>
+      <p className="lead">In Italia online si possono vendere solo <Term name="Farmaco SOP/OTC">medicinali senza ricetta</Term>, e solo da venditori autorizzati. Sei annunci illeciti su dieci non vengono riconosciuti: ti aiutiamo a vederli.</p>
+
+      <div className="tabs" role="tablist" aria-label="Strumenti">
+        {([["annuncio", MessageSquareWarning, "Controlla un annuncio"], ["sito", ScanSearch, "Verifica un sito"], ["allenati", Gamepad2, "Allenati"]] as const).map(([id, Icon, label]) => (
+          <button key={id} type="button" role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`panel-${id}`} onClick={() => setTab(id)}>
+            <Icon aria-hidden="true" size={20} />{label}
+          </button>
+        ))}
+      </div>
+      <div className="tab-panel" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} key={tab}>
+        {tab === "annuncio" && <AdChecker />}
+        {tab === "sito" && <SiteChecker />}
+        {tab === "allenati" && <Training />}
+      </div>
+    </div>
+  )
+}
+
+const examples = [
+  "Capsule dimagranti senza ricetta, risultati garantiti! Scrivimi su WhatsApp, pago anche con ricarica.",
+  "Solo oggi sconto del 70% su tutti i prodotti, spedizione discreta dall’estero.",
+  "In farmacia trovi la campagna antinfluenzale: chiedi al tuo farmacista.",
+]
+
+function AdChecker() {
+  const [text, setText] = useState("")
+  const [result, setResult] = useState<AdResult | null>(null)
+  const tone = result?.level === "alto" ? "danger" : result?.level === "medio" ? "warn" : result?.level === "basso" ? "info" : "ok"
+  const spoken = result ? `${levelLabel[result.level]}. ${result.signals.map((s) => `${s.title}. ${s.why}`).join(" ")}` : ""
+  return (
+    <div className="stack">
+      <form className="card" onSubmit={(e) => { e.preventDefault(); setResult(checkAd(text)) }}>
+        <label className="field" htmlFor="annuncio">Incolla il testo di un annuncio, un post o un messaggio
+          <textarea id="annuncio" rows={4} maxLength={2000} value={text} onChange={(e) => { setText(e.target.value); setResult(null) }} placeholder="Es. «Farmaco dimagrante senza ricetta, scrivimi in privato…»" />
+        </label>
+        <p className="privacy-note">Il controllo avviene sul tuo dispositivo: il testo non viene inviato né salvato.</p>
+        <div className="row wrap">
+          <button className="button primary" type="submit" disabled={!text.trim()}><ScanSearch aria-hidden="true" size={20} />Controlla</button>
+          <span className="fine">Prova con un esempio:</span>
+          {examples.map((ex, i) => <button key={ex} type="button" className="chip" onClick={() => { setText(ex); setResult(checkAd(ex)) }}>Esempio {i + 1}</button>)}
+        </div>
+      </form>
+
+      <div role="status">
+        {result && (
+          <section className="result" data-tone={tone}>
+            <div className="row-between">
+              <h2>{result.level === "alto" ? <ShieldX aria-hidden="true" size={28} /> : result.level === "nessuno" ? <ShieldCheck aria-hidden="true" size={28} /> : <TriangleAlert aria-hidden="true" size={28} />}{levelLabel[result.level]}</h2>
+              <Listen text={spoken} />
+            </div>
+            {result.signals.length > 0 ? (
+              <ul className="signals">
+                {result.signals.map((s, i) => (
+                  <li key={s.id} data-level={s.level} style={{ "--i": i } as CSSProperties}>
+                    <strong>{s.title}</strong>
+                    <span className="quote">«{s.match}»</span>
+                    <p>{s.why}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : <p>Non abbiamo trovato i segnali più comuni. Non è una garanzia: controlla sempre che il venditore sia nell’elenco ufficiale e mostri il logo comune.</p>}
+            <p className="next"><strong>Cosa fare:</strong> non acquistare in chat private. Verifica il sito nell’elenco del Ministero e chiedi al farmacista. Per segnalare, consulta AIFA.</p>
+            <div className="sources"><Source id="ministry" /><Source id="crime" /></div>
+          </section>
+        )}
+      </div>
+    </div>
+  )
+}
+
+const domainText: Record<DomainResult, { tone: string; icon: typeof Info; title: string; text: string }> = {
+  match: { tone: "ok", icon: ShieldCheck, title: "Risulta nell’elenco ufficiale (simulato)", text: "Il dominio coincide con una voce dell’elenco dimostrativo. Ricorda: online si vendono solo medicinali senza ricetta." },
+  absent: { tone: "warn", icon: ShieldX, title: "Non risulta nell’elenco ufficiale (simulato)", text: "Non è un giudizio sul sito: prima di comprare controlla il logo comune e chiedi al farmacista." },
+  unavailable: { tone: "info", icon: CloudOff, title: "Fonte non raggiungibile", text: "Senza la fonte ufficiale non diamo esiti. Riprova più tardi o consulta direttamente il Ministero." },
+  unsupported: { tone: "info", icon: Info, title: "Dominio fuori dalla demo", text: "Nella demo verifichiamo solo siti simulati, per non esprimere giudizi su siti reali. Per un sito reale usa l’elenco del Ministero qui sotto." },
+  invalid: { tone: "warn", icon: CircleAlert, title: "Indirizzo non valido", text: "Scrivi un indirizzo come farmacia-demo.test." },
+}
+
+function SiteChecker() {
+  const [domain, setDomain] = useState("")
+  const [result, setResult] = useState<DomainResult | null>(null)
+  const shown = result && domainText[result]
+  return (
+    <div className="stack">
+      <form className="card" onSubmit={(e) => { e.preventDefault(); setResult(checkDomain(domain)) }}>
+        <label className="field" htmlFor="dominio">Indirizzo del sito
+          <input id="dominio" value={domain} maxLength={512} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="farmacia-demo.test" onChange={(e) => { setDomain(e.target.value); setResult(null) }} />
+        </label>
+        <div className="row wrap">
+          <button className="button primary" type="submit"><ScanSearch aria-hidden="true" size={20} />Verifica</button>
+          {demoDomains.map((d) => <button key={d} type="button" className="chip" onClick={() => { setDomain(d); setResult(checkDomain(d)) }}>{d}</button>)}
+        </div>
+      </form>
+      <div role="status">{shown && <section className="result" data-tone={shown.tone}><h2><shown.icon aria-hidden="true" size={28} />{shown.title}</h2><p>{shown.text}</p></section>}</div>
+      <ol className="info-cards three">
+        {[
+          { icon: BadgeCheck, title: "1. Cerca il logo comune", text: "I venditori autorizzati lo mostrano in ogni pagina di vendita." },
+          { icon: MousePointerClick, title: "2. Cliccalo", text: "Deve aprire la scheda del venditore sul sito del Ministero della Salute." },
+          { icon: ScanSearch, title: "3. Confronta l’indirizzo", text: "L’indirizzo del sito deve coincidere con quello della scheda ufficiale." },
+        ].map(({ icon: Icon, title, text }) => <li key={title}><Icon aria-hidden="true" size={26} /><h3>{title}</h3><p>{text}</p></li>)}
+      </ol>
+      <div className="sources"><Source id="ministry" /><Source id="logo" /><Source id="dlgs17" /></div>
+    </div>
+  )
+}
+
+function Training() {
+  const [index, setIndex] = useState(0)
+  const [answer, setAnswer] = useState<boolean | null>(null)
+  const [score, setScore] = useState(0)
+  const item = quiz[index]
+  const finished = index >= quiz.length
+
+  if (finished) {
+    return (
+      <section className="result" data-tone={score >= 5 ? "ok" : "info"}>
+        <h2><BadgeCheck aria-hidden="true" size={28} />Hai riconosciuto {score} annunci su {quiz.length}</h2>
+        <p>{score >= 5 ? "Ottimo occhio. Condividi l’allenamento con chi in famiglia compra online." : "I segnali sono facili da non vedere: per questo esiste questo allenamento. Riprova!"}</p>
+        <button type="button" className="button primary" onClick={() => { setIndex(0); setScore(0); setAnswer(null) }}><RotateCcw aria-hidden="true" size={20} />Ricomincia</button>
+        <div className="sources"><Source id="fakes" /></div>
+      </section>
+    )
+  }
+
+  const correct = answer !== null && answer === item.risky
+  const signals = checkAd(item.text).signals
+  return (
+    <div className="stack">
+      <p className="row-between"><span className="kicker">Annuncio {index + 1} di {quiz.length} · simulato</span><span className="progress-pill">Punteggio {score}</span></p>
+      <article className="ad" aria-label={`Annuncio simulato: ${item.channel}`}>
+        <span className="ad-channel">{item.channel}</span>
+        <p>{item.text}</p>
+        <Listen text={item.text} />
+      </article>
+      {answer === null ? (
+        <div className="answer-row">
+          <p className="answer-q">Ci sono segnali d’allarme?</p>
+          <button type="button" className="button danger" onClick={() => { setAnswer(true); if (item.risky) setScore(score + 1) }}><ThumbsDown aria-hidden="true" size={22} />Sì, non mi fido</button>
+          <button type="button" className="button ok" onClick={() => { setAnswer(false); if (!item.risky) setScore(score + 1) }}><ThumbsUp aria-hidden="true" size={22} />No, sembra sicuro</button>
+        </div>
+      ) : (
+        <section className="result" data-tone={correct ? "ok" : "warn"} role="status">
+          <h2>{correct ? "Giusto!" : "Attenzione"}</h2>
+          <p>{item.lesson}</p>
+          {signals.length > 0 && <ul className="tags">{signals.map((s) => <li key={s.id}>{s.title}</li>)}</ul>}
+          <button type="button" className="button primary" onClick={() => { setIndex(index + 1); setAnswer(null) }}>{index + 1 < quiz.length ? "Prossimo annuncio" : "Vedi il risultato"}</button>
+        </section>
+      )}
+    </div>
+  )
+}
