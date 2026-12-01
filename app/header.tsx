@@ -106,7 +106,7 @@ export default function Header() {
           <button ref={toggle} type="button" className="menu-toggle" aria-expanded={open} aria-controls="menu-principale"
             onClick={() => setOpen(!open)}>
             {open ? <X aria-hidden="true" size={22} /> : <Menu aria-hidden="true" size={22} />}
-            {open ? "Chiudi" : "Menu"}
+            <span>{open ? "Chiudi" : "Menu"}</span>
           </button>
         </div>
       </div>

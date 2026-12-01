@@ -587,9 +587,9 @@ details > summary { cursor: pointer; }
   .wordmark strong { font-size: 1.25rem; }
   .wordmark .logo { width: 30px; height: 30px; }
   .header-tools { gap: .35rem; }
-  .menu-toggle { padding: 0 .75rem; }
-  .easy-toggle span, .sheet-link span, .profile-chip span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .easy-toggle, .sheet-link { padding: 0 .75rem; }
+  .easy-toggle span, .menu-toggle span, .sheet-link span, .profile-chip span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .easy-toggle, .menu-toggle, .sheet-link, .profile-chip { justify-content: center; min-inline-size: 2.75rem; padding: 0 .4rem; }
+  .profile-chip > svg:first-child { display: none; }
   .hero-intro { padding: 2.5rem 0 2rem; }
   .access-card { padding: 1.5rem; }
 }
