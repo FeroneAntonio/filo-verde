@@ -16,7 +16,7 @@ La distanza tra una cura e chi ne ha bisogno ha due facce: **arrivare alla cura*
 
 ### Comprare sicuro online (Farmaci Online Sicuri)
 - **Controlla un annuncio**: si incolla il testo di un post o di un messaggio. Il motore distingue la categoria dichiarata: medicinale, integratore alimentare o prodotto non chiaro. Segnala ricette aggirate, promesse di cura, ordini in chat e altri elementi da verificare.
-- **Verifica un sito**: confronto con un elenco simulato (nessun sito reale viene giudicato) e i 3 passi per verificare sul sito del Ministero il logo comune delle pagine che vendono medicinali senza prescrizione.
+- **Verifica un sito**: accesso diretto al registro del Ministero della Salute e guida per confrontare il dominio con quello della scheda ufficiale. Una demo separata usa domini fittizi.
 - **Allenati**: 6 annunci simulati per imparare a riconoscere i segnali, pensato per giovani e famiglie.
 
 ### Vista pubblica e vista specialistica

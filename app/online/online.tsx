@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { BadgeCheck, CircleAlert, CloudOff, Gamepad2, Info, MessageSquareWarning, MousePointerClick, RotateCcw, ScanSearch, ShieldCheck, ShieldX, ThumbsDown, ThumbsUp, TriangleAlert } from "lucide-react"
 import { checkAd, levelLabel, type AdResult, type ProductKind } from "@/lib/ad-check"
 import { checkDomain, demoDomains, quiz, type DomainResult } from "@/lib/content"
-import type { SourceId } from "@/lib/sources"
+import { sources, type SourceId } from "@/lib/sources"
 import { Listen, Source, Term } from "../ui"
 import { Tabs } from "../tabs"
 
@@ -117,10 +117,10 @@ function AdChecker() {
 }
 
 const domainText: Record<DomainResult, { tone: string; icon: typeof Info; title: string; text: string }> = {
-  match: { tone: "ok", icon: ShieldCheck, title: "Risulta nell’elenco ufficiale (simulato)", text: "Il dominio coincide con una voce dell’elenco dimostrativo. Ricorda: online si vendono solo medicinali senza ricetta." },
-  absent: { tone: "warn", icon: ShieldX, title: "Non risulta nell’elenco ufficiale (simulato)", text: "Non è un giudizio sul sito: prima di comprare controlla il logo comune e chiedi al farmacista." },
-  unavailable: { tone: "info", icon: CloudOff, title: "Fonte non raggiungibile", text: "Senza la fonte ufficiale non diamo esiti. Riprova più tardi o consulta direttamente il Ministero." },
-  unsupported: { tone: "info", icon: Info, title: "Dominio fuori dalla demo", text: "Nella demo verifichiamo solo siti simulati, per non esprimere giudizi su siti reali. Per un sito reale usa l’elenco del Ministero qui sotto." },
+  match: { tone: "ok", icon: ShieldCheck, title: "Dominio presente nella demo", text: "Hai trovato il dominio fittizio nell’elenco di prova." },
+  absent: { tone: "warn", icon: ShieldX, title: "Dominio assente nella demo", text: "Il dominio fittizio non è nell’elenco di prova." },
+  unavailable: { tone: "info", icon: CloudOff, title: "Fonte di prova non raggiungibile", text: "Questa simulazione mostra il caso in cui non è possibile verificare l’esito." },
+  unsupported: { tone: "info", icon: Info, title: "Prova con un dominio fittizio", text: "Per verificare un sito reale, cerca il suo indirizzo nel registro del Ministero." },
   invalid: { tone: "warn", icon: CircleAlert, title: "Indirizzo non valido", text: "Scrivi un indirizzo come farmacia-demo.test." },
 }
 
@@ -130,25 +130,40 @@ function SiteChecker() {
   const shown = result && domainText[result]
   return (
     <div className="stack">
-      <form className="card" onSubmit={(e) => { e.preventDefault(); setResult(checkDomain(domain)) }}>
-        <p>Questa verifica riguarda i siti che vendono medicinali senza ricetta. Il logo comune si usa sulle pagine di vendita di quei medicinali.</p>
-        <label className="field" htmlFor="dominio">Indirizzo del sito
-          <input id="dominio" value={domain} maxLength={512} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="farmacia-demo.test" onChange={(e) => { setDomain(e.target.value); setResult(null) }} />
-        </label>
-        <div className="row wrap">
-          <button className="button primary" type="submit"><ScanSearch aria-hidden="true" size={20} />Verifica</button>
-          {demoDomains.map((d) => <button key={d} type="button" className="chip" onClick={() => { setDomain(d); setResult(checkDomain(d)) }}>{d}</button>)}
+      <section className="card accent" aria-labelledby="titolo-registro-venditori">
+        <h2 id="titolo-registro-venditori">Verifica nel registro del Ministero della Salute</h2>
+        <p>Il registro elenca i siti autorizzati a vendere online medicinali senza obbligo di prescrizione.</p>
+        <div>
+          <a className="button primary" href={sources.ministry.href} target="_blank" rel="noopener noreferrer">
+            <ScanSearch aria-hidden="true" size={20} />Apri il registro ufficiale
+          </a>
         </div>
-      </form>
-      <div role="status">{shown && <section className="result" data-tone={shown.tone}><h2><shown.icon aria-hidden="true" size={28} />{shown.title}</h2><p>{shown.text}</p></section>}</div>
+      </section>
       <ol className="info-cards three">
         {[
-          { icon: BadgeCheck, title: "1. Cerca il logo comune", text: "I venditori autorizzati lo mostrano sulle pagine dove vendono medicinali senza ricetta." },
-          { icon: MousePointerClick, title: "2. Cliccalo", text: "Deve aprire la scheda del venditore sul sito del Ministero della Salute." },
-          { icon: ScanSearch, title: "3. Confronta l’indirizzo", text: "L’indirizzo del sito deve coincidere con quello della scheda ufficiale." },
+          { icon: BadgeCheck, title: "Trova il logo comune", text: "Cercalo sulla pagina dove il sito vende medicinali senza ricetta." },
+          { icon: MousePointerClick, title: "Apri la scheda ministeriale", text: "Il logo deve portarti alla scheda del venditore sul sito del Ministero. Puoi anche cercare l’indirizzo web nel registro." },
+          { icon: ScanSearch, title: "Confronta l’indirizzo", text: "Verifica che il dominio del sito coincida esattamente con quello nella scheda ministeriale." },
         ].map(({ icon: Icon, title, text }) => <li key={title}><Icon aria-hidden="true" size={26} /><h3>{title}</h3><p>{text}</p></li>)}
       </ol>
-      <div className="sources"><Source id="ministry" /><Source id="logo" /><Source id="dlgs17" /></div>
+      <details className="card">
+        <summary>Prova la verifica con domini fittizi</summary>
+        <form className="stack" onSubmit={(event) => { event.preventDefault(); setResult(checkDomain(domain)) }}>
+          <label className="field" htmlFor="dominio">Indirizzo di prova
+            <input id="dominio" value={domain} maxLength={512} autoComplete="off" autoCapitalize="none" spellCheck={false}
+              placeholder="farmacia-demo.test" onChange={(event) => { setDomain(event.target.value); setResult(null) }} />
+          </label>
+          <div className="row wrap">
+            <button type="submit" className="button"><ScanSearch aria-hidden="true" size={20} />Prova nella demo</button>
+            {demoDomains.map((example) => <button key={example} type="button" className="chip"
+              onClick={() => { setDomain(example); setResult(checkDomain(example)) }}>{example}</button>)}
+          </div>
+        </form>
+        <div role="status">{shown && <section className="result" data-tone={shown.tone}>
+          <h2><shown.icon aria-hidden="true" size={28} />{shown.title}</h2><p>{shown.text}</p>
+        </section>}</div>
+      </details>
+      <div className="sources"><Source id="logo" /><Source id="dlgs17" /></div>
     </div>
   )
 }

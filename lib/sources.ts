@@ -12,7 +12,7 @@ export const sources = {
   law648: { name: "AIFA · Legge 648/1996", href: "https://www.aifa.gov.it/legge-648-96" },
   compassionate: { name: "AIFA · Uso compassionevole", href: "https://www.aifa.gov.it/farmaci-a-uso-compassionevole" },
   fund: { name: "AIFA · Fondo nazionale", href: "https://www.aifa.gov.it/fondo-nazionale-aifa" },
-  ministry: { name: "Ministero della Salute · Elenco dei venditori online autorizzati", href: "https://www.salute.gov.it/new/it/banche-dati/elenco-delle-farmacie-e-degli-esercizi-commerciali-autorizzati-al-commercio-line-di/" },
+  ministry: { name: "Ministero della Salute · Elenco dei venditori online autorizzati", href: "https://www.salute.gov.it/LogoCommercioElettronico/CercaSitoEComm" },
   logo: { name: "Ministero della Salute · Logo comune", href: "https://www.salute.gov.it/new/it/tema/farmacie/logo-comune-e-sito-web-la-vendita-line/" },
   sop: { name: "Ministero della Salute · Vendita online dei medicinali SOP", href: "https://www.salute.gov.it/new/it/tema/farmacie/autorizzazione-alla-vendita-line/" },
   integratori: { name: "Ministero della Salute · Uso consapevole degli integratori alimentari", href: "https://www.salute.gov.it/portale/documentazione/p6_2_5_1.jsp?id=191&lingua=italiano" },

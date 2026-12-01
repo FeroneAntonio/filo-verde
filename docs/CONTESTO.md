@@ -17,7 +17,7 @@ Filo Verde è il prototipo di **Beautiful Hack 2026**, Hackathon 1 «Cure più v
 | `/cura` | Ricerca nel catalogo per nome, codice, sinonimo o sigla. Il diabete di tipo 1 apre il percorso in evidenza. |
 | `/voce/[id]` | Fonte, data, eventuale definizione e studi associati da uno snapshot datato. Principi attivi ed EMA sono consultabili come nomenclatura. |
 | `/cura?scheda=diabete-1` | Scheda guidata, studi dal registro, regione facoltativa, ASL, documenti, promemoria e domande da aggiungere alla scheda per il medico. |
-| `/online` | Controllo locale degli annunci per medicinali, integratori o categoria non chiara. Verifica dimostrativa dei domini e quiz sui segnali d’allarme. |
+| `/online` | Controllo locale degli annunci per medicinali, integratori o categoria non chiara. Verifica dei siti nel registro del Ministero, demo con domini fittizi e quiz sui segnali d’allarme. |
 | `/medico` | Anteprima delle checklist di accesso precoce e spiegazione dei futuri accessi per ruolo. |
 | `/privacy` | Verifiche nel browser e descrizione di quali dati restano sul dispositivo o arrivano al server. |
 
