@@ -101,7 +101,7 @@ export function resolveEntry(entry: CatalogDetail, studies: CatalogTrial[], engl
     const ema = raw.ema.find((row) => moleculeKey(row.inn) === key)
     const item = molecule(entry.title, ema)
     const authorised = ema?.status === "Authorised"
-    const primary: CaseKey = item.inItaly ? "SSN_AVAILABLE" : authorised ? "EMA_APPROVED_PENDING_IT" : "CLINICAL_TRIAL_ONLY"
+    const primary: CaseKey = item.inItaly ? "SSN_AVAILABLE" : authorised ? "EMA_APPROVED_PENDING_IT" : trials.total ? "CLINICAL_TRIAL_ONLY" : "REFERENCE_CENTERS_ONLY"
     return {
       type: "MOLECULE", primary, trials,
       available: item.inItaly ? [item] : [],

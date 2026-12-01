@@ -1,19 +1,23 @@
 "use client"
 
 import { useState } from "react"
-import { ArrowUpRight, Check, CircleCheck, Clock, FlaskConical, MapPin } from "lucide-react"
+import { ArrowUpRight, Check, CircleCheck, Clock, FlaskConical } from "lucide-react"
 import { PageHead } from "@/app/page-head"
 import { useApp } from "@/app/providers"
 import TrackEntry from "@/app/track-entry"
 import { Ask, SheetBar, Source } from "@/app/ui"
-import { displayTitle, normalizeCatalog } from "@/lib/catalog-types"
+import { displayTitle } from "@/lib/catalog-types"
 import { cityInRegion, regions } from "@/lib/conditions"
 import { channels, type Channel } from "@/lib/content"
-import { cityCoordinates, distanceKm } from "@/lib/geo"
+import { cityCoordinates } from "@/lib/geo"
+import { isActiveStudy } from "@/lib/research-timeline"
 import { getScenarioView, type SearchScenario } from "@/lib/search-orchestrator"
 import { scenarioReferences } from "@/lib/search-references"
 import { sources } from "@/lib/sources"
-import ScenarioTrials from "./scenario-trials"
+import CentresMap from "./centres-map"
+import CountryChart from "./country-chart"
+import { AvailabilityTimeline, ResearchTimeline } from "./research-timeline"
+import ScenarioTrials, { RecruitingCentres, useTrialReport } from "./scenario-trials"
 import styles from "./page.module.css"
 
 type Reference = { label: string; href: string }
@@ -21,32 +25,31 @@ type ReferenceCentre = { name: string; city: string; region: string; source: Ref
 
 const copy = {
   emicrania: {
-    status: "Principi attivi rimborsati dal SSN per indicazioni selezionate",
+    status: "Disponibile tramite SSN per indicazioni specifiche",
     description: "Consulta i riferimenti pubblici sull’emicrania e cerca un centro per le cefalee.",
     question: "Quale centro per le cefalee è il mio riferimento e quali documenti devo portare alla visita?",
     icon: CircleCheck, tone: "ok",
   },
   sla: {
-    status: "Ricerca clinica in corso",
+    status: "Ricerca clinica attiva",
     description: "Consulta le fasi degli studi sulla SLA e lo stato delle sedi riportato dal registro pubblico.",
     question: "Quale centro segue il mio percorso e chi può verificare con me gli studi registrati sulla SLA?",
     icon: FlaskConical, tone: "info",
   },
   "brentuximab-vedotin": {
-    status: "Autorizzazione europea e attesa in Italia per una nuova indicazione",
+    status: "Approvato EMA · in attesa in Italia nello scenario dimostrativo",
     description: "La scheda distingue l’autorizzazione europea del medicinale dall’iter italiano simulato per una nuova indicazione.",
     question: "Quale centro può chiarire l’indicazione e spiegarmi quali passaggi o canali di accesso anticipato potrebbe valutare?",
     icon: Clock, tone: "warn",
   },
   tominersen: {
-    status: "Molecola sperimentale",
+    status: "Nessun medicinale autorizzato",
     description: "Consulta la documentazione pubblica degli studi su tominersen e i riferimenti per la malattia di Huntington.",
     question: "Quale centro specializzato o rete europea può aiutarmi a capire lo stato degli studi sulla malattia di Huntington?",
     icon: FlaskConical, tone: "info",
   },
 } as const
 
-const waitReport = "https://www.efpia.eu/media/mnfdwzax/efpia-patients-wait-indicator-2025.pdf#page=18"
 const aifaContacts = {
   label: "AIFA · Ufficio Accessi Precoci",
   href: "https://www.aifa.gov.it/it/ufficio-accessi-precoci",
@@ -72,41 +75,19 @@ function ReferenceLink({ reference }: { reference: Reference }) {
   )
 }
 
-function ReferenceCentres({ heading, centres, origin, city, region, regional = false }: {
-  heading: string; centres: readonly ReferenceCentre[]; origin?: [number, number]; city?: string; region?: string; regional?: boolean
+function ReferenceCentres({ heading, centres, origin, city, note }: {
+  heading: string; centres: readonly ReferenceCentre[]; origin?: [number, number]; city?: string; note: string
 }) {
-  const local = regional && region ? centres.filter((item) => normalizeCatalog(item.region) === normalizeCatalog(region)) : []
-  const list = (local.length ? local : centres).map((item) => {
-    const point = cityCoordinates(item.city)
-    return { ...item, km: origin && point ? distanceKm(origin, point) : undefined }
-  }).sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity) || a.city.localeCompare(b.city, "it") || a.name.localeCompare(b.name, "it"))
-
-  return (
-    <section className="status-centers" aria-labelledby="scenario-centri">
-      <h3 id="scenario-centri"><MapPin aria-hidden="true" size={20} />{heading}{city ? ` · da ${city}` : ""}</h3>
-      {regional && region && (
-        <p className="fine">{local.length ? `Riferimenti per ${region}.` : `In questa selezione non risultano centri per ${region}. Puoi consultare questi riferimenti in altre regioni.`}</p>
-      )}
-      <ul className={styles.scenarioList}>
-        {list.map((item) => (
-          <li key={`${item.city}-${item.name}`}>
-            <strong>{item.name}</strong>
-            <span>{item.city} · {item.region}{item.km !== undefined && ` · circa ${item.km} km`}</span>
-            <ReferenceLink reference={item.source} />
-          </li>
-        ))}
-      </ul>
-      {origin && <p className="fine">Distanze indicative in linea d’aria dal centro del comune di domicilio.</p>}
-      <p className="fine">Verifica con il centro i contatti e il percorso di accesso.</p>
-    </section>
-  )
+  return <CentresMap id="scenario-centri" heading={heading} origin={origin} city={city} note={note}
+    centres={centres.map((centre) => ({ ...centre, id: `${centre.city}-${centre.name}` }))} />
 }
 
-function Migraine({ technical }: { technical: boolean }) {
-  const medicines = [...scenarioReferences.migraineMolecules].sort((a, b) => a.inn.localeCompare(b.inn, "it"))
+function ActiveIngredients({ technical, sla }: { technical: boolean; sla: boolean }) {
+  const medicines = [...(sla ? scenarioReferences.slaMolecules : scenarioReferences.migraineMolecules)].sort((a, b) => a.inn.localeCompare(b.inn, "it"))
   return (
     <section className="status-case" aria-labelledby="scenario-aifa">
       <h2 id="scenario-aifa">Principi attivi rimborsati dal SSN</h2>
+      {sla && <p>Il rimborso riguarda indicazioni specifiche. Per esempio, quello del tofersen è documentato per la SLA associata a mutazione SOD1.</p>}
       <p>Elenco amministrativo e informativo in ordine alfabetico. Non è un suggerimento terapeutico. Il rimborso si applica alle indicazioni e alle condizioni documentate da AIFA.</p>
       {technical ? (
         <ul className={styles.scenarioList}>
@@ -119,7 +100,7 @@ function Migraine({ technical }: { technical: boolean }) {
           ))}
         </ul>
       ) : <ul className="plain-list">{medicines.map(({ inn }) => <li key={inn}>{inn}</li>)}</ul>}
-      {technical && (
+      {technical && !sla && (
         <div className="stack">
           <h3>Elenchi regionali dei centri prescrittori</h3>
           <ul className={styles.scenarioList}>
@@ -127,6 +108,7 @@ function Migraine({ technical }: { technical: boolean }) {
           </ul>
         </div>
       )}
+      {sla && <ReferenceLink reference={scenarioReferences.slaTofersen} />}
       <Source id="aifa" />
     </section>
   )
@@ -177,7 +159,7 @@ function AccessChecklist({ channel }: { channel: Channel }) {
   )
 }
 
-function Brentuximab({ regionalStep, checklists }: { regionalStep?: string; checklists: boolean }) {
+function Brentuximab({ checklists }: { checklists: boolean }) {
   return (
     <>
       <section className="status-case" aria-labelledby="scenario-iter">
@@ -187,9 +169,6 @@ function Brentuximab({ regionalStep, checklists }: { regionalStep?: string; chec
           <li><ReferenceLink reference={scenarioReferences.europeanAuthorisation} /></li>
           <li><ReferenceLink reference={scenarioReferences.italianStatus} /></li>
         </ul>
-        {regionalStep && <p className="notice"><strong>Dato dimostrativo.</strong> {regionalStep}.</p>}
-        <p>Per i medicinali autorizzati fra il 2021 e il 2024 considerati nel rapporto W.A.I.T. 2025, l’Italia registra <strong>393 giorni come valore mediano</strong> e 441 giorni in media dall’autorizzazione alla disponibilità. Sono dati nazionali storici e non prevedono i tempi di questo scenario.</p>
-        <ReferenceLink reference={{ label: "EFPIA · Rapporto W.A.I.T. 2025", href: waitReport }} />
       </section>
       {checklists ? (
         <section className="stack" aria-labelledby="scenario-checklist">
@@ -218,81 +197,94 @@ export default function ScenarioPage({ scenario }: { scenario: SearchScenario })
   const specialist = profile?.kind === "professionista"
   const citizen = profile?.kind === "cittadino" ? profile : undefined
   const region = citizen?.region ?? (profile?.kind === "professionista" ? regions.find((item) => cityInRegion(profile.order, item)) : undefined)
-  const origin: [number, number] | undefined = citizen ? [citizen.domicile.lat, citizen.domicile.lng] : undefined
+  const city = citizen?.city ?? (profile?.kind === "professionista" ? profile.order : undefined)
+  const origin: [number, number] | undefined = citizen ? [citizen.domicile.lat, citizen.domicile.lng] : city ? cityCoordinates(city) : undefined
   const view = getScenarioView(scenario, specialist ? "SPECIALIST" : "PUBLIC", region)
   const current = copy[scenario.key]
   const title = scenario.searchType === "MOLECULE" ? displayTitle(scenario.title) : scenario.title
+  const sla = scenario.key === "sla"
+  const tominersen = scenario.key === "tominersen"
+  const research = sla || tominersen
+  const result = useTrialReport(research ? scenario.id : undefined)
+  const report = result.state === "ready" ? result.report : undefined
+  const active = Boolean(report?.italy.some(isActiveStudy))
+  const status = research && active ? "Ricerca clinica attiva"
+    : sla && !report ? "Ricerca clinica · verifica del registro"
+    : sla && !active ? "Ricerca clinica · nessuno studio attivo nei dati mostrati"
+    : tominersen && report && report.italy.length >= report.italyTotal && !report.italy.some((study) => !study.overallStatus) ? "Nessun medicinale autorizzato · nessuno studio attivo con sedi italiane"
+    : current.status
   const Icon = current.icon
 
   return (
     <article className={`shell page ${styles.entry}`}>
-      <PageHead crumbs={[{ href: "/cura", label: "Percorso di cura" }]} current={title} title={title} lead={current.description}>
+      <PageHead crumbs={[{ href: "/cura", label: "Percorso di cura" }]} current={title} title={title}>
         {specialist && <p className="fine">{scenario.searchType === "CONDITION" ? "Condizione" : "Molecola"} · Termine del registro <span lang="en">{scenario.enTerm}</span></p>}
       </PageHead>
       <TrackEntry id={scenario.id} title={title} />
-      <header className="status-head" data-tone={current.tone}>
-        <Icon aria-hidden="true" size={27} />
-        <div><h2>{current.status}</h2></div>
+      <header className={`status-head ${styles.regulatory}`} data-tone={current.tone}>
+        <Icon aria-hidden="true" size={30} />
+        <div>
+          <span className={styles.regulatoryLabel}>Stato regolatorio</span>
+          <h2>{status}</h2>
+          <p>{current.description}</p>
+          {sla && <p><strong>Disponibilità SSN per forme specifiche di SLA.</strong> Gli studi riguardano domande di ricerca distinte.</p>}
+        </div>
         <span className="badge">{specialist ? "Vista specialistica" : "Vista pubblica"}</span>
       </header>
 
-      <div className={specialist ? "stack" : "with-aside"}>
-        <div className="stack">
-          {scenario.key === "emicrania" && (
-            <>
-              <Migraine technical={view.showReimbursementDetails} />
-              <ReferenceCentres heading="Centri per le cefalee" centres={scenarioReferences.migraineCentres}
-                origin={origin} city={citizen?.city} region={region} regional={specialist} />
-            </>
-          )}
-          {scenario.key === "sla" && (
-            <>
-              <div className="notice">
-                <p>Questa scheda riguarda gli studi clinici. Per il quadro dei percorsi assistenziali e delle terapie disponibili per alcune forme di SLA, consulta l’équipe di riferimento.</p>
-                <ReferenceLink reference={{ label: "AIFA · Riferimenti per una forma specifica di SLA", href: "https://www.aifa.gov.it/-/procedura-di-applicazione-managed-entry-agreement-qalsody-sla" }} />
-              </div>
-              <ScenarioTrials scenario={scenario} technical={view.showTechnicalTrials} origin={origin} city={citizen?.city} />
-            </>
-          )}
-          {scenario.key === "brentuximab-vedotin" && (
-            <>
-              <Brentuximab regionalStep={view.regionalStep} checklists={view.showAccessChecklists} />
-              <ReferenceCentres heading="Riferimenti ematologici" centres={scenarioReferences.oncologyCentres}
-                origin={origin} city={citizen?.city} region={region} regional={specialist} />
-            </>
-          )}
-          {scenario.key === "tominersen" && (
-            <>
-              <ScenarioTrials scenario={scenario} technical={view.showTechnicalTrials} origin={origin} city={citizen?.city} />
-              <section className="status-case" aria-labelledby="scenario-reti">
-                <h2 id="scenario-reti">Reti e centri per la malattia di Huntington</h2>
-                <p>Tominersen è sperimentale. Alla data di consultazione, non risulta autorizzato come medicinale nell’Unione europea o in Italia.</p>
-                <ReferenceLink reference={tominersenPip} />
-                <ReferenceLink reference={scenarioReferences.huntingtonDirectory} />
-                <ReferenceLink reference={scenarioReferences.huntingtonNetwork} />
-                {specialist && (
-                  <ul className={styles.scenarioList}>
-                    <li><ReferenceLink reference={{ label: "AIFA · Accesso precoce e uso off-label", href: sources.early.href }} /></li>
-                  </ul>
-                )}
-              </section>
-              <ReferenceCentres heading="Centri di riferimento" centres={scenarioReferences.huntingtonCentres}
-                origin={origin} city={citizen?.city} region={region} regional={specialist} />
-            </>
-          )}
-        </div>
+      {scenario.searchType === "CONDITION" && <ActiveIngredients technical={sla ? specialist : view.showReimbursementDetails} sla={sla} />}
 
-        {!specialist && (
-          <aside aria-label="La tua scheda">
-            <section className="card" aria-labelledby="scenario-domanda">
-              <h2 id="scenario-domanda" className="aside-title">Una domanda per il medico</h2>
-              <p>{current.question}</p>
-              <Ask item={{ id: `scenario-domanda-${scenario.key}`, label: title, question: current.question }} />
-            </section>
-            <SheetBar />
-          </aside>
-        )}
-      </div>
+      {scenario.key === "brentuximab-vedotin" && <AvailabilityTimeline demo regionalStep={view.regionalStep} />}
+      {report && active && <ResearchTimeline report={report} specialist={specialist} />}
+      {tominersen && report && !active && <section className="card" aria-labelledby="tempi-sperimentale">
+        <h2 id="tempi-sperimentale">Tempi di disponibilità</h2>
+        <p>Nei dati consultati non risulta una data pubblicata per l’eventuale autorizzazione o disponibilità in Italia.</p>
+      </section>}
+
+      {scenario.key === "emicrania" && (
+        <ReferenceCentres heading="Centri cefalee SSN più vicini" centres={scenarioReferences.migraineCentres}
+          origin={origin} city={city} note="Selezione di ambulatori per le cefalee verificati sulle fonti pubbliche degli ospedali." />
+      )}
+      {sla && (
+        <ReferenceCentres heading="Centri SSN di riferimento per la SLA" centres={scenarioReferences.slaCentres}
+          origin={origin} city={city} note="Selezione dall’elenco del Ministero della Salute e dell’Istituto Superiore di Sanità." />
+      )}
+      {scenario.key === "brentuximab-vedotin" && (
+        <>
+          <ReferenceCentres heading="Centri ematologici più vicini" centres={scenarioReferences.oncologyCentres}
+            origin={origin} city={city} note="Riferimenti ospedalieri per orientarsi. L’accesso per l’indicazione simulata va verificato con il centro." />
+          <Brentuximab checklists={view.showAccessChecklists} />
+        </>
+      )}
+      {tominersen && (
+        <ReferenceCentres heading="Centri di riferimento per la malattia di Huntington" centres={scenarioReferences.huntingtonCentres}
+          origin={origin} city={city} note="Selezione di centri di diagnosi e cura dal portale del Ministero e dell’ISS." />
+      )}
+      {report && active && <RecruitingCentres report={report} origin={origin} city={city} />}
+      {tominersen && (
+        <section className="status-case" aria-labelledby="scenario-reti">
+          <h2 id="scenario-reti">Reti e riferimenti per la malattia di Huntington</h2>
+          <p>Alla data della consultazione, tominersen risulta sperimentale nell’Unione europea e in Italia.</p>
+          <ReferenceLink reference={tominersenPip} />
+          <ReferenceLink reference={scenarioReferences.huntingtonDirectory} />
+          <ReferenceLink reference={scenarioReferences.huntingtonNetwork} />
+          {specialist && <ReferenceLink reference={{ label: "AIFA · Accesso precoce e uso off-label", href: sources.early.href }} />}
+        </section>
+      )}
+
+      {research && <ScenarioTrials result={result} technical={view.showTechnicalTrials} sla={sla} />}
+      {sla && report && <CountryChart report={report} />}
+
+      {!specialist && (
+        <aside className="stack" aria-label="La tua scheda">
+          <section className="card" aria-labelledby="scenario-domanda">
+            <h2 id="scenario-domanda" className="aside-title">Una domanda per il medico</h2>
+            <p>{current.question}</p>
+            <Ask item={{ id: `scenario-domanda-${scenario.key}`, label: title, question: current.question }} />
+          </section>
+          <SheetBar />
+        </aside>
+      )}
     </article>
   )
 }

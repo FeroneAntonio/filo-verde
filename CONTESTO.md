@@ -53,13 +53,14 @@ Invarianti da non rompere: ogni annuncio del quiz con `risky: true` deve produrr
 | Pagina | Funzione |
 |---|---|
 | `/cura` | Ricerca nel catalogo per nome, codice, sinonimo o sigla. Il diabete di tipo 1 apre il percorso in evidenza. `/cura?scheda=diabete-1` apre la scheda guidata: studi dal registro, regione facoltativa, ASL, documenti, promemoria, domande per il medico. |
-| `/voce/[id]` | Fonte, data, eventuale definizione e studi associati da uno snapshot datato. Gli scenari di emicrania, SLA, brentuximab vedotin e tominersen hanno una scheda dedicata. L’iter italiano per una nuova indicazione di brentuximab vedotin è simulato. |
+| `/voce/[id]` | Fonte, data, eventuale definizione e studi associati da uno snapshot datato. Gli scenari di emicrania, SLA, brentuximab vedotin e tominersen hanno una scheda dedicata. L’iter italiano per una nuova indicazione di brentuximab vedotin è simulato. Le schede mostrano stato regolatorio, tempi documentati, mappa dei centri e confronto UE quando ci sono conteggi. |
 | `/online` | Controllo locale degli annunci (medicinali, integratori o categoria non chiara), verifica dei siti nel registro del Ministero o nei registri UE con domini fittizi per la demo, quiz sui segnali d'allarme. |
 | `/medico` | Checklist di accesso precoce con profilo professionista simulato. La demo non autentica professionisti sanitari. |
 | `/fonti` | Fonti istituzionali del catalogo e riferimenti citati nelle pagine, con data di consultazione. |
 | `/privacy` | Verifiche nel browser e descrizione di cosa resta sul dispositivo e cosa arriva al server. |
 
 ## Regole sui dati
+- La linea della ricerca usa le date di avvio e rilevazione dell’esito principale di ClinicalTrials.gov e distingue valori effettivi e stimati. La mappa usa geometria Natural Earth locale e ordina i centri nel browser.
 - Gli indici in `data/derived/` si generano con `npm run catalog` (lo fanno da soli dev, build e test) e restano sul server.
 - Le API `/api/cerca`, `/api/asl`, `/api/studi` usano POST: il testo cercato non entra negli URL né nei log. Al registro esterno vanno solo termini predefiniti. Se il registro non risponde si mostra l'istantanea con la sua data.
 - Studi: distingui lo stato complessivo dallo stato della sede; calcola le distanze solo nel browser; se quello della sede manca, dillo. I riferimenti AIFA sono documentazione: mai elenchi di trattamenti suggeriti.

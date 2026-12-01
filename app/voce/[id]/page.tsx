@@ -128,6 +128,7 @@ export default async function CatalogEntryPage({ params }: DetailPageProps) {
         {entry.status && <p className="fine">Stato nel catalogo · {entry.status}</p>}
       </PageHead>
       <TrackEntry id={entry.id} title={title} />
+      <StatusSection resolution={resolution} hospitals={hospitals()} title={title} sheetId={sheet?.trial_query_en ? sheet.id : undefined} />
       <div className="with-aside">
       <div className="stack">
 
@@ -150,8 +151,6 @@ export default async function CatalogEntryPage({ params }: DetailPageProps) {
           )}
         </div>
       )}
-
-      <StatusSection resolution={resolution} hospitals={hospitals()} title={title} sheetId={sheet?.trial_query_en ? sheet.id : undefined} />
 
       <section className="card" aria-labelledby="voce-fonti">
         <h2 id="voce-fonti">Da dove viene questa voce</h2>

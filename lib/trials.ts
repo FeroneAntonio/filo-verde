@@ -11,6 +11,8 @@ export type Study = {
   phases: Phase[]
   type: string
   start?: string
+  startType?: string
+  primaryCompletion?: { date: string; type?: string }
   overallStatus?: string
   centres: Centre[]
   europeanCentres?: Centre[]
@@ -26,7 +28,7 @@ export type TrialReport = {
 }
 
 const API = "https://clinicaltrials.gov/api/v2/studies"
-const FIELDS = "NCTId,Phase,StudyType,StartDate,OverallStatus,LocationFacility,LocationCity,LocationCountry,LocationStatus"
+const FIELDS = "NCTId,Phase,StudyType,StartDate,StartDateType,PrimaryCompletionDate,PrimaryCompletionDateType,OverallStatus,LocationFacility,LocationCity,LocationCountry,LocationStatus"
 
 const europeanLocationNames: Record<string, string> = {
   Austria: "Austria", Belgium: "Belgio", Bulgaria: "Bulgaria", Croatia: "Croazia", Cyprus: "Cipro",
@@ -48,7 +50,11 @@ export const europeCountries: { country: string; italian: string }[] = [
 type RawStudy = {
   protocolSection: {
     identificationModule: { nctId: string }
-    statusModule?: { startDateStruct?: { date?: string }; overallStatus?: string }
+    statusModule?: {
+      startDateStruct?: { date?: string; type?: string }
+      primaryCompletionDateStruct?: { date: string; type?: string }
+      overallStatus?: string
+    }
     designModule?: { studyType?: string; phases?: string[] }
     contactsLocationsModule?: { locations?: { facility?: string; city?: string; country?: string; status?: string }[] }
   }
@@ -78,6 +84,8 @@ export function normalizeStudy(raw: RawStudy): Study {
     phases: (p.designModule?.phases ?? ["NA"]) as Phase[],
     type: p.designModule?.studyType ?? "",
     start: p.statusModule?.startDateStruct?.date,
+    startType: p.statusModule?.startDateStruct?.type,
+    primaryCompletion: p.statusModule?.primaryCompletionDateStruct,
     overallStatus: p.statusModule?.overallStatus,
     centres,
     europeanCentres: europeanCentres.length ? europeanCentres : undefined,

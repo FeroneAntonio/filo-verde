@@ -5,12 +5,39 @@ const friuli = {
   label: "Regione Friuli Venezia Giulia · Centri prescrittori, elenco 2024",
   href: "https://www.regione.fvg.it/rafvg/export/sites/default/RAFVG/salute-sociale/sistema-sociale-sanitario/FOGLIA117/allegati/26062024_Centri_per_la_prescrizione_di_Farmaci_sottoposti_a_monitoraggio_AIFA_Area_oncologica_e_onco-ematologica.pdf#page=9",
 }
+const slaDirectory = {
+  label: "Ministero e ISS · Centri specialistici per la SLA",
+  href: "https://www.malattierare.gov.it/centri_cura/elenco_per_malattia/144",
+}
+const slaTofersen = {
+  label: "AIFA · Registro di monitoraggio del tofersen",
+  href: "https://www.aifa.gov.it/-/attivazione-web-e-pubblicazione-schede-di-monitoraggio-registro-qalsody",
+}
 const veneto = {
   label: "Regione Veneto · Centri prescrittori, registro e classificazione",
   href: "https://bur.regione.veneto.it/BurvServices/pubblica/DettaglioDecreto.aspx?id=428536",
 }
 
 export const scenarioReferences = {
+  slaMolecules: [
+    {
+      inn: "riluzolo", className: "A/PHT per la confezione citata",
+      reference: "La classificazione dipende dalla confezione. La determina citata identifica il regime e le condizioni applicabili.",
+      source: { label: "Gazzetta Ufficiale · Determina AIFA 70/2024", href: "https://www.gazzettaufficiale.it/eli/gu/2024/02/17/40/sg/pdf#page=41" },
+    },
+    {
+      inn: "tofersen", className: "Rimborsabilità con registro AIFA",
+      reference: "Il rimborso riguarda gli adulti con SLA associata a mutazione SOD1, secondo la determina e il registro.",
+      source: slaTofersen,
+    },
+  ] satisfies Reimbursement[],
+  slaCentres: [
+    { name: "Policlinico Umberto I", city: "Roma", region: "Lazio", source: { ...slaDirectory, href: "https://www.malattierare.gov.it/centri_cura/per_malattia/598/144" } },
+    { name: "Ospedale Niguarda", city: "Milano", region: "Lombardia", source: { ...slaDirectory, href: "https://www.malattierare.gov.it/centri_cura/per_malattia/38/144" } },
+    { name: "Policlinico Federico II", city: "Napoli", region: "Campania", source: slaDirectory },
+  ] satisfies CentreReference[],
+  slaDirectory,
+  slaTofersen,
   migraineMolecules: [
     {
       inn: "erenumab", className: "A/PHT",

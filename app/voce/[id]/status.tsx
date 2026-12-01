@@ -9,12 +9,17 @@ import { phaseInfo, type Phase } from "@/lib/trials"
 import { sources } from "@/lib/sources"
 import { useApp } from "@/app/providers"
 import { Ask } from "@/app/ui"
+import CentresMap from "./centres-map"
+import CountryChart from "./country-chart"
+import { AvailabilityTimeline, ResearchTimeline } from "./research-timeline"
+import { useTrialReport } from "./scenario-trials"
+import styles from "./page.module.css"
 
 const caseInfo: Record<CaseKey, { label: string; plain: string; icon: typeof CircleCheck; tone: string }> = {
   SSN_AVAILABLE: { label: "Presente in Italia", plain: "Nei registri ufficiali risultano principi attivi già presenti nelle liste AIFA.", icon: CircleCheck, tone: "ok" },
   EMA_APPROVED_PENDING_IT: { label: "Approvato in Europa, in attesa in Italia", plain: "Autorizzato dall’Agenzia europea, non ancora nelle liste AIFA consultate.", icon: Clock, tone: "warn" },
-  CLINICAL_TRIAL_ONLY: { label: "Ricerca clinica in corso", plain: "Non risultano farmaci autorizzati collegati: ci sono studi clinici attivi.", icon: FlaskConical, tone: "info" },
-  REFERENCE_CENTERS_ONLY: { label: "Centri di riferimento", plain: "Non risultano farmaci autorizzati né studi attivi collegati: il punto di partenza sono i centri specialistici.", icon: HospitalIcon, tone: "info" },
+  CLINICAL_TRIAL_ONLY: { label: "Ricerca clinica documentata", plain: "Il catalogo riporta studi clinici collegati. Lo stato di ciascuno dipende dal registro.", icon: FlaskConical, tone: "info" },
+  REFERENCE_CENTERS_ONLY: { label: "Nessun medicinale o studio collegato nei dati consultati", plain: "Il punto di partenza sono i centri di riferimento. Le fonti ufficiali possono avere altri dati.", icon: HospitalIcon, tone: "info" },
 }
 
 const disclaimer = "Elenco puramente informativo dello stato regolatorio. Non costituisce suggerimento terapeutico né confronto tra trattamenti: la scelta della terapia spetta esclusivamente al medico specialista."
@@ -32,23 +37,13 @@ function nearest(hospitals: Hospital[], origin: [number, number] | undefined, re
     .slice(0, 5)
 }
 
-function Centers({ hospitals, origin, regionCode, title }: { hospitals: Hospital[]; origin?: [number, number]; regionCode?: string; title: string }) {
+function Centers({ hospitals, origin, regionCode, city }: {
+  hospitals: Hospital[]; origin?: [number, number]; regionCode?: string; city?: string
+}) {
   const list = nearest(hospitals, origin, regionCode)
-  if (!list.length) return null
-  return (
-    <div className="status-centers">
-      <h4><MapPin aria-hidden="true" size={18} />{title}</h4>
-      <ul>
-        {list.map((row) => (
-          <li key={row.id}>
-            <strong>{readable(row.name)}</strong>
-            <span>{readable(row.municipality)} ({row.province}){row.km !== undefined && ` · circa ${row.km} km`}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="fine">Strutture pubbliche di ricovero (Ministero della Salute, anagrafe 2022). Distanze in linea d’aria, indicative. Quale centro è abilitato per il tuo caso lo indicano il medico o la tua ASL.</p>
-    </div>
-  )
+  return list.length ? <CentresMap id="centri-catalogo" heading="Strutture pubbliche vicine" origin={origin} city={city}
+    centres={list.map((row) => ({ id: row.id, name: readable(row.name), city: readable(row.municipality), region: row.province }))}
+    note="Anagrafe del Ministero della Salute (2022). Il medico o l’ASL possono indicare la struttura abilitata per il singolo caso." /> : null
 }
 
 function MoleculeList({ items, specialist }: { items: Molecule[]; specialist: boolean }) {
@@ -86,7 +81,9 @@ export default function StatusSection({ resolution, hospitals, title, sheetId }:
   const Icon = info.icon
   const condition = resolution.type === "CONDITION"
   const listTitle = "Principi attivi (INN) associati a questa indicazione nei registri ufficiali EMA / AIFA"
-  const centersTitle = profile?.kind === "cittadino" ? `Centri vicini a ${profile.city}` : "Centri di riferimento"
+  const city = profile?.kind === "cittadino" ? profile.city : profile?.kind === "professionista" ? profile.order : undefined
+  const result = useTrialReport(sheetId)
+  const report = result.state === "ready" ? result.report : undefined
   const phases = Object.entries(trials.phases).sort(([a], [b]) => (phaseInfo[b as Phase]?.step ?? 0) - (phaseInfo[a as Phase]?.step ?? 0))
   const trialCities = trials.cities
     .map((row) => { const point = cityCoordinates(row.city); return { ...row, km: origin && point ? distanceKm(origin, point) : undefined } })
@@ -94,9 +91,10 @@ export default function StatusSection({ resolution, hospitals, title, sheetId }:
 
   return (
     <section className="status" aria-labelledby="titolo-stato">
-      <header className="status-head" data-tone={info.tone}>
+      <header className={`status-head ${styles.regulatory}`} data-tone={info.tone}>
         <Icon aria-hidden="true" size={28} />
         <div>
+          <span className={styles.regulatoryLabel}>Stato regolatorio</span>
           <h2 id="titolo-stato">{info.label}</h2>
           <p>{info.plain}</p>
         </div>
@@ -110,7 +108,6 @@ export default function StatusSection({ resolution, hospitals, title, sheetId }:
           <p className="fine">{disclaimer}</p>
           <MoleculeList items={available} specialist={specialist} />
           {!specialist && <p className="hint">Il recepimento nel prontuario della tua regione non è nel catalogo: verificalo con il centro o con la tua ASL.</p>}
-          {!specialist && <Centers hospitals={hospitals} origin={origin} regionCode={regionCode} title={centersTitle} />}
           {!specialist && <Ask item={{ id: `stato-ssn-${title}`, label: title, question: `Ho visto nei registri ufficiali che per ${title} esistono principi attivi presenti nelle liste AIFA: qual è il percorso indicato per il mio caso?` }} />}
         </article>
       )}
@@ -127,8 +124,6 @@ export default function StatusSection({ resolution, hospitals, title, sheetId }:
               <Link className="button primary" href="/medico">Apri le checklist operative</Link>
             </div>
           ) : <>
-            <p>Per i medicinali autorizzati nel 2021–2024, il tempo mediano dall’autorizzazione europea alla disponibilità in Italia è stato di <strong>393 giorni</strong>. Nel frattempo esistono <strong>canali legali di accesso anticipato</strong> che solo il medico può attivare. <a href={sources.efpia.href} target="_blank" rel="noopener noreferrer">Fonte: EFPIA · W.A.I.T. 2025</a></p>
-            <Centers hospitals={hospitals} origin={origin} regionCode={regionCode} title={`Dove chiedere una valutazione · ${centersTitle.toLowerCase()}`} />
             <Ask item={{ id: `stato-attesa-${title}`, label: title, question: `Ho visto nei registri ufficiali che per ${title} esistono opzioni approvate in Europa ma non ancora in Italia: esistono canali di accesso anticipato applicabili al mio caso?` }} />
           </>}
         </article>
@@ -140,6 +135,10 @@ export default function StatusSection({ resolution, hospitals, title, sheetId }:
           <p>{displayTitle(other[0].inn)}: {other[0].emaStatus ?? "non autorizzato"}. Non risulta nelle liste AIFA consultate.</p>
         </article>
       )}
+
+      {primary === "EMA_APPROVED_PENDING_IT" && <AvailabilityTimeline />}
+      {primary !== "SSN_AVAILABLE" && report && <ResearchTimeline report={report} specialist={specialist} />}
+      <Centers hospitals={hospitals} origin={origin} regionCode={regionCode} city={city} />
 
       {trials.total > 0 && (
         <article className="status-case">
@@ -168,11 +167,11 @@ export default function StatusSection({ resolution, hospitals, title, sheetId }:
         <article className="status-case">
           <h3><Building2 aria-hidden="true" size={20} />Centri di riferimento e reti europee</h3>
           <p>Per le malattie rare esistono le <a href="https://health.ec.europa.eu/rare-diseases-and-european-reference-networks/european-reference-networks_en" target="_blank" rel="noopener noreferrer">Reti di riferimento europee (ERN)</a>. Hai diritto a curarti anche fuori regione o in un altro Paese dell’UE, con l’autorizzazione della tua ASL.</p>
-          {!specialist && <Centers hospitals={hospitals} origin={origin} regionCode={regionCode} title={centersTitle} />}
           {specialist && <p>Riferimenti: reti ERN e <a href={sources.early.href} target="_blank" rel="noopener noreferrer">AIFA · accesso precoce</a>.</p>}
           {!specialist && <Ask item={{ id: `stato-centri-${title}`, label: title, question: `Per ${title} quale centro di riferimento o rete europea può seguirmi, anche fuori regione?` }} />}
         </article>
       )}
+      {report && <CountryChart report={report} />}
     </section>
   )
 }

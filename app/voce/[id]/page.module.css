@@ -63,3 +63,62 @@
   display: grid;
   gap: .4rem;
 }
+
+.regulatory {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-inline-start: .4rem solid currentColor;
+  align-items: start;
+}
+
+.regulatory h2 {
+  margin-block: .2rem .35rem;
+  font-size: clamp(1.4rem, 3vw, 2.2rem);
+}
+
+.regulatoryLabel { font-size: .86rem; font-weight: 750; }
+
+.timing { display: grid; gap: .85rem; }
+
+.timing h2 { display: flex; align-items: center; gap: .5rem; }
+
+.timeline {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0;
+  list-style: none;
+}
+
+.timeline li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: .35rem;
+  border-block-start: 2px solid var(--primary);
+  padding: 1rem .75rem .4rem 0;
+}
+
+.timeline li:last-child { border-block-start-style: dashed; }
+
+.timeline li::before {
+  position: absolute;
+  inset-block-start: -.38rem;
+  inset-inline-start: 0;
+  inline-size: .65rem;
+  block-size: .65rem;
+  border: 2px solid var(--primary);
+  border-radius: 50%;
+  background: var(--bg);
+  content: "";
+}
+
+@media (max-width: 39rem) {
+  .timeline { grid-template-columns: 1fr; }
+  .timeline li {
+    border-block-start: 0;
+    border-inline-start: 2px solid var(--primary);
+    margin-inline-start: .35rem;
+    padding: 0 0 1.15rem 1rem;
+  }
+  .timeline li:last-child { border-inline-start-style: dashed; }
+  .timeline li::before { inset-block-start: .2rem; inset-inline-start: -.37rem; }
+}

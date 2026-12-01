@@ -1,0 +1,60 @@
+.chart {
+  container-type: inline-size;
+}
+
+.rows {
+  display: grid;
+  gap: .75rem;
+}
+
+.rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  grid-template-areas: "country value" "bar bar";
+  align-items: baseline;
+  gap: .2rem .75rem;
+  padding-block-end: .5rem;
+  border-block-end: 1px solid var(--line);
+}
+
+.country {
+  grid-area: country;
+  overflow-wrap: anywhere;
+}
+
+.value {
+  grid-area: value;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.bar {
+  grid-area: bar;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: .75rem;
+  align-self: center;
+}
+
+.bar::-webkit-meter-bar {
+  border: 0;
+  background: var(--tint);
+}
+
+.bar::-webkit-meter-optimum-value {
+  background: var(--primary);
+}
+
+.bar::-moz-meter-bar {
+  background: var(--primary);
+}
+
+@container (min-width: 30rem) {
+  .rows li {
+    grid-template-columns: 7rem minmax(0, 1fr) 9rem;
+    grid-template-areas: "country bar value";
+    align-items: center;
+  }
+}

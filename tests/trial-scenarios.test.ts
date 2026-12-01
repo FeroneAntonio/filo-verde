@@ -22,7 +22,11 @@ test("gli scenari attivi inviano solo termine e geografia predefiniti", async (t
         protocolSection: {
           identificationModule: { nctId: "NCT00000001", briefTitle: "Titolo escluso" },
           sponsorCollaboratorsModule: { leadSponsor: { name: "Promotore escluso" } },
-          statusModule: { overallStatus: "COMPLETED" },
+          statusModule: {
+            overallStatus: "COMPLETED",
+            startDateStruct: { date: "2023-01-01", type: "ACTUAL" },
+            primaryCompletionDateStruct: { date: "2025-01-01", type: "ACTUAL" },
+          },
           designModule: { phases: ["PHASE2"], studyType: "INTERVENTIONAL" },
           contactsLocationsModule: {
             locations: [
@@ -50,6 +54,8 @@ test("gli scenari attivi inviano solo termine e geografia predefiniti", async (t
     assert.equal(report.live, true)
     assert.ok(!Number.isNaN(Date.parse(report.fetchedAt)))
     assert.equal(report.italy[0]?.overallStatus, "COMPLETED")
+    assert.equal(report.italy[0]?.startType, "ACTUAL")
+    assert.deepEqual(report.italy[0]?.primaryCompletion, { date: "2025-01-01", type: "ACTUAL" })
     assert.equal(report.italy[0]?.centres[0]?.status, "ACTIVE_NOT_RECRUITING")
     assert.equal(report.italy[0]?.centres[0]?.city, "Roma")
     assert.deepEqual(report.italy[0]?.europeanCentres?.map((centre) => centre.country), ["Francia", "Austria"])
@@ -63,6 +69,7 @@ test("gli scenari attivi inviano solo termine e geografia predefiniti", async (t
       assert.equal(url.searchParams.get(field), term)
       assert.equal(url.searchParams.get(field === "query.cond" ? "query.intr" : "query.cond"), null)
       assert.equal(url.searchParams.get("filter.overallStatus"), overallFilter)
+      if (url.searchParams.get("query.locn") === "Italy") assert.match(url.searchParams.get("fields") ?? "", /PrimaryCompletionDateType/u)
       assert.doesNotMatch(url.searchParams.get("fields") ?? "", /title|sponsor|contact|email|phone/iu)
     }
   }
