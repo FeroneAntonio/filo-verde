@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { catalogDetail, searchCatalog } from "../lib/catalog.ts"
+import { t1dIngredients, teplizumabProgress } from "../lib/t1d-ingredients.ts"
 import { getSearchScenario, getScenarioView } from "../lib/search-orchestrator.ts"
 
 const examples = [
@@ -63,4 +64,13 @@ test("teplizumab espone l’iter documentato senza applicare il cambio regionale
   assert.equal(specialist.showAccessChecklists, true)
   assert.equal(specialist.showTechnicalTrials, true)
   assert.equal(specialist.regionalStep, undefined)
+})
+
+test("nel diabete di tipo 1 il teplizumab usa la stessa voce della ricerca per principio attivo", () => {
+  const teplizumab = t1dIngredients.filter((item) => item.inn === "teplizumab")
+  assert.deepEqual(teplizumab, [teplizumabProgress])
+  assert.equal(teplizumab[0].status, "EMA_APPROVED_PENDING_IT")
+  assert.match(teplizumab[0].indication ?? "", /dallo stadio 2/u)
+  assert.ok(t1dIngredients.filter((item) => item.status === "SSN_AVAILABLE").every((item) => item.inn.startsWith("insulina ")))
+  assert.equal(searchCatalog("teplizumab").results[0]?.id, "scenario:teplizumab")
 })

@@ -16,6 +16,12 @@ const sans = localFont({
   ],
   variable: "--font-sans",
 })
+const bricolage = localFont({
+  src: "./fonts/BricolageGrotesque-Variable.ttf",
+  weight: "200 800",
+  variable: "--font-bricolage",
+})
+
 export const metadata: Metadata = {
   title: { default: "Filo Verde · Il filo che ti accompagna fino alla cura", template: "%s · Filo Verde" },
   description: "Studi clinici dai registri pubblici spiegati in parole semplici, aiuto pratico per curarsi lontano da casa e un controllo prima di comprare medicinali online. Accanto al medico, mai al suo posto.",
@@ -25,7 +31,7 @@ export default async function Layout({ children }: Readonly<{ children: React.Re
   // Leggere le intestazioni rende la pagina dinamica: serve perché Next applichi il nonce CSP del proxy.
   await headers()
   return (
-    <html lang="it" className={sans.variable} data-easy="off">
+    <html lang="it" className={`${bricolage.variable} ${sans.variable}`} data-easy="off">
       <body>
         <Providers>
           <a className="skip" href="#contenuto">Vai al contenuto</a>

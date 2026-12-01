@@ -18,11 +18,11 @@ Pubblico: persone con poca dimestichezza digitale, anziani, famiglie, giovani. T
 4. **Privacy by default.** Nessuna registrazione, nessun cookie, nessun `localStorage`, nessun tracciamento. Lo stato (modalità facile, scheda del medico e gioco) vive solo in memoria (`app/providers.tsx`) e sparisce chiudendo la pagina. Il gioco sugli annunci funziona sul dispositivo.
 5. **Al registro degli studi arriva solo un termine scelto da un elenco chiuso** (schede del catalogo, campo `trial_query_en`, o scenari verificati, campo `enTerm`). L’API `/api/studi` accetta via POST soltanto identificativi noti e risponde con `no-store`. Nella verifica del commercio online si usa il solo hostname: il server confronta il CSV ufficiale del CNOP per la Francia. Per l’Italia usa l’istantanea datata del registro del Ministero (indici SHA-256 dei soli hostname). L’assenza viene mostrata solo se tutte le aree territoriali presenti nel modulo sono state consultate. Per gli altri Paesi UE la pagina mostra il perimetro e il riferimento ufficiale.
 6. **Il motore dei segnali non giudica il venditore**: elenca segnali, spiega perché, rimanda alle fonti ufficiali (`lib/ad-check.ts`). Regole deterministiche e spiegabili, niente LLM a runtime.
-7. **Accessibilità** è una funzione, non un extra: modalità facile (testo più grande), glossario, Atkinson Hyperlegible, target ≥ 48 px, tastiera, `prefers-reduced-motion`.
+7. **Accessibilità** è una funzione, non un extra: modalità facile (testo più grande e Atkinson Hyperlegible), glossario, target ≥ 48 px, tastiera, `prefers-reduced-motion`.
 8. **Ogni affermazione ha una fonte** (`lib/sources.ts`, mostrata con data di consultazione tramite il componente `Source`).
 
 ## Stack
-Next.js 16 (App Router) · React 19 · TypeScript · CSS a mano (`app/globals.css`, nessun framework) · icone `lucide-react` · test con `node:test`.
+Next.js 16 (App Router) · React 19 · TypeScript · CSS a mano (`app/globals.css`, nessun framework) · Bricolage Grotesque servito localmente · icone `lucide-react` · test con `node:test`.
 
 > **Next.js 16 ha breaking changes rispetto a ciò che conosci.** Prima di scrivere codice Next leggi la guida pertinente in `node_modules/next/dist/docs/` (vedi `AGENTS.md`). Esempio già incontrato: il middleware si chiama `proxy.ts`, non `middleware.ts`.
 

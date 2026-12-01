@@ -1,6 +1,5 @@
 import { sourceInfo } from "./catalog-types.ts"
 import type { IngredientProgress } from "./molecule-progress.ts"
-import type { Centre } from "./trials.ts"
 
 const aspartAifa = {
   label: "Gazzetta Ufficiale · Determina AIFA 195/2022",
@@ -15,22 +14,6 @@ const teplizumabAifa = {
   href: sourceInfo["aifa-teplizumab"].url,
 }
 
-const stageThreeSites: Centre[] = [
-  ["Bologna", "IRCCS Azienda Ospedaliero-Universitaria di Bologna Policlinico di Sant’Orsola · Pediatria"],
-  ["Firenze", "Azienda Ospedaliera Universitaria Meyer IRCCS"],
-  ["Genova", "IRCCS Istituto Giannina Gaslini"],
-  ["Messina", "Policlinico Universitario di Messina"],
-  ["Milano", "Sede senza denominazione pubblicata (1 di 2)"],
-  ["Milano", "Sede senza denominazione pubblicata (2 di 2)"],
-  ["Novara", "AOU Maggiore della Carità"],
-  ["Pescara", "Ospedale Santo Spirito · Pediatria"],
-  ["Roma", "AOU Policlinico Umberto I · Diabetologia"],
-  ["Roma", "Ospedale Pediatrico Bambino Gesù"],
-  ["Siena", "Università degli Studi di Siena · Dipartimento di Scienze Mediche, Chirurgiche e Neuroscienze"],
-  ["Torino", "Ospedale Infantile Regina Margherita · AOU Città della Salute e della Scienza"],
-  ["Verona", "Azienda Ospedaliera Universitaria Integrata di Verona"],
-].map(([city, facility]) => ({ city, facility, country: "Italia", recruiting: true, status: "RECRUITING" }))
-
 export const teplizumabProgress = {
   inn: "teplizumab",
   status: "EMA_APPROVED_PENDING_IT",
@@ -43,6 +26,7 @@ export const teplizumabProgress = {
   source: teplizumabAifa,
   professional: {
     aifa: teplizumabAifa,
+    supply: "RNRL · prescrizione di un centro ospedaliero o di endocrinologo, internista o pediatra, da rinnovare volta per volta.",
     ema: { label: "EMA · Valutazione per il diabete di tipo 1 in stadio 2", href: "https://www.ema.europa.eu/en/documents/assessment-report/teizeild-epar-public-assessment-report_en.pdf#page=215" },
   },
   // Studio TN-10 valutato dall’EMA, concluso e senza sedi italiane nel registro.
@@ -88,22 +72,4 @@ export const t1dIngredients: readonly IngredientProgress[] = [
     },
   },
   teplizumabProgress,
-  {
-    inn: "teplizumab",
-    status: "CLINICAL_TRIAL_ONLY",
-    indication: "Diabete di tipo 1 in stadio 3 · esordio recente",
-    regulatoryNote: "Il trial riguarda lo stadio 3 di recente esordio. L’indicazione autorizzata nell’UE riguarda il ritardo della progressione dallo stadio 2 allo stadio 3.",
-    source: { label: "ClinicalTrials.gov · NCT07088068", href: "https://clinicaltrials.gov/study/NCT07088068" },
-    // Sedi italiane e stato verificati nel registro il 1° dicembre 2026.
-    trials: [{
-      id: "NCT07088068",
-      phases: ["PHASE3"],
-      type: "INTERVENTIONAL",
-      start: "2025-08-06",
-      startType: "ACTUAL",
-      primaryCompletion: { date: "2028-06-06", type: "ESTIMATED" },
-      overallStatus: "RECRUITING",
-      centres: stageThreeSites,
-    }],
-  },
 ]

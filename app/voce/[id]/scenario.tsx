@@ -31,7 +31,7 @@ type ReferenceCentre = Omit<MapCentre, "id"> & { region: string; source: Referen
 const copy = {
   "diabete-1": {
     status: "Disponibile tramite SSN · trattamento insulinico",
-    description: "Il diabete di tipo 1 riduce la produzione di insulina. Le fonti distinguono il trattamento insulinico dalla ricerca e dai medicinali autorizzati per stadi specifici.",
+    description: "Nella scheda trovi le insuline con rimborso SSN documentato e il percorso di teplizumab, già autorizzato nell’UE per chi ha il diabete di tipo 1 in stadio 2.",
     question: "Quale centro diabetologico segue il mio percorso e a chi posso rivolgermi per informazioni sugli studi aperti?",
     icon: CircleCheck, tone: "ok",
   },
@@ -42,10 +42,10 @@ const copy = {
     icon: CircleCheck, tone: "ok",
   },
   sla: {
-    status: "Ricerca clinica attiva",
-    description: "Consulta le fasi degli studi sulla SLA e lo stato delle sedi riportato dal registro pubblico.",
+    status: "Terapie con rimborso SSN documentato",
+    description: "Apri le schede di riluzolo e tofersen per vedere le indicazioni documentate. Più sotto trovi i centri e gli studi in reclutamento.",
     question: "Quale centro segue il mio percorso e chi può verificare con me gli studi registrati sulla SLA?",
-    icon: FlaskConical, tone: "info",
+    icon: CircleCheck, tone: "ok",
   },
   "brentuximab-vedotin": {
     status: "Approvato EMA · in attesa in Italia nello scenario dimostrativo",
@@ -168,17 +168,61 @@ function AccessChecklist({ channel }: { channel: Channel }) {
   )
 }
 
-function EarlyAccess() {
+const trovanorme = { label: "AIFA · Cerca una determina su TrovaNormeFarmaco", href: "https://trovanorme.aifa.gov.it/" }
+const teplizumabPreparation = [
+  "Raccogli i referti che documentano lo stadio 2 e la relazione del centro diabetologico.",
+  "Verifica indicazione UE, classe di rimborso e regime di prescrizione nelle determine AIFA.",
+  "Confrontati con la farmacia ospedaliera su disponibilità, documenti e canale applicabile.",
+]
+
+function TeplizumabPublicAccess({ inDiabetes }: { inDiabetes: boolean }) {
+  return (
+    <section className={`stack ${styles.publicAccess}`} aria-labelledby="modalita-accesso">
+      <h4 id="modalita-accesso">Come si accede a teplizumab</h4>
+      <p><strong>Parti dal centro diabetologico.</strong> L’autorizzazione europea riguarda le persone da 8 anni con diabete di tipo 1 in stadio 2. Per la confezione citata serve la prescrizione di un centro ospedaliero o di uno specialista.</p>
+      <p><strong>Chiedi se è disponibile e rimborsato.</strong> Il centro verifica gli atti italiani aggiornati e, se ricorrono i requisiti, può valutare un percorso di accesso anticipato.</p>
+      <div className="row wrap">
+        <Link className="link" href={inDiabetes ? "#scenario-map" : "/voce/diabete-1#scenario-map"}>Trova un centro diabetologico</Link>
+        <ReferenceLink reference={trovanorme} />
+      </div>
+    </section>
+  )
+}
+
+function EarlyAccess({ teplizumab }: { teplizumab: boolean }) {
+  const pathways = <div className="stack">
+    <p>Il centro e il medico valutano i requisiti e l’indicazione secondo le procedure vigenti.</p>
+    {channels.map((channel) => <AccessChecklist key={channel.id} channel={channel} />)}
+    <div className="sources">
+      <ReferenceLink reference={aifaContacts} />
+      <ReferenceLink reference={ethicsCommittees} />
+      <ReferenceLink reference={unionRegister} />
+    </div>
+  </div>
+
   return (
     <section className="stack" id="scenario-checklist" aria-labelledby="titolo-scenario-checklist">
-      <h3 id="titolo-scenario-checklist">Checklist di accesso anticipato</h3>
-      <p>Il centro e il medico valutano i requisiti e l’indicazione secondo le procedure vigenti.</p>
-      {channels.map((channel) => <AccessChecklist key={channel.id} channel={channel} />)}
-      <div className="sources">
-        <ReferenceLink reference={aifaContacts} />
-        <ReferenceLink reference={ethicsCommittees} />
-        <ReferenceLink reference={unionRegister} />
-      </div>
+      <h3 id="titolo-scenario-checklist">{teplizumab ? "Iter di accesso · Checklist" : "Checklist di accesso anticipato"}</h3>
+      {teplizumab && <>
+        <ul className="checks">
+          {teplizumabPreparation.map((step) => <li key={step}>
+            <label className="check">
+              <input type="checkbox" />
+              <span className="check-box" aria-hidden="true"><Check size={16} strokeWidth={3} /></span>
+              <span>{step}</span>
+            </label>
+          </li>)}
+        </ul>
+        <div className="sources">
+          <ReferenceLink reference={trovanorme} />
+          <ReferenceLink reference={{ label: "AIFA · Esito CSE, pratica 20506", href: "https://www.aifa.gov.it/documents/20142/4239417/Esiti_UPR_CSE_NOVEMBRE_2026.pdf#page=2" }} />
+          <Source id="early" />
+        </div>
+      </>}
+      {teplizumab ? <details className="card">
+        <summary>Eventuali canali di accesso anticipato</summary>
+        {pathways}
+      </details> : pathways}
     </section>
   )
 }
@@ -199,25 +243,16 @@ export default function ScenarioPage({ scenario, items, trialArchiveDate }: {
   const sla = scenario.key === "sla"
   const tominersen = scenario.key === "tominersen"
   const research = sla || tominersen
-  const linkedTrials = tominersen || scenario.key === "teplizumab"
-  const result = useTrialReport(research || diabetes || linkedTrials ? scenario.id : undefined)
-  const diabetesTeplizumab = useTrialReport(diabetes && specialist ? "scenario:teplizumab" : undefined)
+  const teplizumab = scenario.key === "teplizumab"
+  const result = useTrialReport(research || diabetes || teplizumab ? scenario.id : undefined)
   const report = result.state === "ready" ? result.report : undefined
   const active = Boolean(report?.italy.some(isActiveStudy))
   const trialSites = report ? trialCentres(report.italy) : undefined
-  const moleculeReport = linkedTrials ? report : diabetesTeplizumab.state === "ready" ? diabetesTeplizumab.report : undefined
-  const ingredients = moleculeReport ? items.map((item) => {
-    if (!linkedTrials && item.inn !== "teplizumab") return item
-    const linkedStudies = [...moleculeReport.italy, ...(moleculeReport.europeanStudies ?? [])]
-    const recorded = item.trials ?? []
-    const studies = [...recorded, ...linkedStudies.filter((study) =>
-      !diabetes || recorded.some((entry) => entry.id === study.id),
-    )]
-    return { ...item, trials: [...new Map(studies.map((study) => [study.id, study])).values()] }
-  }) : items
-  const status = research && active ? "Ricerca clinica attiva"
-    : sla && !report ? "Ricerca clinica · verifica del registro"
-    : sla && !active ? "Ricerca clinica · nessuno studio attivo nei dati mostrati"
+  const showTeplizumabAccess = diabetes || teplizumab
+  const ingredients = tominersen && report ? items.map((item) => ({
+    ...item, trials: [...report.italy, ...(report.europeanStudies ?? [])],
+  })) : items
+  const status = tominersen && active ? "Ricerca clinica attiva"
     : tominersen && report && report.italy.length >= report.italyTotal && !report.italy.some((study) => !study.overallStatus) ? "Nessun medicinale autorizzato · nessuno studio attivo con sedi italiane"
     : current.status
   const Icon = current.icon
@@ -234,7 +269,7 @@ export default function ScenarioPage({ scenario, items, trialArchiveDate }: {
           <span className={styles.regulatoryLabel}>Stato regolatorio</span>
           <h2>{status}</h2>
           <p>{current.description}</p>
-          {sla && <p><strong>Disponibilità SSN per forme specifiche di SLA.</strong> Gli studi riguardano domande di ricerca distinte.</p>}
+          {sla && <p>Il rimborso riguarda le indicazioni riportate nelle singole schede. {active && <strong>Ricerca clinica attiva.</strong>}</p>}
         </div>
         <span className="badge">{specialist ? "Vista specialistica" : "Vista pubblica"}</span>
       </header>
@@ -242,7 +277,8 @@ export default function ScenarioPage({ scenario, items, trialArchiveDate }: {
       <IngredientProgressSection items={ingredients} specialist={specialist} origin={origin} region={region}
         showMatrix={scenario.searchType === "CONDITION"}
         heading={scenario.searchType === "CONDITION" ? "Principi attivi" : "Sviluppo clinico e regolatorio"}
-        checklist={view.showAccessChecklists ? <EarlyAccess /> : undefined} />
+        publicAccess={showTeplizumabAccess ? <TeplizumabPublicAccess inDiabetes={diabetes} /> : undefined}
+        checklist={view.showAccessChecklists ? <EarlyAccess teplizumab={showTeplizumabAccess} /> : undefined} />
       {trialArchiveDate && <p className="fine">
         Studi collegati da un’istantanea di ClinicalTrials.gov del <time dateTime={trialArchiveDate}>{new Intl.DateTimeFormat("it-IT", { dateStyle: "long", timeZone: "Europe/Rome" }).format(new Date(trialArchiveDate))}</time>.
         Il rimborso riguarda le indicazioni documentate. La disponibilità locale va verificata con il centro.
@@ -305,7 +341,10 @@ export default function ScenarioPage({ scenario, items, trialArchiveDate }: {
         </section>
       )}
 
-      {(research || diabetes || scenario.key === "teplizumab") && <ScenarioTrials result={result} technical={view.showTechnicalTrials} sla={sla} />}
+      {(research || diabetes || teplizumab) && <ScenarioTrials result={result} technical={view.showTechnicalTrials} sla={sla} />}
+      {teplizumab && <p className="fine">
+        Il registro documenta anche studi in indicazioni diverse, come il diabete di tipo 1 in stadio 3 di recente esordio.
+      </p>}
       {(sla || diabetes) && report && <CountryChart report={report} />}
 
       {diabetes && <section className="card" aria-labelledby="diabete-riferimenti">

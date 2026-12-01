@@ -85,3 +85,12 @@
 
 
 .centreViews :global(.button) { min-height: 2.5rem; padding: .35rem .75rem; }
+
+.publicAccess {
+  padding: 1rem 1.15rem;
+  border-inline-start: 3px solid var(--primary);
+  border-radius: .45rem;
+  background: var(--tint);
+}
+
+.publicAccess h4 { margin: 0; }

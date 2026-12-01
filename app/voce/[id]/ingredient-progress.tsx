@@ -293,12 +293,13 @@ function OrdinaryChecklist({ item, checked, onCheck }: {
   )
 }
 
-function IngredientCard({ item, specialist, origin, region, id, checklist, checklistHref, checked, onCheck }: {
+function IngredientCard({ item, specialist, origin, region, id, publicAccess, checklist, checklistHref, checked, onCheck }: {
   item: IngredientTimeline
   specialist: boolean
   id: string
   origin?: [number, number]
   region?: string
+  publicAccess?: ReactNode
   checklist?: ReactNode
   checklistHref?: string
   checked: readonly number[]
@@ -319,6 +320,7 @@ function IngredientCard({ item, specialist, origin, region, id, checklist, check
         <span className={styles.badge} data-status={item.status}>{badge(item)}</span>
       </header>
 
+      {!specialist && waiting && publicAccess}
       {specialist && <ProfessionalRegulation item={item} region={region} />}
       {specialist && item.regulatoryNote && <p>{item.regulatoryNote}</p>}
       <Timeline stages={item.stages} />
@@ -357,13 +359,14 @@ function IngredientCard({ item, specialist, origin, region, id, checklist, check
   )
 }
 
-export default function IngredientProgressSection({ items, specialist, origin, region, showMatrix, heading = "Percorso dei principi attivi", checklist, checklistHref }: {
+export default function IngredientProgressSection({ items, specialist, origin, region, showMatrix, heading = "Percorso dei principi attivi", publicAccess, checklist, checklistHref }: {
   items: readonly IngredientProgress[]
   specialist: boolean
   origin?: [number, number]
   region?: string
   showMatrix?: boolean
   heading?: string
+  publicAccess?: ReactNode
   checklist?: ReactNode
   checklistHref?: string
 }) {
@@ -385,7 +388,7 @@ export default function IngredientProgressSection({ items, specialist, origin, r
   const cardId = `${titleId}-card`
   const checkKey = JSON.stringify([active.id, region])
   const card = <IngredientCard key={active.id} id={cardId} item={active.item} specialist={specialist} origin={origin} region={region}
-    checklist={checklist} checklistHref={checklistHref} checked={checked[checkKey] ?? []} onCheck={toggleCheck} />
+    checklist={checklist} checklistHref={checklistHref} checked={checked[checkKey] ?? []} onCheck={toggleCheck} publicAccess={publicAccess} />
 
   function toggleCheck(index: number) {
     setChecked((previous) => {

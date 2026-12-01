@@ -1,8 +1,9 @@
 /* Filo Verde · sistema grafico.
-   Un solo carattere (Atkinson Hyperlegible), verde farmacia vivace, superfici chiare e morbide,
+   Bricolage Grotesque e modalità ad alta leggibilità, superfici chiare e morbide,
    movimento leggero che si spegne con «riduci movimento». Contrasti WCAG AA verificati. */
 :root {
   color-scheme: light;
+  --font-interface: var(--font-bricolage);
   --bg: #ffffff;
   --surface: #f3f7f5;
   --tint: #e8f6ef;
@@ -38,8 +39,8 @@
 /* Base */
 * { box-sizing: border-box; }
 html { font-size: 112.5%; scroll-padding-top: 6rem; scroll-behavior: smooth; }
-html[data-easy="on"] { font-size: 157.5%; }
-body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 1rem/1.6 var(--font-sans), system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+html[data-easy="on"] { font-size: 157.5%; --font-interface: var(--font-sans); }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 1rem/1.6 var(--font-interface), system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 main { flex: 1 0 auto; }
 main:focus { outline: none; }
 h1, h2, h3, p, ul, ol, figure { margin: 0; }
@@ -269,8 +270,8 @@ details > summary { cursor: pointer; }
 .check-box { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border: 2px solid var(--field); border-radius: .5rem; background: var(--bg); color: transparent; transition: all .2s var(--ease); }
 .check strong { display: block; }
 .check small { display: block; color: var(--muted); }
-.check[data-done] { background: var(--tint); border-color: var(--primary); }
-.check[data-done] .check-box { border-color: var(--primary); background: var(--primary); color: #fff; transform: scale(1.06); }
+.check:is([data-done], :has(input:checked)) { background: var(--tint); border-color: var(--primary); }
+.check:is([data-done], :has(input:checked)) .check-box { border-color: var(--primary); background: var(--primary); color: #fff; transform: scale(1.06); }
 .info-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .info-cards li { display: grid; gap: .5rem; align-content: start; padding: 1.4rem; border-radius: var(--radius-xl); background: var(--surface); border: 1px solid var(--line); }
 .info-cards p { color: var(--muted); }
