@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start -H 127.0.0.1 -p 3200",
     "check": "tsc --noEmit",
+    "prepare": "git config core.hooksPath .githooks || exit 0",
     "test": "node --test --experimental-strip-types tests/*.test.ts"
   },
   "dependencies": {

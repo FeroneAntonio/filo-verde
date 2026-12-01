@@ -1,0 +1,37 @@
+#!/bin/sh
+# Filo Verde · commit-msg
+# Il progetto non vuole assistenti AI tra gli autori dei commit (richiesta di Antonio).
+# Toglie dal messaggio le righe «Co-authored-by» che puntano a un assistente e le firme
+# automatiche («Generated with Claude Code» e simili). I co-autori umani restano.
+# Il commit non viene bloccato: il messaggio viene ripulito e l'esito è scritto su stderr.
+
+file="$1"
+[ -f "$file" ] || exit 0
+
+# Nomi e indirizzi tipici degli assistenti. Per aggiungerne uno basta una parola in questo elenco.
+assistants='claude|anthropic|copilot|codex|chatgpt|openai|gpt-?[0-9]|gemini|cursor|codeium|windsurf|aider|devin|tabnine|amazon ?q|bard|\[bot\]'
+
+tmp="$(mktemp)" || exit 0
+removed=0
+
+while IFS= read -r line || [ -n "$line" ]; do
+  lower="$(printf '%s' "$line" | tr '[:upper:]' '[:lower:]')"
+  case "$lower" in
+    co-authored-by:*|co-developed-by:*|generated-by:*|assisted-by:*)
+      if printf '%s' "$lower" | grep -Eq "$assistants"; then
+        removed=$((removed + 1)); continue
+      fi ;;
+    *generated\ with*claude*|*generated\ with*codex*|*generated\ with*copilot*|*generated\ with*cursor*|*generated\ with*gemini*)
+      removed=$((removed + 1)); continue ;;
+  esac
+  printf '%s\n' "$line" >> "$tmp"
+done < "$file"
+
+if [ "$removed" -gt 0 ]; then
+  # Toglie le righe vuote lasciate in fondo dalle firme rimosse.
+  sed -e :a -e '/^[[:space:]]*$/{$d;N;ba' -e '}' "$tmp" | cat -s > "$file"
+  echo "commit-msg: tolte $removed righe che attribuivano il commit a un assistente AI (vedi CONTESTO.md)." >&2
+fi
+
+rm -f "$tmp"
+exit 0

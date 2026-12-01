@@ -64,6 +64,7 @@ Prima di dichiarare finito un lavoro: `npm run check` e `npm test` verdi.
 - Commit piccoli e tematici, formato `tipo: descrizione` (`feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `ci`). Un commit = un'idea. Mai un unico commit enorme.
 - Dati immutabili, niente mutazioni, funzioni piccole, niente `console.log` lasciati.
 - Non committare `.env*`, segreti, `.idea/`.
+- **Nessun assistente AI come co-autore.** Niente `Co-Authored-By` né «Generated with…» nei commit. L'hook `.githooks/commit-msg` toglie queste righe da solo; si attiva con `npm install` (script `prepare`) oppure a mano con `git config core.hooksPath .githooks`. Se la tua AI aggiunge la firma, l'hook la ripulisce: non aggirarlo.
 - `AGENTS.md` contiene un blocco gestito da `next dev` (tra i marcatori `BEGIN/END:nextjs-agent-rules`): non modificarlo, scrivi fuori dai marcatori.
 
 ## Come si mantiene questo file
@@ -78,7 +79,8 @@ Non rimandare: un contesto non pushato è un contesto che le altre AI non vedono
 - Il catalogo dati è stato consegnato ma **non ancora integrato**: gli indici, la ricerca `/api/cerca`, le pagine voce e «Trova la tua ASL» sono nella lista operativa di `docs/CONTESTO.md`.
 - Dal catalogo **non mostrare** i 2 indicatori sugli screening oncologici (verifica pendente) né liste di principi attivi per il diabete di tipo 2 (sembrerebbe terapia suggerita).
 - Le patologie guidate oggi sono 6 (demo). Aggiungerne richiede `lib/conditions.ts` + rigenerare lo snapshot.
-- **Niente co-autore dell'assistente nei commit** (richiesta di Antonio): nessuna riga `Co-Authored-By`.
+- **Niente co-autore dell'assistente nei commit** (richiesta di Antonio): garantito dall'hook `.githooks/commit-msg` (vedi Convenzioni).
 
 ## Registro
+- 2026-12-01 — `nuovo-main` è diventato `main` (force-push); la vecchia storia resta nel branch locale `backup-main-prima-riscrittura` di chi l'ha creato. Chi aveva cloni: `git fetch && git reset --hard origin/main`. Aggiunto l'hook anti co-autore AI.
 - 2026-12-01 — Creato questo file. La storia git è stata riscritta in commit tematici su un branch destinato a diventare il nuovo `main`, poi riallineata con il lavoro di Antonio (rename, logo, catalogo, `docs/CONTESTO.md`).
