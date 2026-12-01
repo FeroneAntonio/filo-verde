@@ -6,6 +6,8 @@ import {
   type IndexedEntry, type SearchResult,
 } from "./catalog-types.ts"
 
+import { getSearchScenario } from "./search-orchestrator.ts"
+
 const derived = join(process.cwd(), "data", "derived")
 const cache = new Map<string, unknown>()
 
@@ -30,13 +32,17 @@ export function searchCatalog(query: string, kind?: CatalogKind, offset = 0, gro
     const prefix = row.terms[0].startsWith(term)
     if (!code && !exact && !prefix && !row.terms.some((value) => value.includes(term))) continue
     // Within each rank the build orders entries by source priority and then by title.
-    const rank = row.primaryCodes?.includes(term) ? 0 : code ? 1 : row.kind === "scheda" ? 2 : exact ? 3 : prefix ? 4 : 5
+    const scenarioMatch = row.id.startsWith("scenario:") && (exact || prefix)
+    const rank = scenarioMatch ? 0 : row.primaryCodes?.includes(term) ? 1 : code ? 2 : row.kind === "scheda" ? 3 : exact ? 4 : prefix ? 5 : 6
     hits.push({ row, rank })
   }
   const italian = new Set(hits.filter(({ row }) => row.kind === "principio").map(({ row }) => normalizeCatalog(row.title)))
-  const buckets: IndexedEntry[][] = Array.from({ length: 6 }, () => [])
+  const scenarioTitles = new Set(hits.filter(({ row }) => row.id.startsWith("scenario:"))
+    .map(({ row }) => `${row.kind}:${normalizeCatalog(row.title)}`))
+  const buckets: IndexedEntry[][] = Array.from({ length: 7 }, () => [])
   for (const { row, rank } of hits) {
     if (row.kind === "ema" && italian.has(normalizeCatalog(row.title))) continue
+    if (!row.id.startsWith("scenario:") && scenarioTitles.has(`${row.kind}:${normalizeCatalog(row.title)}`)) continue
     counts[row.kind]++
     if (kind && row.kind !== kind) continue
     if (group && !(catalogGroups[group] as readonly CatalogKind[]).includes(row.kind)) continue
@@ -63,7 +69,9 @@ export function catalogDetail(id: string) {
     orpha: "orphanet", iss: "issalute", "istat-icd10-2005": "istat",
     icd11: "icd11", "aifa-pa": "principio", ema: "ema",
   }
-  const kind = id.includes(":") ? kindByPrefix[id.split(":")[0]] : "scheda"
+  const scenario = getSearchScenario(id)
+  const kind = scenario ? (scenario.searchType === "CONDITION" ? "scheda" : "principio")
+    : id.includes(":") ? kindByPrefix[id.split(":")[0]] : "scheda"
   if (!kind || !kinds.includes(kind)) return
   const entries = read<Record<string, CatalogDetail>>(`details/${kind}`)
   return Object.hasOwn(entries, id) ? entries[id] : undefined

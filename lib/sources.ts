@@ -9,7 +9,7 @@ export const sources = {
   ricerca: { name: "La ricerca siamo noi · Accademia dei Pazienti", href: "https://laricercasiamonoi.accademiadeipazienti.org/" },
   ema: { name: "EMA · Come si autorizza un medicinale", href: "https://www.ema.europa.eu/en/about-us/what-we-do/authorisation-medicines" },
   aifa: { name: "AIFA · Liste dei farmaci", href: "https://www.aifa.gov.it/liste-dei-farmaci" },
-  efpia: { name: "EFPIA · Patients W.A.I.T. Indicator 2025", href: "https://www.efpia.eu/media/mnfdwzax/efpia-patients-wait-indicator-2025.pdf" },
+  efpia: { name: "EFPIA · Patients W.A.I.T. Indicator 2025", href: "https://www.efpia.eu/media/mnfdwzax/efpia-patients-wait-indicator-2025.pdf#page=18" },
   early: { name: "AIFA · Accesso precoce", href: "https://www.aifa.gov.it/accesso-precoce-uso-off-label" },
   law648: { name: "AIFA · Legge 648/1996", href: "https://www.aifa.gov.it/legge-648-96" },
   compassionate: { name: "AIFA · Uso compassionevole", href: "https://www.aifa.gov.it/farmaci-a-uso-compassionevole" },

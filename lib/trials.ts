@@ -6,7 +6,16 @@
  */
 export type Phase = "EARLY_PHASE1" | "PHASE1" | "PHASE2" | "PHASE3" | "PHASE4" | "NA"
 export type Centre = { facility: string; city: string; country: string; recruiting: boolean; status?: string }
-export type Study = { id: string; phases: Phase[]; type: "INTERVENTIONAL" | "OBSERVATIONAL" | string; start?: string; centres: Centre[] }
+export type Study = {
+  id: string
+  phases: Phase[]
+  type: string
+  start?: string
+  overallStatus?: string
+  centres: Centre[]
+  europeanCentres?: Centre[]
+}
+export type TrialSearchType = "CONDITION" | "MOLECULE"
 export type TrialReport = {
   condition: string
   fetchedAt: string
@@ -17,7 +26,16 @@ export type TrialReport = {
 }
 
 const API = "https://clinicaltrials.gov/api/v2/studies"
-const FIELDS = "NCTId,Phase,StudyType,StartDate,LocationFacility,LocationCity,LocationCountry,LocationStatus"
+const FIELDS = "NCTId,Phase,StudyType,StartDate,OverallStatus,LocationFacility,LocationCity,LocationCountry,LocationStatus"
+
+const europeanLocationNames: Record<string, string> = {
+  Austria: "Austria", Belgium: "Belgio", Bulgaria: "Bulgaria", Croatia: "Croazia", Cyprus: "Cipro",
+  Czechia: "Cechia", "Czech Republic": "Cechia", Denmark: "Danimarca", Estonia: "Estonia", Finland: "Finlandia",
+  France: "Francia", Germany: "Germania", Greece: "Grecia", Hungary: "Ungheria", Ireland: "Irlanda",
+  Latvia: "Lettonia", Lithuania: "Lituania", Luxembourg: "Lussemburgo", Malta: "Malta", Netherlands: "Paesi Bassi",
+  Poland: "Polonia", Portugal: "Portogallo", Romania: "Romania", Slovakia: "Slovacchia", Slovenia: "Slovenia",
+  Spain: "Spagna", Sweden: "Svezia",
+}
 
 export const europeCountries: { country: string; italian: string }[] = [
   { country: "Germany", italian: "Germania" },
@@ -30,7 +48,7 @@ export const europeCountries: { country: string; italian: string }[] = [
 type RawStudy = {
   protocolSection: {
     identificationModule: { nctId: string }
-    statusModule?: { startDateStruct?: { date?: string } }
+    statusModule?: { startDateStruct?: { date?: string }; overallStatus?: string }
     designModule?: { studyType?: string; phases?: string[] }
     contactsLocationsModule?: { locations?: { facility?: string; city?: string; country?: string; status?: string }[] }
   }
@@ -44,32 +62,43 @@ export const cityName = (city: string) => italianCity[city] ?? city
 
 export function normalizeStudy(raw: RawStudy): Study {
   const p = raw.protocolSection
+  const centres: Centre[] = []
+  const europeanCentres: Centre[] = []
+  for (const { city, country, facility, status } of p.contactsLocationsModule?.locations ?? []) {
+    if (!city || !country) continue
+    const site = { facility: facility ?? "", city, recruiting: status === "RECRUITING", status }
+    if (country === "Italy") centres.push({ ...site, city: cityName(city), country: "Italia" })
+    else if (Object.hasOwn(europeanLocationNames, country)) {
+      europeanCentres.push({ ...site, country: europeanLocationNames[country] })
+    }
+  }
+
   return {
     id: p.identificationModule.nctId,
     phases: (p.designModule?.phases ?? ["NA"]) as Phase[],
     type: p.designModule?.studyType ?? "",
     start: p.statusModule?.startDateStruct?.date,
-    centres: (p.contactsLocationsModule?.locations ?? [])
-      .filter((l) => l.country === "Italy" && l.city)
-      .map((l) => ({
-        facility: l.facility ?? "", city: cityName(l.city!), country: "Italia",
-        recruiting: l.status === "RECRUITING", status: l.status,
-      })),
+    overallStatus: p.statusModule?.overallStatus,
+    centres,
+    europeanCentres: europeanCentres.length ? europeanCentres : undefined,
   }
 }
 
 async function call(params: Record<string, string>) {
-  const url = `${API}?${new URLSearchParams({ "filter.overallStatus": "RECRUITING", ...params })}`
+  const url = `${API}?${new URLSearchParams(params)}`
   const res = await fetch(url, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(8000) })
   if (!res.ok) throw new Error(`ClinicalTrials.gov ${res.status}`)
   return res.json() as Promise<{ studies: RawStudy[]; totalCount?: number }>
 }
 
-export async function fetchTrialReport(query: string): Promise<TrialReport> {
+export async function fetchTrialReport(query: string, searchType: TrialSearchType = "CONDITION"): Promise<TrialReport> {
+  const filter: Record<string, string> = searchType === "MOLECULE"
+    ? { "query.intr": query }
+    : { "query.cond": query, "filter.overallStatus": "RECRUITING" }
   const [italy, comparisons] = await Promise.all([
-    call({ "query.cond": query, "query.locn": "Italy", fields: FIELDS, pageSize: "40", countTotal: "true" }),
+    call({ ...filter, "query.locn": "Italy", fields: FIELDS, pageSize: "40", countTotal: "true" }),
     Promise.allSettled(europeCountries.map(({ country }) =>
-      call({ "query.cond": query, "query.locn": country, pageSize: "1", countTotal: "true", fields: "NCTId" }))),
+      call({ ...filter, "query.locn": country, pageSize: "1", countTotal: "true", fields: "NCTId" }))),
   ])
   return {
     condition: query,

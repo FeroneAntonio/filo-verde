@@ -1,8 +1,8 @@
-import { NextResponse } from "next/server"
-import snapshot from "@/data/snapshot.json"
-import { catalogDetail, catalogEditorial, studiesForEntry } from "@/lib/catalog"
-import { readCatalogRequest } from "@/lib/catalog-request"
-import { cityName, fetchTrialReport, type Centre, type Phase, type TrialReport } from "@/lib/trials"
+import snapshot from "../../../data/snapshot.json" with { type: "json" }
+import { catalogDetail, catalogEditorial, studiesForEntry } from "../../../lib/catalog.ts"
+import { readCatalogRequest } from "../../../lib/catalog-request.ts"
+import { getSearchScenario } from "../../../lib/search-orchestrator.ts"
+import { cityName, fetchTrialReport, type Centre, type Phase, type TrialReport } from "../../../lib/trials.ts"
 
 function recordedCentre(city: string, facility: string, status?: string | null): Centre {
   return {
@@ -12,26 +12,35 @@ function recordedCentre(city: string, facility: string, status?: string | null):
 }
 
 function json(body: TrialReport | { error: string }, status = 200) {
-  return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } })
+  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } })
 }
 
-/** Il registro riceve soltanto il termine di una scheda curata. */
+/** Al registro arriva soltanto il termine di uno scenario o una scheda in elenco chiuso. */
 export async function POST(request: Request) {
+  const contentType = request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase()
+  if (contentType !== "application/json") return json({ error: "Formato della richiesta non valido" }, 415)
+
   const body = await readCatalogRequest(request)
-  const id = body?.id
-  if (typeof id !== "string") return json({ error: "Patologia non disponibile" }, 400)
-  const sheet = catalogEditorial().schede.find((entry) => entry.id === id)
-  if (!sheet) return json({ error: "Patologia non disponibile" }, 400)
-  if (!sheet.trial_query_en) {
-    return json({ error: "Ricerca unica non disponibile per questa scheda" }, 400)
+  if (!body || Object.keys(body).length !== 1 || typeof body.id !== "string") {
+    return json({ error: "Identificativo di ricerca non valido" }, 400)
+  }
+  const { id } = body
+  const scenario = getSearchScenario(id)
+  if (scenario && scenario.status !== "CLINICAL_TRIAL_ONLY") {
+    return json({ error: "Ricerca studi non prevista per questa voce" }, 400)
   }
 
+  const sheet = scenario ? undefined : catalogEditorial().schede.find((entry) => entry.id === id)
+  const term = scenario?.enTerm ?? sheet?.trial_query_en
+  if (!term) return json({ error: "Ricerca unica non disponibile per questa voce" }, 400)
+
   try {
-    const report = await fetchTrialReport(sheet.trial_query_en)
-    return json(report)
+    return json(await fetchTrialReport(term, scenario?.searchType))
   } catch {
-    const fallback = (snapshot as Record<string, TrialReport>)[id]
-    const entry = catalogDetail(id)
+    const fallbackId = scenario?.id === "scenario:sla" ? "sla" : id
+    const fallbacks = snapshot as Record<string, TrialReport>
+    const fallback = Object.hasOwn(fallbacks, fallbackId) ? fallbacks[fallbackId] : undefined
+    const entry = catalogDetail(fallbackId)
     const archive = entry && studiesForEntry(entry)
     if (fallback) {
       const byId = new Map(archive?.studies.map((study) => [study.id, study]) ?? [])
@@ -63,7 +72,7 @@ export async function POST(request: Request) {
       return { id: study.id, phases: study.phases as Phase[], type: study.study_type, centres }
     })
     return json({
-      condition: sheet.trial_query_en,
+      condition: term,
       fetchedAt: archive.date,
       live: false,
       italy: italy.filter((study) => study.centres.length),

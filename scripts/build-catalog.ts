@@ -6,6 +6,8 @@ import {
   type CatalogKind, type CatalogTrial, type IndexedEntry,
 } from "../lib/catalog-types.ts"
 
+import { searchScenarios } from "../lib/search-orchestrator.ts"
+
 type SourceRow = {
   id: string
   name: string
@@ -76,6 +78,16 @@ const details: Record<CatalogKind, CatalogDetail[]> = {
     return name && /\p{L}/u.test(name) && !/^(?:not applicable|not available|n\/a|none|see )/iu.test(name)
       ? [entry("ema", { ...row, name })] : []
   }),
+}
+
+for (const scenario of searchScenarios) {
+  const kind = scenario.searchType === "CONDITION" ? "scheda" : "principio"
+  const equivalents = details[kind].filter((row) => normalizeCatalog(row.title) === normalizeCatalog(scenario.title))
+  const codes = [...new Set(equivalents.flatMap((row) => row.codes ?? []))]
+  details[kind].push({
+    id: scenario.id, kind, title: scenario.title, syn: [...scenario.synonyms], src: scenario.source,
+    codes: codes.length ? codes : undefined,
+  })
 }
 
 const atcNames = new Map(catalog.aifa_atc.map((row) => [row.code, normalizeCatalog(row.name)]))

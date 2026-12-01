@@ -127,7 +127,7 @@ export default function StatusSection({ resolution, hospitals, title, sheetId }:
               <Link className="button primary" href="/medico">Apri le checklist operative</Link>
             </div>
           ) : <>
-            <p>In Italia passano in media <strong>393 giorni</strong> dall’ok europeo alla disponibilità. Nel frattempo esistono <strong>canali legali di accesso anticipato</strong> che solo il medico può attivare. <a href={sources.efpia.href} target="_blank" rel="noopener noreferrer">Fonte: EFPIA · W.A.I.T. 2025</a></p>
+            <p>Per i medicinali autorizzati nel 2021–2024, il tempo mediano dall’autorizzazione europea alla disponibilità in Italia è stato di <strong>393 giorni</strong>. Nel frattempo esistono <strong>canali legali di accesso anticipato</strong> che solo il medico può attivare. <a href={sources.efpia.href} target="_blank" rel="noopener noreferrer">Fonte: EFPIA · W.A.I.T. 2025</a></p>
             <Centers hospitals={hospitals} origin={origin} regionCode={regionCode} title={`Dove chiedere una valutazione · ${centersTitle.toLowerCase()}`} />
             <Ask item={{ id: `stato-attesa-${title}`, label: title, question: `Ho visto nei registri ufficiali che per ${title} esistono opzioni approvate in Europa ma non ancora in Italia: esistono canali di accesso anticipato applicabili al mio caso?` }} />
           </>}

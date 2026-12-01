@@ -2,6 +2,7 @@
 // Uso: npm run snapshot
 import { rename, writeFile } from "node:fs/promises"
 import { catalogEditorial } from "../lib/catalog.ts"
+import { getSearchScenario } from "../lib/search-orchestrator.ts"
 import { fetchTrialReport, type TrialReport } from "../lib/trials.ts"
 
 const out: Record<string, TrialReport> = {}
@@ -11,6 +12,14 @@ for (const sheet of catalogEditorial().schede) {
   out[sheet.id] = { ...report, live: false }
   console.log(`${sheet.name}: ${report.italyTotal} studi in Italia, ${report.italy.length} con centri`)
 }
+const molecule = getSearchScenario("scenario:tominersen")
+if (!molecule || molecule.status !== "CLINICAL_TRIAL_ONLY" || !molecule.enTerm) {
+  throw new Error("Scenario tominersen non disponibile")
+}
+const report = await fetchTrialReport(molecule.enTerm, molecule.searchType)
+out[molecule.id] = { ...report, live: false }
+console.log(`${molecule.title}: ${report.italyTotal} studi in Italia, ${report.italy.length} con centri`)
+
 const draft = new URL(`../data/snapshot.${process.pid}.tmp`, import.meta.url)
 const destination = new URL("../data/snapshot.json", import.meta.url)
 await writeFile(draft, JSON.stringify(out))

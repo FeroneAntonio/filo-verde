@@ -4,7 +4,7 @@ export const catalogKinds = {
   orphanet: "Malattie rare (Orphanet)",
   istat: "Nomi italiani (Istat)",
   icd11: "Classificazione OMS",
-  principio: "Principi attivi in Italia (AIFA)",
+  principio: "Principi attivi",
   ema: "Medicinali autorizzati in UE (EMA)",
 } as const
 
@@ -80,6 +80,8 @@ export const sourceInfo: Readonly<Record<string, { label: string; url: string }>
   "who-icd11": { label: "OMS · ICD-11 MMS 2026-01", url: "https://icd.who.int/browse/2026-01/mms/en" },
   orphadata: { label: "Orphanet · Orphadata 2026", url: "https://www.orphacode.org/pack-nomenclature/" },
   "istat-icd10-2005": { label: "Istat · ICD-10 edizione 2005", url: "https://www.istat.it/classificazione/classificazione-statistica-internazionale-delle-malattie-e-dei-problemi-sanitari-correlati/" },
+  "aifa-emicrania": { label: "AIFA · Rimborsabilità nell’emicrania", url: "https://www.aifa.gov.it/en/-/modifica-registri-aimovig-ajovy-ed-emgality-emicrania-" },
+  ctgov: { label: "ClinicalTrials.gov · Registro pubblico", url: "https://clinicaltrials.gov/" },
   "aifa-pa": { label: "AIFA · Liste dei farmaci", url: "https://www.aifa.gov.it/liste-dei-farmaci" },
   "ema-medicines": { label: "EMA · Dati dei medicinali", url: "https://www.ema.europa.eu/en/medicines/download-medicine-data" },
 }

@@ -5,12 +5,14 @@ import { ArrowUpRight } from "lucide-react"
 import { catalogDetail, catalogEditorial, europeanTwin, searchCatalog, studiesForEntry } from "@/lib/catalog"
 import { catalogKinds, displayTitle, normalizeCatalog, type CatalogSource, type CatalogTrial } from "@/lib/catalog-types"
 import { cityName, locationStatus, phaseInfo, type Phase } from "@/lib/trials"
-import { Ask, Listen, SheetBar } from "@/app/ui"
+import { Ask, SheetBar } from "@/app/ui"
 import styles from "./page.module.css"
 import { PageHead } from "@/app/page-head"
 import TrackEntry from "@/app/track-entry"
 import { hospitals, resolveEntry } from "@/lib/regulatory"
 import StatusSection from "./status"
+import { getSearchScenario } from "@/lib/search-orchestrator"
+import ScenarioPage from "./scenario"
 
 type DetailPageProps = { params: Promise<{ id: string }> }
 
@@ -61,23 +63,27 @@ function CatalogStudy({ study }: { study: CatalogTrial }) {
   )
 }
 
-function entryFromSegment(segment: string) {
-  let id: string
+function decodeEntrySegment(segment: string) {
   try {
-    id = decodeURIComponent(segment)
+    return decodeURIComponent(segment)
   } catch {
-    return
+    return ""
   }
-  return catalogDetail(id)
 }
 
 export async function generateMetadata({ params }: DetailPageProps): Promise<Metadata> {
-  const entry = entryFromSegment((await params).id)
+  const id = decodeEntrySegment((await params).id)
+  const scenario = getSearchScenario(id)
+  if (scenario) return { title: scenario.title }
+  const entry = catalogDetail(id)
   return { title: entry ? displayTitle(entry.title) : "Voce del catalogo" }
 }
 
 export default async function CatalogEntryPage({ params }: DetailPageProps) {
-  const entry = entryFromSegment((await params).id)
+  const id = decodeEntrySegment((await params).id)
+  const scenario = getSearchScenario(id)
+  if (scenario) return <ScenarioPage key={scenario.id} scenario={scenario} />
+  const entry = catalogDetail(id)
   if (!entry) notFound()
 
   const editorial = catalogEditorial()
@@ -128,7 +134,6 @@ export default async function CatalogEntryPage({ params }: DetailPageProps) {
         <section className="card" aria-labelledby="voce-in-breve">
           <h2 id="voce-in-breve">{sheet ? "In parole semplici" : "Definizione di Orphanet"}</h2>
           {(sheet ? [introduction] : entry.definitions ?? []).map((text) => <p key={text}>{text}</p>)}
-          <Listen text={introduction} />
         </section>
       )}
 

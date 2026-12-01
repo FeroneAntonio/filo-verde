@@ -21,3 +21,55 @@
 .entry summary + ul {
   margin-block-start: .5rem;
 }
+
+.profileDetails {
+  padding: .35rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.profileDetails[open] {
+  padding-bottom: 1rem;
+}
+
+.scenarioList {
+  display: grid;
+  gap: .75rem;
+}
+
+.scenarioList > li {
+  display: grid;
+  gap: .2rem;
+  padding-inline-start: .75rem;
+  border-inline-start: 2px solid var(--tint-2);
+}
+
+.scenarioList a {
+  justify-self: start;
+}
+
+.countryCounts {
+  display: grid;
+  gap: .25rem;
+  margin: 0;
+}
+
+.countryCounts div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .25rem 1rem;
+  padding: .3rem .6rem;
+  background: var(--surface);
+}
+
+.countryCounts dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.checklistGroup {
+  display: grid;
+  gap: .4rem;
+}
