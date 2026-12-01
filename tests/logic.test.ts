@@ -4,7 +4,7 @@ import { checkAd } from "../lib/ad-check.ts"
 import { buildIcs, isValidDate } from "../lib/calendar.ts"
 import { checkDomain, quiz } from "../lib/content.ts"
 import { cityInRegion } from "../lib/conditions.ts"
-import { normalizeStudy, topPhase } from "../lib/trials.ts"
+import { fetchTrialReport, normalizeStudy, topPhase } from "../lib/trials.ts"
 
 test("annuncio con più segnali gravi → livello alto", () => {
   const r = checkAd("Capsule dimagranti senza ricetta, scrivimi su WhatsApp. Pago con ricarica.")
@@ -67,4 +67,18 @@ test("normalizzazione studio: solo centri italiani, fase più avanzata", () => {
   } })
   assert.equal(s.centres.length, 1)
   assert.equal(topPhase(s), "PHASE2")
+})
+
+
+test("la risposta italiana resta disponibile se un confronto UE fallisce", async (t) => {
+  t.mock.method(globalThis, "fetch", async (input: string) => {
+    const country = new URL(input).searchParams.get("query.locn")
+    if (country === "Germany") return new Response(null, { status: 429 })
+    return Response.json({ studies: [], totalCount: country === "Italy" ? 7 : 3 })
+  })
+  const report = await fetchTrialReport("Type 1 Diabetes Mellitus")
+  assert.equal(report.italyTotal, 7)
+  assert.equal(report.live, true)
+  assert.equal(report.europe.length, 4)
+  assert.ok(report.europe.every((country) => country.country !== "Germany" && country.total === 3))
 })

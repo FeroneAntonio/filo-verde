@@ -10,7 +10,7 @@ import { cityInRegion, regions, type Region } from "@/lib/conditions"
 import type { CatalogSheet, CatalogSource, ServicePath } from "@/lib/catalog-types"
 import { reminderKinds, travelDocuments } from "@/lib/content"
 import { buildIcs, isValidDate } from "@/lib/calendar"
-import { locationStatus, phaseInfo, topPhase, type Study, type TrialReport } from "@/lib/trials"
+import { europeCountries, locationStatus, phaseInfo, topPhase, type Study, type TrialReport } from "@/lib/trials"
 import { Ask, Listen, SheetBar, Source } from "../ui"
 import { useApp } from "../providers"
 import { Tabs } from "../tabs"
@@ -132,7 +132,7 @@ function Trials({ condition, region }: { condition: CatalogSheet; region: Region
   const sorted = region ? [...[...near].sort(byPhase), ...studies.filter((s) => !near.includes(s)).sort(byPhase)] : [...studies].sort(byPhase)
   const shown = all ? sorted : sorted.slice(0, 6)
   const max = Math.max(report.italyTotal, ...report.europe.map((e) => e.total), 1)
-  const date = new Date(report.fetchedAt).toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" })
+  const date = new Date(report.fetchedAt).toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Rome" })
   const countLabel = report.live || report.europe.length
     ? "studi in reclutamento con sedi in Italia"
     : "studi associati alla scheda con sedi in Italia"
@@ -141,7 +141,7 @@ function Trials({ condition, region }: { condition: CatalogSheet; region: Region
   return (
     <div className="stack">
       <p className={report.live ? "data-badge is-live" : "data-badge"}>
-        <span aria-hidden="true" />{report.live ? "ClinicalTrials.gov · risposta conservata fino a un’ora" : `ClinicalTrials.gov · dati salvati il ${date}`}
+        <span aria-hidden="true" />{report.live ? "ClinicalTrials.gov · risposta conservata fino a un’ora" : `Dati dell’istantanea del ${date} · Fonte: ClinicalTrials.gov`}
       </p>
 
       <div className="summary">
@@ -161,7 +161,9 @@ function Trials({ condition, region }: { condition: CatalogSheet; region: Region
             </li>
           ))}
         </ul>
-        <p className="fine">Studi in reclutamento con almeno un centro nel paese. Uno studio può avere centri in più paesi.</p>
+        <p className="fine">Studi in reclutamento con almeno un centro nel paese. Uno studio può avere centri in più paesi.
+          {report.live && report.europe.length < europeCountries.length && " Il confronto include i paesi per cui il registro ha restituito un dato."}
+        </p>
       </section>}
 
       <h2 className="section-h">Gli studi, in parole semplici</h2>

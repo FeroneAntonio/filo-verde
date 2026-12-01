@@ -66,9 +66,10 @@ async function call(params: Record<string, string>) {
 }
 
 export async function fetchTrialReport(query: string): Promise<TrialReport> {
-  const [italy, ...eu] = await Promise.all([
+  const [italy, comparisons] = await Promise.all([
     call({ "query.cond": query, "query.locn": "Italy", fields: FIELDS, pageSize: "40", countTotal: "true" }),
-    ...europeCountries.map((c) => call({ "query.cond": query, "query.locn": c.country, pageSize: "1", countTotal: "true", fields: "NCTId" })),
+    Promise.allSettled(europeCountries.map(({ country }) =>
+      call({ "query.cond": query, "query.locn": country, pageSize: "1", countTotal: "true", fields: "NCTId" }))),
   ])
   return {
     condition: query,
@@ -76,7 +77,10 @@ export async function fetchTrialReport(query: string): Promise<TrialReport> {
     live: true,
     italy: italy.studies.map(normalizeStudy).filter((s) => s.centres.length > 0),
     italyTotal: italy.totalCount ?? italy.studies.length,
-    europe: europeCountries.map((c, i) => ({ ...c, total: eu[i].totalCount ?? 0 })),
+    europe: comparisons.flatMap((result, index) => {
+      if (result.status !== "fulfilled" || typeof result.value.totalCount !== "number") return []
+      return [{ ...europeCountries[index], total: result.value.totalCount }]
+    }),
   }
 }
 

@@ -1,6 +1,6 @@
 // Salva un'istantanea datata dei dati pubblici di ClinicalTrials.gov: è il paracadute se la rete cade durante la demo.
 // Uso: npm run snapshot
-import { writeFile } from "node:fs/promises"
+import { rename, writeFile } from "node:fs/promises"
 import { catalogEditorial } from "../lib/catalog.ts"
 import { fetchTrialReport, type TrialReport } from "../lib/trials.ts"
 
@@ -11,4 +11,7 @@ for (const sheet of catalogEditorial().schede) {
   out[sheet.id] = { ...report, live: false }
   console.log(`${sheet.name}: ${report.italyTotal} studi in Italia, ${report.italy.length} con centri`)
 }
-await writeFile(new URL("../data/snapshot.json", import.meta.url), JSON.stringify(out))
+const draft = new URL(`../data/snapshot.${process.pid}.tmp`, import.meta.url)
+const destination = new URL("../data/snapshot.json", import.meta.url)
+await writeFile(draft, JSON.stringify(out))
+await rename(draft, destination)
