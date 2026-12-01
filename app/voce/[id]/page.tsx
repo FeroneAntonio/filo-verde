@@ -96,7 +96,7 @@ export default async function CatalogEntryPage({ params }: DetailPageProps) {
 
   return (
     <article className={`shell page ${styles.entry}`}>
-      <Link href="/cura" className="back"><ArrowLeft aria-hidden="true" size={18} /> Torna alla ricerca</Link>
+      <Link href="/cura#cerca-catalogo" className="back"><ArrowLeft aria-hidden="true" size={18} /> Torna alla ricerca</Link>
       <header className={styles.entryHeader}>
         <p className="kicker">{catalogKinds[entry.kind]}</p>
         <h1>{entry.title}</h1>

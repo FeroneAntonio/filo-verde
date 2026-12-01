@@ -127,7 +127,7 @@ button { cursor: pointer; }
 .region-field { display: grid; gap: .4rem; max-width: 30rem; font-weight: 700; }
 .region-field span { display: inline-flex; align-items: center; gap: .4rem; }
 .region-field small { font-weight: 400; color: var(--muted); }
-select, input, textarea { min-height: 3rem; padding: .5rem .9rem; border: 2px solid #9fb0a7; border-radius: .9rem; background: var(--card); }
+select, input, textarea { min-inline-size: 0; max-inline-size: 100%; min-height: 3rem; padding: .5rem .9rem; border: 2px solid #9fb0a7; border-radius: .9rem; background: var(--card); }
 textarea { resize: vertical; width: 100%; }
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .tiles li { animation: rise .45s var(--ease) both; animation-delay: calc(var(--i) * 60ms); }
@@ -203,7 +203,7 @@ textarea { resize: vertical; width: 100%; }
 .check[data-done] { background: var(--mint-2); }
 .check[data-done] .check-box { border-color: var(--green-2); background: var(--green-2); color: #fff; transform: scale(1.06); }
 .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
-.form-grid label, .field { display: grid; gap: .35rem; font-weight: 700; }
+.form-grid label, .field { min-width: 0; display: grid; gap: .35rem; font-weight: 700; }
 .info-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .info-cards li { display: grid; gap: .5rem; align-content: start; padding: 1.2rem; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); }
 .info-cards li > svg { color: var(--green); }

@@ -15,8 +15,12 @@ export default function CatalogSearch() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const pending = useRef<AbortController | null>(null)
+  const field = useRef<HTMLInputElement>(null)
 
-  useEffect(() => () => pending.current?.abort(), [])
+  useEffect(() => {
+    if (location.hash === "#cerca-catalogo") field.current?.focus({ preventScroll: true })
+    return () => pending.current?.abort()
+  }, [])
 
   async function search(term: string, filter: Filter = "", offset = 0) {
     pending.current?.abort()
@@ -57,7 +61,7 @@ export default function CatalogSearch() {
       <form className="catalog-form" onSubmit={submit} autoComplete="off">
         <label id="titolo-cerca" htmlFor="cerca-catalogo">Nome, sigla o codice</label>
         <div className="catalog-input">
-          <input id="cerca-catalogo" type="search" autoComplete="off" maxLength={120} required
+          <input id="cerca-catalogo" ref={field} type="search" autoComplete="off" maxLength={120} required
             placeholder="Es. diabete tipo 1" value={query} onChange={(event) => setQuery(event.target.value)} />
           <button type="submit" className="button primary"><Search aria-hidden="true" size={20} />Cerca</button>
         </div>
