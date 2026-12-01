@@ -22,7 +22,29 @@ export const teplizumabProgress = {
   regulatoryNote: "La determina citata classifica la confezione in C(nn). La valutazione europea per lo stadio 2 si basa su uno studio di fase 2. Il rimborso aggiornato va verificato presso AIFA.",
   emaDate: "2026-01-08",
   aifaDate: "2026-11-04",
-  completedClinicalPhases: [2],
+  timelineNote: "Le prime tre tappe documentano lo sviluppo della molecola. L’autorizzazione per lo stadio 2 si basa sullo studio di fase 2 TN-10. Lo studio di fase 3 PROTECT riguarda lo stadio 3 di recente esordio.",
+  stageEvidence: {
+    phase1: {
+      text: "Il dossier descrive lo studio PRV-031-004 di fase 1, condotto su volontari sani per confrontare due versioni di teplizumab.",
+      href: "https://www.ema.europa.eu/en/documents/assessment-report/teizeild-epar-public-assessment-report_en.pdf#page=161",
+      source: "EMA · Dossier di valutazione, studi clinici",
+    },
+    phase2: {
+      text: "TN-10 è lo studio di fase 2 su cui si basa l’autorizzazione europea per ritardare la progressione dallo stadio 2 allo stadio 3.",
+      href: "https://www.ema.europa.eu/en/documents/assessment-report/teizeild-epar-public-assessment-report_en.pdf#page=215",
+      source: "EMA · Studio TN-10",
+    },
+    phase3: {
+      text: "Lo studio di fase 3 PROTECT si è concluso nel 2023. Riguardava bambini e adolescenti con diabete di tipo 1 in stadio 3 di recente esordio.",
+      href: "https://clinicaltrials.gov/study/NCT03875729",
+      source: "ClinicalTrials.gov · NCT03875729",
+    },
+    aifa: {
+      text: "La determina italiana del 4 novembre 2026 documenta la classe C(nn) per la confezione citata. Lo stato aggiornato del rimborso SSN va verificato presso AIFA.",
+      href: teplizumabAifa.href,
+      source: teplizumabAifa.label,
+    },
+  },
   source: teplizumabAifa,
   professional: {
     aifa: teplizumabAifa,

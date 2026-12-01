@@ -111,11 +111,11 @@ function DateValue({ date }: { date: string }) {
   return /^\d{4}(?:-\d{2}){0,2}$/u.test(date) ? <time dateTime={date}>{dateLabel(date)}</time> : <>{date}</>
 }
 
-function Timeline({ stages }: { stages: IngredientStage[] }) {
+function Timeline({ stages, evidence }: { stages: IngredientStage[]; evidence: IngredientTimeline["stageEvidence"] }) {
   const panelId = useId()
   const [selected, setSelected] = useState<IngredientStageId>()
   const stage = stages.find((item) => item.id === selected)
-  const detail = stage && stageNotes[stage.id]
+  const detail = stage && { ...stageNotes[stage.id], ...evidence?.[stage.id] }
 
   return (
     <div className={styles.timeline}>
@@ -323,7 +323,8 @@ function IngredientCard({ item, specialist, origin, region, id, publicAccess, ch
       {!specialist && waiting && publicAccess}
       {specialist && <ProfessionalRegulation item={item} region={region} />}
       {specialist && item.regulatoryNote && <p>{item.regulatoryNote}</p>}
-      <Timeline stages={item.stages} />
+      <Timeline stages={item.stages} evidence={item.stageEvidence} />
+      {item.timelineNote && <p className="fine">{item.timelineNote}</p>}
 
       {item.evidenceNote && <p className="fine">{item.evidenceNote}</p>}
       {clinical && !item.phase && item.documentedPhase && <p className="fine">La fase riportata è documentata in altri studi del registro. Per questa voce non risulta una fase in reclutamento nei dati mostrati.</p>}

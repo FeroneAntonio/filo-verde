@@ -21,7 +21,8 @@ export type IngredientProgress = {
   demo?: boolean
   emaDate?: string
   aifaDate?: string
-  completedClinicalPhases?: readonly ClinicalPhase[]
+  stageEvidence?: Partial<Record<IngredientStageId, { text: string; href: string; source: string }>>
+  timelineNote?: string
   professional?: {
     aifa?: { label: string; href: string }
     ema?: { label: string; href: string }
@@ -148,7 +149,8 @@ function buildTimeline(item: IngredientProgress): IngredientTimeline {
   const phase = researchOnly ? researchPhase(anchorStudy) : undefined
   const documentedPhase = researchPhase(historicalStudy)
 
-  const completed = new Set(item.completedClinicalPhases)
+  const phases = [1, 2, 3] as const
+  const completed = new Set<ClinicalPhase>(phases.filter((phase) => item.stageEvidence?.[`phase${phase}`]))
   if (researchOnly) {
     for (const study of trials.filter((entry) => entry.overallStatus === "COMPLETED")) {
       for (const trialPhase of study.phases) {

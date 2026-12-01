@@ -1,4 +1,5 @@
 import { cityCoordinates, rankByDistance } from "../lib/geo.ts"
+import { teplizumabProgress } from "../lib/t1d-ingredients.ts"
 import { scenarioReferences } from "../lib/search-references.ts"
 import assert from "node:assert/strict"
 import { test } from "node:test"
@@ -160,7 +161,8 @@ test("la timeline riempie le fasi documentate e non deduce quelle mancanti", () 
   assert.deepEqual(research.stages.map(({ state }) => state), ["unknown", "complete", "current", "future", "future", "future"])
 
   const [pending] = buildIngredientProgress([{
-    inn: "b", status: "EMA_APPROVED_PENDING_IT", completedClinicalPhases: [2],
+    inn: "b", status: "EMA_APPROVED_PENDING_IT",
+    stageEvidence: { phase2: { text: "Fase conclusa", href: "https://example.test", source: "Registro di prova" } },
   }])[0].subgroups[0].molecules
   assert.deepEqual(pending.stages.map(({ state }) => state), ["unknown", "complete", "unknown", "complete", "current", "future"])
 })
@@ -177,4 +179,11 @@ test("i centri SLA più vicini cambiano con il comune del profilo", () => {
       assert.ok((ranked[index - 1].km ?? Infinity) <= (ranked[index].km ?? Infinity))
     }
   }
+})
+
+test("teplizumab mostra lo sviluppo clinico raggiunto e la tappa AIFA attuale", () => {
+  const [item] = buildIngredientProgress([teplizumabProgress])[0].subgroups[0].molecules
+  assert.deepEqual(item.stages.map(({ state }) => state), ["complete", "complete", "complete", "complete", "current", "future"])
+  assert.match(item.stageEvidence?.phase2?.text ?? "", /si basa l’autorizzazione/u)
+  assert.match(item.stageEvidence?.phase3?.text ?? "", /stadio 3 di recente esordio/u)
 })
