@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ClipboardList, Type } from "lucide-react"
+import { Logo } from "./logo"
 import { useApp } from "./providers"
 
 const links = [
@@ -17,7 +18,7 @@ export default function Header() {
   return (
     <header className="site-header">
       <div className="shell header">
-        <Link className="wordmark" href="/" aria-label="VIA CURA, pagina iniziale"><span className="logo" aria-hidden="true" />VIA CURA</Link>
+        <Link className="wordmark" href="/" aria-label="Filo Verde, pagina iniziale"><Logo size={30} />Filo Verde</Link>
         <nav aria-label="Sezioni">
           {links.map((l) => <Link key={l.href} href={l.href} aria-current={path.startsWith(l.href) ? "page" : undefined}>{l.label}</Link>)}
         </nav>

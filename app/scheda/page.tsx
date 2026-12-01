@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { ArrowLeft, Printer, Trash2 } from "lucide-react"
 import { consulted } from "@/lib/sources"
+import { Logo } from "../logo"
 import { useApp } from "../providers"
 import { Listen } from "../ui"
 
@@ -21,7 +22,7 @@ export default function Sheet() {
         <div className="row"><Listen text={all.join(" ")} label="Ascolta le domande" /><button type="button" className="button primary" onClick={() => window.print()}><Printer aria-hidden="true" size={20} />Stampa</button></div>
       </div>
       <article className="sheet">
-        <header className="sheet-head"><span><span className="logo" aria-hidden="true" />VIA CURA</span><span>Scheda per il medico</span></header>
+        <header className="sheet-head"><span><Logo size={24} />Filo Verde</span><span>Scheda per il medico</span></header>
         <div className="sheet-body">
           <h1>Domande da fare alla prossima visita</h1>
           {sheet.length === 0 && <p className="hint print-hide">Non hai ancora scelto domande. Vai su «Arrivare alla cura» e tocca «Chiedi al medico».</p>}
