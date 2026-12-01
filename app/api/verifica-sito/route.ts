@@ -1,5 +1,5 @@
 import { readCatalogRequest } from "@/lib/catalog-request"
-import { frenchRegistryCsv, frenchRegistryDomains } from "@/lib/pharmacy-registry"
+import { frenchRegistryCsv, frenchRegistryStatus } from "@/lib/pharmacy-registry"
 import { normalizeHostname } from "@/lib/site-check"
 
 function json(status: string, code = 200) {
@@ -12,12 +12,11 @@ export async function POST(request: Request) {
   if (!domain || body?.domain !== domain) return json("INPUT_NON_VALIDO", 400)
 
   try {
-    const result = await fetch(frenchRegistryCsv, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(6000) })
+    const result = await fetch(frenchRegistryCsv, { redirect: "error", next: { revalidate: 3600 }, signal: AbortSignal.timeout(6000) })
     if (!result.ok) return json("NON_DISPONIBILE", 503)
 
-    const domains = frenchRegistryDomains(await result.text())
-    if (!domains) return json("NON_DISPONIBILE", 503)
-    return json(domains.has(domain) ? "PRESENTE" : "NON_PRESENTE")
+    const status = frenchRegistryStatus(await result.text(), domain)
+    return json(status, status === "NON_DISPONIBILE" ? 503 : 200)
   } catch {
     return json("NON_DISPONIBILE", 503)
   }

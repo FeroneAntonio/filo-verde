@@ -8,6 +8,8 @@ import { fragmentSpans, maxPoints, scoreAd } from "@/lib/quiz-game"
 import { FiloProgress } from "../filo-progress"
 import { useApp } from "../providers"
 import { Source } from "../ui"
+import TrainingSite from "./training-site"
+import styles from "./training-site.module.css"
 
 const maximum = maxPoints(quiz)
 const noSelection: ReadonlySet<number> = new Set()
@@ -95,7 +97,7 @@ function AdReveal({ item, selected, heading, next, isLast }: {
   )
 }
 
-export default function Training() {
+function AdTraining() {
   const { track, progress } = useApp()
   const saved = progress.quiz && progress.quiz.answered < quiz.length ? progress.quiz : undefined
   const [index, setIndex] = useState(saved?.answered ?? 0)
@@ -177,5 +179,17 @@ export default function Training() {
         </div>
       )}
     </section>
+  )
+}
+
+export default function Training() {
+  return (
+    <div className="stack">
+      <TrainingSite />
+      <details className={styles.quiz}>
+        <summary>Allenati anche sugli annunci</summary>
+        <AdTraining />
+      </details>
+    </div>
   )
 }

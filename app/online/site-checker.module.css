@@ -1,0 +1,13 @@
+.resultStatus:empty {
+  position: absolute;
+}
+
+.resultTitle {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+}
+
+.resultTitle svg {
+  flex: none;
+}
