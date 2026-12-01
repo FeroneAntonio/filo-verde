@@ -13,7 +13,7 @@ const citizenServices: Service[] = [
   { href: "/cura", icon: Route, title: "Percorso di cura", text: "Dalla patologia agli studi aperti, fino alla visita.",
     items: ["Schede in parole semplici e studi clinici aperti", "La tua ASL, documenti e promemoria delle scadenze", "Domande per il medico in un PDF pronto"] },
   { href: "/online", icon: ShieldCheck, title: "Farmaci online sicuri", text: "Prima di comprare medicinali o integratori, un controllo.",
-    items: ["Controlla il testo di un annuncio", "Verifica un sito nel registro ufficiale", "Allenati a riconoscere i segnali"] },
+    items: ["Verifica un sito nel registro ufficiale", "Allenati con Smaschera l’annuncio"] },
 ]
 
 const proServices: Service[] = [

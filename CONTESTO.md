@@ -14,9 +14,9 @@ Pubblico: persone con poca dimestichezza digitale, anziani, famiglie, giovani. T
 ## Regole non negoziabili (vincoli del bando e del progetto)
 1. **Non commerciale.** Licenza PolyForm Noncommercial 1.0.0 (`LICENSE.md`). Nessun marchio, nessun nome commerciale: degli studi si mostrano fase, centri e identificativo, **mai titoli o promotori**.
 2. **Nessuna diagnosi.** I sintomi non vengono interpretati. Nessun consiglio su farmaci o dosaggi. Rimandi a medico, farmacista, SSN e 112 in ogni pagina.
-3. **Solo dati aperti o sintetici**, dichiarati come tali. Gli annunci del quiz e i domini `*-demo.test` sono inventati: nessun venditore o sito reale viene giudicato.
+3. **Solo dati aperti o sintetici**, dichiarati come tali. Gli annunci del quiz sono inventati. La verifica di un dominio reale consulta il registro ufficiale pertinente e riporta il perimetro del risultato, senza giudicare il venditore.
 4. **Privacy by default.** Nessuna registrazione, nessun cookie, nessun `localStorage`, nessun tracciamento. Lo stato (modalità facile, scheda del medico e gioco) vive solo in memoria (`app/providers.tsx`) e sparisce chiudendo la pagina. Il gioco sugli annunci funziona sul dispositivo.
-5. **Al registro esterno arriva solo un termine scelto da un elenco chiuso** (schede del catalogo, campo `trial_query_en`, o scenari verificati, campo `enTerm`). L’API `/api/studi` accetta via POST soltanto identificativi noti e risponde con `no-store`.
+5. **Al registro degli studi arriva solo un termine scelto da un elenco chiuso** (schede del catalogo, campo `trial_query_en`, o scenari verificati, campo `enTerm`). L’API `/api/studi` accetta via POST soltanto identificativi noti e risponde con `no-store`. Nella verifica del commercio online si usa il solo hostname: l’Italia apre la ricerca ufficiale del Ministero, per la Francia il server confronta il CSV del CNOP.
 6. **Il motore dei segnali non giudica il venditore**: elenca segnali, spiega perché, rimanda alle fonti ufficiali (`lib/ad-check.ts`). Regole deterministiche e spiegabili, niente LLM a runtime.
 7. **Accessibilità** è una funzione, non un extra: modalità facile (testo più grande), glossario, Atkinson Hyperlegible, target ≥ 48 px, tastiera, `prefers-reduced-motion`.
 8. **Ogni affermazione ha una fonte** (`lib/sources.ts`, mostrata con data di consultazione tramite il componente `Source`).
@@ -54,7 +54,7 @@ Invarianti da non rompere: ogni annuncio del quiz con `risky: true` deve produrr
 |---|---|
 | `/cura` | Ricerca nel catalogo per nome, codice, sinonimo o sigla. Il diabete di tipo 1 apre il percorso in evidenza. `/cura?scheda=diabete-1` apre la scheda guidata: studi dal registro, regione facoltativa, ASL, documenti, promemoria, domande per il medico. |
 | `/voce/[id]` | Fonte, data, eventuale definizione e studi associati da uno snapshot datato. Gli scenari di emicrania, SLA, brentuximab vedotin e tominersen hanno una scheda dedicata. L’iter italiano per una nuova indicazione di brentuximab vedotin è simulato. Le schede mostrano stato regolatorio, tempi documentati, mappa dei centri e confronto UE quando ci sono conteggi. |
-| `/online` | Verifica dei siti e gioco «Smaschera l’annuncio»: selezione di frammenti, spiegazione dei segnali del motore locale e avanzamento del filo solo in memoria. |
+| `/online` | Verifica dei siti nei registri ufficiali e gioco «Smaschera l’annuncio»: selezione di frammenti, spiegazione dei segnali del motore locale e avanzamento del filo solo in memoria. |
 | `/medico` | Checklist di accesso precoce con profilo professionista simulato. La demo non autentica professionisti sanitari. |
 | `/fonti` | Fonti istituzionali del catalogo e riferimenti citati nelle pagine, con data di consultazione. |
 | `/privacy` | Verifiche nel browser e descrizione di cosa resta sul dispositivo e cosa arriva al server. |
