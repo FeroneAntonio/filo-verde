@@ -7,6 +7,8 @@ La distanza tra una cura e chi ne ha bisogno ha due facce: **arrivare alla cura*
 ## Cosa fa
 
 ### Arrivare alla cura (Ultimo Miglio)
+- **Catalogo delle fonti sanitarie**: ricerca per nome, codice, sigla o sinonimo, con filtri e pagine voce che riportano fonte e data. Il diabete di tipo 1 apre il percorso guidato.
+- **Trova la tua ASL**: per comune, con il riferimento ai municipi dove necessario. Le corrispondenze ministeriali sono del 2024 e i recapiti del 2026.
 - **Studi aperti in tempo reale**: dati dal registro pubblico ClinicalTrials.gov. Mostra gli studi in reclutamento in Italia, i centri nella regione scelta e il confronto con 5 paesi europei. Le fasi sono spiegate in parole semplici.
 - **Le tappe di una cura**: dalla ricerca alla visita, passando per EMA, AIFA e le 21 sanità regionali, e i canali legali di accesso anticipato.
 - **Curarsi lontano da casa**: checklist dei documenti, cure fuori regione e nell’UE, **promemoria delle scadenze** (piano terapeutico, esenzioni, dispositivi) da aggiungere al calendario con un file .ics generato sul dispositivo.
@@ -17,18 +19,22 @@ La distanza tra una cura e chi ne ha bisogno ha due facce: **arrivare alla cura*
 - **Verifica un sito**: confronto con un elenco simulato (nessun sito reale viene giudicato) e i 3 passi per riconoscere il logo comune sul sito del Ministero.
 - **Allenati**: 6 annunci simulati per imparare a riconoscere i segnali, pensato per giovani e famiglie.
 
-### Per i medici
-I tre canali di accesso precoce (Legge 648/1996, uso compassionevole, Fondo AIFA 5%) presentati come checklist da spuntare, con documenti e contatti. La valutazione clinica resta del medico.
+### Vista pubblica e vista specialistica
+La vista pubblica per pazienti e caregiver offre spiegazioni, orientamento ai servizi e riferimenti ai registri degli studi. La vista specialistica per medici e operatori autorizzati prevede documentazione, procedure e maggiori dettagli sugli studi. Nel prototipo è un’anteprima pubblica. Prima di attivare accessi differenziati, il progetto definirà contenuti, funzioni e permessi per ruolo in base alla normativa vigente.
+
+Nell’anteprima, i tre canali di accesso precoce (Legge 648/1996, uso compassionevole, Fondo AIFA 5%) sono presentati come checklist da spuntare, con documenti e contatti. La valutazione clinica resta del medico.
+
+Il Fascicolo Sanitario Elettronico è operativo e il suo potenziamento è ancora in attuazione. Filo Verde offre orientamento ai servizi come strumento autonomo. [Ministero della Salute, attuazione del FSE](https://www.salute.gov.it/portale/pnrrsalute/dettaglioContenutiPNRRSalute.jsp?area=PNRR-Salute&id=5879&lingua=italiano&menu=investimenti)
 
 ## Accessibilità
-- **Modalità facile**: testo più grande del 40% e meno dettagli.
+- **Modalità facile**: testo più grande e meno dettagli.
 - **«Ascolta»** su ogni contenuto: sintesi vocale del browser, nessun audio lascia il dispositivo.
 - **Glossario** integrato per le parole difficili.
 - Carattere Atkinson Hyperlegible, pulsanti da almeno 48 px, contrasto alto, navigazione da tastiera, movimento ridotto rispettato.
 
 ## Privacy e sicurezza
 - Nessuna registrazione, nessun cookie, nessun tracciamento, nessun dato salvato nel browser.
-- Al registro degli studi arriva solo il nome inglese di una patologia, scelta da un elenco chiuso: il testo libero dell’utente non esce mai dal dispositivo.
+- Le ricerche nel catalogo e dei comuni sono inviate via POST al server di Filo Verde. L’app non registra il testo delle ricerche. Il testo degli annunci viene elaborato sul dispositivo. Al registro degli studi arriva solo un termine da un elenco chiuso.
 - Content Security Policy con nonce casuale per ogni richiesta, anti-iframe, nosniff, no-referrer, permessi del browser disattivati.
 - Pagina `/privacy` con controlli eseguiti dal vivo nel browser di chi la guarda.
 
@@ -40,14 +46,22 @@ Next.js 16 (App Router), React 19, TypeScript, CSS senza framework, icone Lucide
 
 ## Avvio
 
+Usa Node.js 24 e il lockfile del progetto.
+
 ```sh
-npm install
+npm ci
 npm run dev        # http://127.0.0.1:3200
 npm test           # test di logica: segnali d’allarme, calendario, domini, studi
-npm run build && npm start
+npm run build && npm start # http://127.0.0.1:3000
 ```
 
-Per aggiornare l’istantanea dei dati pubblici: `node --experimental-strip-types scripts/snapshot.ts`.
+In produzione, `npm start` ascolta sulla porta `PORT` se definita, altrimenti sulla 3000. Dietro un reverse proxy, configura TLS sulla URL pubblica. Il progetto usa le API server di Next.js e richiede un runtime Node.js.
+
+Atkinson Hyperlegible e Instrument Serif sono inclusi con le rispettive licenze SIL Open Font License in `app/fonts/`, così la build non deve contattare Google Fonts.
+
+Gli indici locali vengono generati da `data/fonte/` prima di avvio in sviluppo, build e test. Per rigenerarli a mano, esegui `npm run catalog`. I dati mantengono le condizioni delle singole fonti.
+
+Per aggiornare l’istantanea dei dati pubblici: `npm run snapshot`.
 
 ## Licenza
 [PolyForm Noncommercial 1.0.0](LICENSE.md): uso libero, escluso quello commerciale.

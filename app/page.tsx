@@ -50,8 +50,8 @@ export default function Home() {
 
       <section className="shell doctor-strip">
         <Stethoscope aria-hidden="true" size={28} strokeWidth={1.7} />
-        <p><strong>Sei un medico?</strong> Trovi i canali legali di accesso precoce con i passaggi da spuntare.</p>
-        <Link className="button" href="/medico">Area medici<ArrowRight aria-hidden="true" size={18} /></Link>
+        <p><strong>Due viste, due esigenze.</strong> Pazienti e caregiver trovano orientamento pubblico e fonti. Per gli operatori sanitari c’è un’anteprima con procedure e riferimenti specialistici.</p>
+        <Link className="button" href="/medico">Vista specialistica<ArrowRight aria-hidden="true" size={18} /></Link>
       </section>
     </>
   )

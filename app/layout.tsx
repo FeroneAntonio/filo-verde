@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { Atkinson_Hyperlegible, Instrument_Serif } from "next/font/google"
+import localFont from "next/font/local"
 import { headers } from "next/headers"
 import Link from "next/link"
 import Header from "./header"
@@ -7,8 +7,21 @@ import { Providers } from "./providers"
 import "./globals.css"
 
 // Atkinson Hyperlegible: carattere disegnato per la massima leggibilità, anche con ipovisione.
-const sans = Atkinson_Hyperlegible({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-sans" })
-const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-serif" })
+const sans = localFont({
+  src: [
+    { path: "./fonts/AtkinsonHyperlegible-Regular.ttf", weight: "400", style: "normal" },
+    { path: "./fonts/AtkinsonHyperlegible-Bold.ttf", weight: "700", style: "normal" },
+  ],
+  variable: "--font-sans",
+})
+const serif = localFont({
+  src: [
+    { path: "./fonts/InstrumentSerif-Regular.ttf", weight: "400", style: "normal" },
+    { path: "./fonts/InstrumentSerif-Italic.ttf", weight: "400", style: "italic" },
+  ],
+  variable: "--font-serif",
+  adjustFontFallback: "Times New Roman",
+})
 
 export const metadata: Metadata = {
   title: { default: "Filo Verde · Il filo che ti accompagna fino alla cura", template: "%s · Filo Verde" },

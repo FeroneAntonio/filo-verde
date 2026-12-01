@@ -19,7 +19,7 @@ export default function Sheet() {
     <div className="shell page">
       <div className="print-hide row-between">
         <Link className="back" href="/cura"><ArrowLeft aria-hidden="true" size={18} />Aggiungi altre domande</Link>
-        <div className="row"><Listen text={all.join(" ")} label="Ascolta le domande" /><button type="button" className="button primary" onClick={() => window.print()}><Printer aria-hidden="true" size={20} />Stampa</button></div>
+        <div className="row wrap"><Listen text={all.join(" ")} label="Ascolta le domande" /><button type="button" className="button primary" onClick={() => window.print()}><Printer aria-hidden="true" size={20} />Stampa</button></div>
       </div>
       <article className="sheet">
         <header className="sheet-head"><span><Logo size={24} />Filo Verde</span><span>Scheda per il medico</span></header>

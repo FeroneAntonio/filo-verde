@@ -13,9 +13,15 @@ export default function Doctor() {
   const channel = channels.find((c) => c.id === open)
   return (
     <div className="shell page">
-      <p className="kicker">Per i medici · area informativa</p>
+      <p className="kicker">Per i medici · anteprima specialistica</p>
       <h1>Accesso precoce, <em>passo per passo.</em></h1>
       <p className="lead">Spesso l’accesso precoce non parte perché la procedura è dispersa. Qui trovi i tre canali legali con passaggi da spuntare, documenti e contatti. La valutazione clinica resta tua.</p>
+
+      <section className="card" aria-labelledby="titolo-vista-specialistica">
+        <h2 id="titolo-vista-specialistica">Come saranno organizzati gli accessi</h2>
+        <p>La vista pubblica offre a pazienti e caregiver spiegazioni, riferimenti ai registri e indicazioni sui servizi. La vista specialistica è pensata per medici e operatori sanitari autorizzati, con procedure, documentazione e maggiori dettagli sugli studi clinici.</p>
+        <p>Questa pagina è un’anteprima pubblica. Prima di attivare accessi differenziati, definiremo quali dati e funzioni mostrare a ciascun ruolo in base alla normativa allora vigente.</p>
+      </section>
 
       <ul className="channel-grid">
         {channels.map((c, i) => {
@@ -46,7 +52,7 @@ export default function Doctor() {
               <button type="button" className="button" onClick={() => window.print()}><Printer aria-hidden="true" size={18} />Stampa</button>
             </div>
             <div className="meter" role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={count} aria-label="Avanzamento"><span style={{ "--p": count / items.length } as CSSProperties} /></div>
-            <p className="fine">{count} di {items.length} completati{count === items.length ? " · Pratica pronta per l’invio" : ""}</p>
+            <p className="fine">{count} di {items.length} completati{count === items.length ? " · Checklist completata" : ""}</p>
             <div className="case-grid">
               <div>
                 <h3><ClipboardCheck aria-hidden="true" size={20} />Passaggi</h3>

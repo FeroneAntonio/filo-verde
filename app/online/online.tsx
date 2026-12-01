@@ -1,12 +1,18 @@
 "use client"
 
-import { useState, type CSSProperties } from "react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { BadgeCheck, CircleAlert, CloudOff, Gamepad2, Info, MessageSquareWarning, MousePointerClick, RotateCcw, ScanSearch, ShieldCheck, ShieldX, ThumbsDown, ThumbsUp, TriangleAlert } from "lucide-react"
 import { checkAd, levelLabel, type AdResult } from "@/lib/ad-check"
 import { checkDomain, demoDomains, quiz, type DomainResult } from "@/lib/content"
 import { Listen, Source, Term } from "../ui"
+import { Tabs } from "../tabs"
 
-type Tab = "sito" | "annuncio" | "allenati"
+const tabs = [
+  { id: "annuncio", label: "Controlla un annuncio", icon: <MessageSquareWarning aria-hidden="true" size={20} /> },
+  { id: "sito", label: "Verifica un sito", icon: <ScanSearch aria-hidden="true" size={20} /> },
+  { id: "allenati", label: "Allenati", icon: <Gamepad2 aria-hidden="true" size={20} /> },
+] as const
+type Tab = (typeof tabs)[number]["id"]
 
 export default function Online() {
   const [tab, setTab] = useState<Tab>("annuncio")
@@ -16,18 +22,9 @@ export default function Online() {
       <h1>Prima di comprare, <em>un controllo.</em></h1>
       <p className="lead">In Italia online si possono vendere solo <Term name="Farmaco SOP/OTC">medicinali senza ricetta</Term>, e solo da venditori autorizzati. Sei annunci illeciti su dieci non vengono riconosciuti: ti aiutiamo a vederli.</p>
 
-      <div className="tabs" role="tablist" aria-label="Strumenti">
-        {([["annuncio", MessageSquareWarning, "Controlla un annuncio"], ["sito", ScanSearch, "Verifica un sito"], ["allenati", Gamepad2, "Allenati"]] as const).map(([id, Icon, label]) => (
-          <button key={id} type="button" role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`panel-${id}`} onClick={() => setTab(id)}>
-            <Icon aria-hidden="true" size={20} />{label}
-          </button>
-        ))}
-      </div>
-      <div className="tab-panel" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} key={tab}>
-        {tab === "annuncio" && <AdChecker />}
-        {tab === "sito" && <SiteChecker />}
-        {tab === "allenati" && <Training />}
-      </div>
+      <Tabs label="Strumenti" items={tabs} active={tab} onSelect={setTab}>
+        {(id, active) => active && (id === "annuncio" ? <AdChecker /> : id === "sito" ? <SiteChecker /> : <Training />)}
+      </Tabs>
     </div>
   )
 }
@@ -124,15 +121,30 @@ function Training() {
   const [index, setIndex] = useState(0)
   const [answer, setAnswer] = useState<boolean | null>(null)
   const [score, setScore] = useState(0)
+  const heading = useRef<HTMLHeadingElement | HTMLParagraphElement>(null)
+  const focusOnUpdate = useRef(false)
   const item = quiz[index]
   const finished = index >= quiz.length
+
+  useEffect(() => {
+    if (focusOnUpdate.current) {
+      focusOnUpdate.current = false
+      heading.current?.focus()
+    }
+  }, [answer, index])
+
+  function choose(value: boolean) {
+    focusOnUpdate.current = true
+    setAnswer(value)
+    if (value === item.risky) setScore((previous) => previous + 1)
+  }
 
   if (finished) {
     return (
       <section className="result" data-tone={score >= 5 ? "ok" : "info"}>
-        <h2><BadgeCheck aria-hidden="true" size={28} />Hai riconosciuto {score} annunci su {quiz.length}</h2>
+        <h2 ref={(node) => { heading.current = node }} tabIndex={-1}><BadgeCheck aria-hidden="true" size={28} />Hai riconosciuto {score} annunci su {quiz.length}</h2>
         <p>{score >= 5 ? "Ottimo occhio. Condividi l’allenamento con chi in famiglia compra online." : "I segnali sono facili da non vedere: per questo esiste questo allenamento. Riprova!"}</p>
-        <button type="button" className="button primary" onClick={() => { setIndex(0); setScore(0); setAnswer(null) }}><RotateCcw aria-hidden="true" size={20} />Ricomincia</button>
+        <button type="button" className="button primary" onClick={() => { focusOnUpdate.current = true; setIndex(0); setScore(0); setAnswer(null) }}><RotateCcw aria-hidden="true" size={20} />Ricomincia</button>
         <div className="sources"><Source id="fakes" /></div>
       </section>
     )
@@ -142,7 +154,7 @@ function Training() {
   const signals = checkAd(item.text).signals
   return (
     <div className="stack">
-      <p className="row-between"><span className="kicker">Annuncio {index + 1} di {quiz.length} · simulato</span><span className="progress-pill">Punteggio {score}</span></p>
+      <p className="row-between" ref={answer === null ? (node) => { heading.current = node } : undefined} tabIndex={-1}><span className="kicker">Annuncio {index + 1} di {quiz.length} · simulato</span><span className="progress-pill">Punteggio {score}</span></p>
       <article className="ad" aria-label={`Annuncio simulato: ${item.channel}`}>
         <span className="ad-channel">{item.channel}</span>
         <p>{item.text}</p>
@@ -151,15 +163,15 @@ function Training() {
       {answer === null ? (
         <div className="answer-row">
           <p className="answer-q">Ci sono segnali d’allarme?</p>
-          <button type="button" className="button danger" onClick={() => { setAnswer(true); if (item.risky) setScore(score + 1) }}><ThumbsDown aria-hidden="true" size={22} />Sì, non mi fido</button>
-          <button type="button" className="button ok" onClick={() => { setAnswer(false); if (!item.risky) setScore(score + 1) }}><ThumbsUp aria-hidden="true" size={22} />No, sembra sicuro</button>
+          <button type="button" className="button danger" onClick={() => choose(true)}><ThumbsDown aria-hidden="true" size={22} />Sì, non mi fido</button>
+          <button type="button" className="button ok" onClick={() => choose(false)}><ThumbsUp aria-hidden="true" size={22} />No, sembra sicuro</button>
         </div>
       ) : (
         <section className="result" data-tone={correct ? "ok" : "warn"} role="status">
-          <h2>{correct ? "Giusto!" : "Attenzione"}</h2>
+          <h2 ref={(node) => { heading.current = node }} tabIndex={-1}>{correct ? "Giusto!" : "Attenzione"}</h2>
           <p>{item.lesson}</p>
           {signals.length > 0 && <ul className="tags">{signals.map((s) => <li key={s.id}>{s.title}</li>)}</ul>}
-          <button type="button" className="button primary" onClick={() => { setIndex(index + 1); setAnswer(null) }}>{index + 1 < quiz.length ? "Prossimo annuncio" : "Vedi il risultato"}</button>
+          <button type="button" className="button primary" onClick={() => { focusOnUpdate.current = true; setIndex(index + 1); setAnswer(null) }}>{index + 1 < quiz.length ? "Prossimo annuncio" : "Vedi il risultato"}</button>
         </section>
       )}
     </div>
