@@ -75,7 +75,7 @@ Prima di dichiarare finito un lavoro: `npm run check` e `npm test` verdi.
 Non rimandare: un contesto non pushato è un contesto che le altre AI non vedono. Non metterci cronaca di lavoro né cose già ovvie dal codice: solo ciò che cambia il modo di lavorare.
 
 ## Stato noto e debiti
-- Il rename a Filo Verde è completo nel codice. Restano il nome della cartella locale e `name` in `package.json` (`via-cura`), voluti. Il repository GitHub è `FeroneAntonio/filo-verde` (GitHub reindirizza il vecchio `via-cura`).
+- Il rename a Filo Verde è completo nel codice. Resta solo il nome della cartella locale (`via-cura`), voluto. `package.json` e `package-lock.json` si chiamano `filo-verde`. Il repository GitHub è `FeroneAntonio/filo-verde` (il vecchio `via-cura` viene reindirizzato): usa questo URL come `origin`.
 - Il catalogo dati è stato consegnato ma **non ancora integrato**: gli indici, la ricerca `/api/cerca`, le pagine voce e «Trova la tua ASL» sono nella lista operativa di `docs/CONTESTO.md`.
 - Dal catalogo **non mostrare** i 2 indicatori sugli screening oncologici (verifica pendente) né liste di principi attivi per il diabete di tipo 2 (sembrerebbe terapia suggerita).
 - Le patologie guidate oggi sono 6 (demo). Aggiungerne richiede `lib/conditions.ts` + rigenerare lo snapshot.
