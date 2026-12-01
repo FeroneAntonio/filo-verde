@@ -7,9 +7,9 @@ import { useApp } from "./providers"
 
 /* Identità e Ordini di prova: dati sintetici, dichiarati come tali. Nessuna credenziale reale. */
 const demoCitizens = [
-  { name: "Giulia Esposito", city: "Napoli", region: "Campania" },
-  { name: "Marco Bianchi", city: "Milano", region: "Lombardia" },
-  { name: "Anna Ferri", city: "Bari", region: "Puglia" },
+  { name: "Giulia Esposito", city: "Napoli", region: "Campania", domicile: { regionCode: "15", cap: "80138", lat: 40.8518, lng: 14.2681 } },
+  { name: "Marco Bianchi", city: "Milano", region: "Lombardia", domicile: { regionCode: "03", cap: "20121", lat: 45.4642, lng: 9.19 } },
+  { name: "Anna Ferri", city: "Bari", region: "Puglia", domicile: { regionCode: "16", cap: "70121", lat: 41.1171, lng: 16.8719 } },
 ]
 const orders = ["Roma", "Milano", "Napoli", "Torino", "Bologna", "Firenze", "Bari", "Palermo"]
 

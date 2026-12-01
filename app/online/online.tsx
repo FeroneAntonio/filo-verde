@@ -121,9 +121,12 @@ function AdChecker() {
 }
 
 function Training() {
-  const [index, setIndex] = useState(0)
+  const { track, progress } = useApp()
+  // Si riprende dal punto in cui ci si era fermati (finché la pagina resta aperta).
+  const saved = progress.quiz && progress.quiz.answered < progress.quiz.total ? progress.quiz : undefined
+  const [index, setIndex] = useState(saved?.answered ?? 0)
   const [answer, setAnswer] = useState<boolean | null>(null)
-  const [score, setScore] = useState(0)
+  const [score, setScore] = useState(saved?.score ?? 0)
   const heading = useRef<HTMLHeadingElement | HTMLParagraphElement>(null)
   const focusOnUpdate = useRef(false)
   const item = quiz[index]
@@ -136,7 +139,6 @@ function Training() {
     }
   }, [answer, index])
 
-  const { track } = useApp()
   function choose(value: boolean) {
     focusOnUpdate.current = true
     setAnswer(value)

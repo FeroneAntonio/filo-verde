@@ -116,3 +116,32 @@ const municipalities: AslMatch[] = catalog.min_asl_comuni_2024.map((row) => ({
 }))
 write("asl", municipalities)
 console.log(`Indice Filo Verde · ${search.length.toLocaleString("it-IT")} voci, ${municipalities.length.toLocaleString("it-IT")} relazioni comune–ASL.`)
+
+// Indice regolatorio per le quattro casistiche della voce: stato EMA, presenza nelle liste AIFA,
+// registri di monitoraggio, elenchi 648 e strutture pubbliche di ricovero. Solo campi pubblici del catalogo.
+type RawRegulatory = {
+  ema_medicinali_umani: { id: string; international_non_proprietary_name: string | null; name: string; mesh_topics?: string[]; medicine_status?: string | null; approval_date?: string | null; atc?: string | null }[]
+  aifa_principi_attivi: { name: string }[]
+  aifa_registri_indicizzati: { id: string; name: string; active_substance: string; monitoring_type: string; list_status: string; area?: string | null }[]
+  aifa_648_atti: { id: string; active_substance_index_label: string; gazzetta_ufficiale_reference?: string | null }[]
+  min_ricovero_pubbliche_2022: { id: string; name: string; region: string; region_code: string; municipality: string; province: string; hospital_type: string }[]
+  legami_clinici_documentali: { condition_id: string; sostanze: string[] }[]
+}
+const regulatory = catalog as unknown as RawRegulatory
+write("regulatory", {
+  ema: regulatory.ema_medicinali_umani
+    .filter((row) => row.international_non_proprietary_name || row.name)
+    .map((row) => ({
+      id: row.id, inn: row.international_non_proprietary_name ?? row.name, mesh: row.mesh_topics ?? [],
+      status: row.medicine_status ?? null, approved: row.approval_date ?? null, atc: row.atc ?? null,
+    })),
+  aifa: [...new Set(regulatory.aifa_principi_attivi.map((row) => normalizeCatalog(row.name)))],
+  registers: regulatory.aifa_registri_indicizzati.map((row) => ({
+    id: row.id, indication: row.name, substance: row.active_substance, type: row.monitoring_type, status: row.list_status, area: row.area ?? null,
+  })),
+  law648: regulatory.aifa_648_atti.map((row) => ({ id: row.id, substance: row.active_substance_index_label, gu: row.gazzetta_ufficiale_reference ?? null })),
+  links: regulatory.legami_clinici_documentali.map((row) => ({ condition: row.condition_id, substances: row.sostanze })),
+  hospitals: regulatory.min_ricovero_pubbliche_2022.map((row) => ({
+    id: row.id, name: row.name, region: row.region, regionCode: row.region_code, municipality: row.municipality, province: row.province, type: row.hospital_type,
+  })),
+})

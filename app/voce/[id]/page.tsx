@@ -9,6 +9,8 @@ import { Ask, Listen, SheetBar } from "@/app/ui"
 import styles from "./page.module.css"
 import { PageHead } from "@/app/page-head"
 import TrackEntry from "@/app/track-entry"
+import { hospitals, resolveEntry } from "@/lib/regulatory"
+import StatusSection from "./status"
 
 type DetailPageProps = { params: Promise<{ id: string }> }
 
@@ -91,6 +93,15 @@ export default async function CatalogEntryPage({ params }: DetailPageProps) {
   const ctis = editorial.fonti.find((source) => source.id === "ctis")
   const snapshot = isNomenclature ? undefined : studiesForEntry(entry)
   const twin = entry.kind === "principio" ? europeanTwin(entry.title) : undefined
+  // Le quattro casistiche: stato regolatorio, studi e centri, dai soli dati pubblici del catalogo.
+  const resolution = resolveEntry(entry, snapshot?.studies ?? [],
+    [
+      sheet?.trial_query_en,
+      entry.kind === "icd11" ? entry.title : undefined,
+      ...(entry.kind === "icd11" ? entry.syn ?? [] : []),
+      // Nomi inglesi OMS dei codici ICD-11 della scheda, per collegare i temi MeSH di EMA.
+      ...(sheet?.icd11_codes ?? []).map((code) => searchCatalog(code, "icd11").results[0]?.title),
+    ].filter((term): term is string => Boolean(term)))
   const title = displayTitle(entry.title)
   const codes = [...new Set([...(entry.code ? [entry.code] : []), ...(entry.codes ?? [])])]
   const introduction = sheet?.plain ?? entry.definitions?.[0]
@@ -135,6 +146,8 @@ export default async function CatalogEntryPage({ params }: DetailPageProps) {
       ) : (
         <p className="notice">Scheda divulgativa non disponibile per questa voce. Consulta la fonte ufficiale o chiedi al servizio che ti segue.</p>
       )}
+
+      <StatusSection resolution={resolution} hospitals={hospitals()} title={title} sheetId={sheet?.trial_query_en ? sheet.id : undefined} />
 
       <section className="card" aria-labelledby="voce-fonti">
         <h2 id="voce-fonti">Da dove viene questa voce</h2>

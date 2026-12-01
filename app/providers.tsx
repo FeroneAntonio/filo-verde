@@ -9,7 +9,9 @@ import { CircleCheck } from "lucide-react"
  */
 export type SheetItem = { id: string; label: string; question: string }
 /** Profilo dell'accesso simulato: solo in memoria, sparisce chiudendo la pagina. */
-export type Profile = { kind: "cittadino"; name: string; city: string; region: string } | { kind: "professionista"; order: string; number: string }
+/** Domicilio di prova: usato solo nel browser, per la regione e per ordinare i centri per distanza. */
+export type Domicile = { regionCode: string; cap: string; lat: number; lng: number }
+export type Profile = { kind: "cittadino"; name: string; city: string; region: string; domicile: Domicile } | { kind: "professionista"; order: string; number: string }
 /** Dove la persona si è fermata: serve ai riquadri «riprendi» della sua area. Solo in memoria. */
 export type Progress = {
   sheet?: { id: string; name: string; tab: "studi" | "tappe" | "viaggio" }

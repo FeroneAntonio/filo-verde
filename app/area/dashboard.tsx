@@ -3,8 +3,9 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import type { LucideIcon } from "lucide-react"
-import { ArrowRight, Check, ClipboardList, HeartHandshake, LogOut, Microscope, Route, ShieldCheck, Stethoscope, Users } from "lucide-react"
-import { DataSource } from "../data-source"
+import { ArrowRight, Building2, Check, ClipboardCheck, ClipboardList, Gamepad2, HeartHandshake, IdCard, LogOut, Microscope, Route, ShieldCheck, Stethoscope, Users } from "lucide-react"
+import { useEffect, useState } from "react"
+import type { AslMatch } from "@/lib/catalog-types"
 import { useApp } from "../providers"
 
 type Service = { href: string; icon: LucideIcon; title: string; text: string; items: string[] }
@@ -24,10 +25,41 @@ const proServices: Service[] = [
     items: ["ICD-11, Orphanet, Istat", "Principi attivi AIFA e nomenclatura EMA", "Studi in reclutamento con stato delle sedi"] },
 ]
 
-export default function Dashboard({ trials, trialsDate }: { trials: number; trialsDate: string }) {
-  const { profile, setProfile, sheet } = useApp()
+const sectionNames = { studi: "studi aperti", tappe: "le tappe di una cura", viaggio: "curarsi lontano da casa" } as const
+
+function Tile({ icon: Icon, label, value, detail, href, action }: { icon: LucideIcon; label: string; value: string; detail?: string; href: string; action: string }) {
+  return (
+    <Link className="dash-tile" href={href}>
+      <span className="dash-tile-icon" aria-hidden="true"><Icon size={20} /></span>
+      <span className="dash-tile-text">
+        <small>{label}</small>
+        <strong>{value}</strong>
+        {detail && <span>{detail}</span>}
+        <em>{action}<ArrowRight aria-hidden="true" size={15} /></em>
+      </span>
+    </Link>
+  )
+}
+
+export default function Dashboard() {
+  const { profile, setProfile, sheet, progress } = useApp()
   const router = useRouter()
+  const [asl, setAsl] = useState<{ name: string; phone: string | null } | null>(null)
+  const city = profile?.kind === "cittadino" ? profile.city : null
+
+  // La tua ASL: dal comune dell'identità di prova, con i recapiti del Ministero. Resta nel browser.
+  useEffect(() => {
+    if (!city) return
+    const request = new AbortController()
+    fetch("/api/asl", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q: city }), signal: request.signal })
+      .then((response) => response.ok ? response.json() as Promise<AslMatch[]> : [])
+      .then((matches) => { const match = matches[0]; if (match) setAsl({ name: match.office?.name ?? match.aslName, phone: match.office?.phone ?? null }) })
+      .catch(() => undefined)
+    return () => request.abort()
+  }, [city])
+
   if (!profile) return null
+  const quiz = progress.quiz
   const citizen = profile.kind === "cittadino"
   const services = citizen ? citizenServices : proServices
   const count = sheet.length
@@ -49,27 +81,34 @@ export default function Dashboard({ trials, trialsDate }: { trials: number; tria
         </button>
       </header>
 
-      <section className="dash-stats" aria-label="In sintesi">
-        {citizen && (
-          <Link className="dash-stat" href="/scheda">
-            <ClipboardList aria-hidden="true" size={24} />
-            <strong>{count}</strong>
-            <span>{count === 1 ? "domanda nella tua scheda" : "domande nella tua scheda"}</span>
-            <em>Apri e scarica il PDF<ArrowRight aria-hidden="true" size={16} /></em>
-          </Link>
-        )}
-        <div className="dash-stat">
-          <Microscope aria-hidden="true" size={24} />
-          <strong>{trials.toLocaleString("it-IT")}</strong>
-          <span>studi in reclutamento con sedi in Italia</span>
-          <DataSource name="ClinicalTrials.gov" href="https://clinicaltrials.gov/" date={`dati del ${trialsDate}`} />
-        </div>
-        <div className="dash-stat">
-          <HeartHandshake aria-hidden="true" size={24} />
-          <strong>393 giorni</strong>
-          <span>in media dall’ok europeo alla disponibilità in Italia</span>
-          <DataSource name="EFPIA · Patients W.A.I.T. 2025" href="https://www.efpia.eu/media/mnfdwzax/efpia-patients-wait-indicator-2025.pdf" />
-        </div>
+      <section className="dash-tiles" aria-label="In sintesi">
+        {citizen ? <>
+          <Tile icon={Building2} label="La tua ASL" value={asl ? asl.name : "Ricerca in corso…"}
+            detail={asl?.phone ? `Tel. ${asl.phone}` : asl ? `Comune di ${profile.city}` : undefined}
+            href="/cura?scheda=diabete-1&sezione=viaggio" action="Recapiti e documenti" />
+          <Tile icon={Route} label="Riprendi il percorso"
+            value={progress.sheet ? progress.sheet.name : "Cerca una patologia"}
+            detail={progress.sheet ? `Ultima sezione: ${sectionNames[progress.sheet.tab]}` : "Nel catalogo delle fonti ufficiali"}
+            href={progress.sheet ? `/cura?scheda=${progress.sheet.id}&sezione=${progress.sheet.tab}` : "/cura"}
+            action={progress.sheet ? "Torna alla scheda" : "Cerca nel catalogo"} />
+          <Tile icon={Gamepad2} label="Il tuo allenamento"
+            value={!quiz || quiz.answered === 0 ? "Riconosci gli annunci" : quiz.answered < quiz.total ? `${quiz.answered} di ${quiz.total} annunci` : `${quiz.score} su ${quiz.total} riconosciuti`}
+            detail={!quiz || quiz.answered === 0 ? "6 annunci simulati" : quiz.answered < quiz.total ? "Quiz in corso" : "Quiz completato"}
+            href="/online#allenati" action={!quiz || quiz.answered === 0 ? "Inizia il quiz" : quiz.answered < quiz.total ? "Continua il quiz" : "Riprova"} />
+          <Tile icon={ClipboardList} label="Domande per il medico" value={count === 0 ? "Nessuna" : `${count} ${count === 1 ? "domanda" : "domande"}`}
+            detail={count === 0 ? "Tocca «Chiedi al medico» nelle schede" : "Pronte nel PDF"} href="/scheda" action="Apri la scheda" />
+        </> : <>
+          <Tile icon={ClipboardCheck} label="Riprendi la checklist"
+            value={progress.checklist ? progress.checklist.title : "Nessuna checklist avviata"}
+            detail={progress.checklist ? `${progress.checklist.done} passaggi su ${progress.checklist.total} completati` : "Legge 648, uso compassionevole, Fondo 5%"}
+            href="/medico" action={progress.checklist ? "Riprendi" : "Avvia una checklist"} />
+          <Tile icon={Microscope} label="Ultima voce consultata"
+            value={progress.entry ? progress.entry.title : "Nessuna voce aperta"}
+            detail={progress.entry ? "Catalogo clinico" : "ICD-11, Orphanet, AIFA, EMA"}
+            href={progress.entry ? `/voce/${encodeURIComponent(progress.entry.id)}` : "/cura"} action={progress.entry ? "Torna alla voce" : "Apri il catalogo"} />
+          <Tile icon={IdCard} label="Il tuo profilo" value={`Ordine di ${profile.order}`} detail={`Iscrizione ${profile.number} (di prova)`}
+            href="/fonti" action="Fonti dei dati" />
+        </>}
       </section>
 
       <section className="stack" aria-labelledby="titolo-servizi">
