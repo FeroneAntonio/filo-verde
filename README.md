@@ -28,7 +28,7 @@ Il Fascicolo Sanitario Elettronico è operativo e il suo potenziamento è ancora
 
 ## Accessibilità
 - **Modalità facile**: testo più grande e meno dettagli.
-- **«Ascolta»** su ogni contenuto: sintesi vocale del browser, nessun audio lascia il dispositivo.
+- **«Ascolta»** sui contenuti quando il browser dispone di una voce italiana locale. La lettura avviene sul dispositivo.
 - **Glossario** integrato per le parole difficili.
 - Carattere Atkinson Hyperlegible, pulsanti da almeno 48 px, contrasto alto, navigazione da tastiera, movimento ridotto rispettato.
 
