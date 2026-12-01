@@ -105,6 +105,7 @@ Aggiorna questo file quando cambia una decisione, un vincolo, la struttura o un 
 - La vista pazienti e caregiver è pubblica. L’area specialistica è oggi un’anteprima. In un servizio operativo i permessi e i livelli di dettaglio saranno definiti per ruolo in base alla normativa vigente.
 
 ## Registro
+- 2026-12-01 — Aggiunta la specifica [GIOCO-SMASCHERA-ANNUNCIO.md](GIOCO-SMASCHERA-ANNUNCIO.md) per trasformare l’allenamento di `/online` in un gioco a frammenti con il filo del logo che si disegna. Non ancora implementata.
 - 2026-12-01 — Accesso simulato e profilo in memoria, area personale, menu per ruolo, autocompletamento del catalogo ed esportazione locale della scheda in PDF.
 - 2026-12-01 — Aggiornate la grafica e la navigazione del prototipo. Aggiunta la pagina pubblica delle fonti.
 - 2026-12-01 — Integrati il catalogo, i percorsi ASL e gli studi. Aggiornati privacy, accessibilità e comando di produzione.
