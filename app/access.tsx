@@ -1,0 +1,131 @@
+"use client"
+
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useRef, useState, type FormEvent } from "react"
+import { ArrowRight, CalendarCheck, ClipboardCheck, ClipboardList, Fingerprint, HeartHandshake, IdCard, LockKeyhole, MapPinned, Microscope, Stethoscope, Users, X } from "lucide-react"
+import { useApp } from "./providers"
+
+/* Identità e Ordini di prova: dati sintetici, dichiarati come tali. Nessuna credenziale reale. */
+const demoCitizens = [
+  { name: "Giulia Esposito", city: "Napoli", region: "Campania" },
+  { name: "Marco Bianchi", city: "Milano", region: "Lombardia" },
+  { name: "Anna Ferri", city: "Bari", region: "Puglia" },
+]
+const orders = ["Roma", "Milano", "Napoli", "Torino", "Bologna", "Firenze", "Bari", "Palermo"]
+
+type Kind = "cittadino" | "professionista"
+
+export default function Access() {
+  const { profile, setProfile } = useApp()
+  const router = useRouter()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [kind, setKind] = useState<Kind>("cittadino")
+  const [citizen, setCitizen] = useState(0)
+  const [order, setOrder] = useState(orders[0])
+  const [number, setNumber] = useState("")
+  const [error, setError] = useState("")
+
+  function open(next: Kind) {
+    setKind(next)
+    setError("")
+    dialog.current?.showModal()
+  }
+
+  function enter(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (kind === "cittadino") {
+      setProfile({ kind, ...demoCitizens[citizen] })
+      dialog.current?.close()
+      router.push("/cura")
+      return
+    }
+    if (!/^\d{4,6}$/u.test(number)) {
+      setError("Inserisci da 4 a 6 cifre. Nella simulazione ogni numero di questo formato è accettato.")
+      return
+    }
+    setProfile({ kind, order, number })
+    dialog.current?.close()
+    router.push("/medico")
+  }
+
+  return (
+    <section className="access" aria-labelledby="titolo-accesso">
+      <h2 id="titolo-accesso" className="access-title">Come vuoi entrare?</h2>
+      {profile && (
+        <p className="access-signed">
+          {profile.kind === "cittadino" ? `Accesso simulato come ${profile.name}` : `Accesso simulato come professionista · Ordine di ${profile.order}`}
+          <button type="button" onClick={() => setProfile(null)}>Esci</button>
+        </p>
+      )}
+      <div className="access-grid">
+        <article className="access-card is-citizen">
+          <span className="access-icon" aria-hidden="true"><Users size={34} /></span>
+          <h3>Sono un cittadino</h3>
+          <p>Paziente, familiare o caregiver.</p>
+          <ul className="access-list">
+            <li><Microscope aria-hidden="true" size={20} />Studi clinici aperti vicino a te</li>
+            <li><MapPinned aria-hidden="true" size={20} />La tua ASL, documenti e scadenze</li>
+            <li><ClipboardList aria-hidden="true" size={20} />Domande pronte per la visita</li>
+          </ul>
+          <button type="button" className="button primary" onClick={() => open("cittadino")}>
+            <Fingerprint aria-hidden="true" size={20} />Entra con SPID o CIE
+          </button>
+        </article>
+        <article className="access-card is-pro">
+          <span className="access-icon" aria-hidden="true"><Stethoscope size={34} /></span>
+          <h3>Sono un professionista sanitario</h3>
+          <p>Medico, farmacista o operatore della struttura.</p>
+          <ul className="access-list">
+            <li><HeartHandshake aria-hidden="true" size={20} />Canali di accesso precoce</li>
+            <li><ClipboardCheck aria-hidden="true" size={20} />Procedure e documenti AIFA</li>
+            <li><CalendarCheck aria-hidden="true" size={20} />Checklist da spuntare e stampare</li>
+          </ul>
+          <button type="button" className="button lime" onClick={() => open("professionista")}>
+            <IdCard aria-hidden="true" size={20} />Entra con il numero d’Ordine
+          </button>
+        </article>
+      </div>
+      <p className="access-note"><LockKeyhole aria-hidden="true" size={16} />Accesso simulato per la demo: nessuna credenziale reale, nessun dato salvato. <Link href="/cura">Continua senza accedere</Link></p>
+
+      <dialog ref={dialog} className="access-dialog" aria-labelledby="titolo-dialogo">
+        <form onSubmit={enter} className="stack">
+          <div className="row-between">
+            <h2 id="titolo-dialogo">{kind === "cittadino" ? "Identità digitale" : "Accesso professionista"}</h2>
+            <button type="button" className="access-close" onClick={() => dialog.current?.close()} aria-label="Chiudi">
+              <X aria-hidden="true" size={22} />
+            </button>
+          </div>
+          <p className="notice">Simulazione: non c’è collegamento a SPID, CIE o agli albi. In un servizio reale l’accesso passerebbe dai sistemi ufficiali.</p>
+          {kind === "cittadino" ? (
+            <fieldset className="identity">
+              <legend>Scegli un’identità di prova</legend>
+              {demoCitizens.map((item, index) => (
+                <label key={item.name} className="identity-option">
+                  <input type="radio" name="identita" checked={citizen === index} onChange={() => setCitizen(index)} />
+                  <span><strong>{item.name}</strong><small>{item.city} · {item.region}</small></span>
+                </label>
+              ))}
+              <p className="fine">Condivideremmo solo nome, comune e regione, per mostrarti i centri vicini. Restano in memoria finché non chiudi la pagina.</p>
+            </fieldset>
+          ) : (
+            <div className="stack">
+              <label className="field" htmlFor="ordine">Ordine provinciale
+                <select id="ordine" value={order} onChange={(event) => setOrder(event.target.value)}>
+                  {orders.map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </label>
+              <label className="field" htmlFor="iscrizione">Numero di iscrizione (di prova)
+                <input id="iscrizione" inputMode="numeric" autoComplete="off" maxLength={6} value={number} placeholder="Es. 12345"
+                  aria-invalid={error ? true : undefined} aria-describedby={error ? "errore-iscrizione" : undefined}
+                  onChange={(event) => { setNumber(event.target.value.replace(/\D/gu, "")); setError("") }} />
+              </label>
+              {error && <p id="errore-iscrizione" className="notice" role="alert">{error}</p>}
+            </div>
+          )}
+          <button type="submit" className="button primary">Autorizza e continua<ArrowRight aria-hidden="true" size={20} /></button>
+        </form>
+      </dialog>
+    </section>
+  )
+}

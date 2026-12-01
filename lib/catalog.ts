@@ -80,3 +80,9 @@ export function findAsl(query: string) {
   const exact = municipalities.filter((row) => name(row) === term || name(row).startsWith(`${term} (`))
   return exact.length ? exact : municipalities.filter((row) => name(row).startsWith(term)).slice(0, 20)
 }
+
+/** Numero di studi nell'istantanea del registro, con la data: serve ai numeri della home. */
+export function trialSnapshotSummary() {
+  const { date, studies } = read<{ date: string; studies: CatalogTrial[] }>("trials")
+  return { date, total: studies.length }
+}

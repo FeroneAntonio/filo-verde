@@ -82,14 +82,21 @@ export function Ask({ item, label = "Chiedi al medico" }: { item: SheetItem; lab
   )
 }
 
-/** Barra fissa con il numero di domande nella scheda. */
+/** Riquadro laterale con il numero di domande nella scheda per la visita. */
 export function SheetBar() {
   const { sheet } = useApp()
+  const count = sheet.length
   return (
-    <div className="sheet-bar">
-      <span className="sheet-count" aria-hidden="true"><ClipboardList size={22} />{sheet.length > 0 && <b>{sheet.length}</b>}</span>
-      <p><strong>La tua scheda per il medico</strong><span>{sheet.length === 0 ? "Tocca «Chiedi al medico» su ciò che ti interessa" : `${sheet.length} ${sheet.length === 1 ? "domanda" : "domande"} pronte`}</span></p>
+    <section className="sheet-bar" aria-labelledby="titolo-scheda-laterale">
+      <h2 id="titolo-scheda-laterale" className="aside-title sheet-count"><ClipboardList aria-hidden="true" size={22} />La tua scheda per il medico</h2>
+      <p><strong>{count === 0 ? "Nessuna domanda scelta" : `${count} ${count === 1 ? "domanda pronta" : "domande pronte"}`}</strong>
+        <span>Tocca «Chiedi al medico» su ciò che ti interessa: la domanda finisce qui, pronta da stampare.</span></p>
       <Link className="button primary" href="/scheda">Apri la scheda</Link>
-    </div>
+    </section>
   )
+}
+
+/** Elenco di fonti con titolo, sempre uguale in tutte le pagine. */
+export function Sources({ children }: { children: React.ReactNode }) {
+  return <div className="sources"><p className="sources-title">Fonti dei dati</p>{children}</div>
 }

@@ -63,3 +63,16 @@ export function normalizeCatalog(text: string) {
   return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
     .replace(/[’‘ʼ'`\p{Pd}]/gu, " ").replace(/\s+/gu, " ").trim()
 }
+
+/** Ente e dataset di provenienza di ogni voce di ricerca, mostrati accanto al risultato. */
+export const sourceLabels: Readonly<Record<string, string>> = {
+  "min-diabete-1": "Ministero della Salute",
+  "min-gestazionale": "Ministero della Salute",
+  "iss-diabete": "ISS · EpiCentro",
+  "iss-az": "ISS · ISSalute A–Z",
+  "who-icd11": "OMS · ICD-11 MMS 2026-01",
+  orphadata: "Orphanet · Orphadata 2026",
+  "istat-icd10-2005": "Istat · ICD-10 edizione 2005",
+  "aifa-pa": "AIFA · Liste dei farmaci",
+  "ema-medicines": "EMA · Dati dei medicinali",
+}

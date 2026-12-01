@@ -4,6 +4,7 @@ import { useState, type CSSProperties } from "react"
 import { Check, ClipboardCheck, FileText, HeartHandshake, Landmark, Phone, Play, Printer, Scale } from "lucide-react"
 import { channels } from "@/lib/content"
 import { Source } from "../ui"
+import { PageHead } from "../page-head"
 
 const icons = { l648: Scale, compassionevole: HeartHandshake, fondo5: Landmark } as const
 
@@ -13,9 +14,8 @@ export default function Doctor() {
   const channel = channels.find((c) => c.id === open)
   return (
     <div className="shell page">
-      <p className="kicker">Per i medici · anteprima specialistica</p>
-      <h1>Accesso precoce, <em>passo per passo.</em></h1>
-      <p className="lead">Spesso l’accesso precoce non parte perché la procedura è dispersa. Qui trovi i tre canali legali con passaggi da spuntare, documenti e contatti. La valutazione clinica resta tua.</p>
+      <PageHead current="Area professionisti" title={<>Accesso precoce, <em>passo per passo.</em></>}
+        lead="Spesso l’accesso precoce non parte perché la procedura è dispersa. Qui trovi i tre canali legali con passaggi da spuntare, documenti e contatti. La valutazione clinica resta tua." />
 
       <section className="card" aria-labelledby="titolo-vista-specialistica">
         <h2 id="titolo-vista-specialistica">Come saranno organizzati gli accessi</h2>

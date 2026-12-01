@@ -56,6 +56,7 @@ Invarianti da non rompere: ogni annuncio del quiz con `risky: true` deve produrr
 | `/voce/[id]` | Fonte, data, eventuale definizione e studi associati da uno snapshot datato. Principi attivi ed EMA sono solo nomenclatura. |
 | `/online` | Controllo locale degli annunci (medicinali, integratori o categoria non chiara), verifica dei siti nel registro del Ministero o nei registri UE con domini fittizi per la demo, quiz sui segnali d'allarme. |
 | `/medico` | Anteprima delle checklist di accesso precoce. Gli accessi differenziati per ruolo non esistono ancora. |
+| `/fonti` | Fonti istituzionali del catalogo e riferimenti citati nelle pagine, con data di consultazione. |
 | `/privacy` | Verifiche nel browser e descrizione di cosa resta sul dispositivo e cosa arriva al server. |
 
 ## Regole sui dati
@@ -101,6 +102,7 @@ Aggiorna questo file quando cambia una decisione, un vincolo, la struttura o un 
 - La vista pazienti e caregiver è pubblica. L’area specialistica è oggi un’anteprima. In un servizio operativo i permessi e i livelli di dettaglio saranno definiti per ruolo in base alla normativa vigente.
 
 ## Registro
+- 2026-12-01 — Aggiornate la grafica e la navigazione del prototipo. Aggiunta la pagina pubblica delle fonti.
 - 2026-12-01 — Integrati il catalogo, i percorsi ASL e gli studi. Aggiornati privacy, accessibilità e comando di produzione.
 - 2026-12-01 — Cronologia organizzata in commit tematici. Aggiunto l’hook che rimuove le attribuzioni automatiche ad assistenti.
 - 2026-12-01 — Creato questo file. La storia git è stata riscritta in commit tematici su un branch destinato a diventare il nuovo `main`, poi riallineata con il lavoro di Antonio (rename, logo, catalogo).

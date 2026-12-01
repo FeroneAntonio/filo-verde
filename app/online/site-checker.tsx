@@ -31,7 +31,7 @@ function SiteResult({ result }: { result: Exclude<DomainResult, { status: "INPUT
         <p>Per un sito reale, controlla il Logo Comune e l’indirizzo nel registro ufficiale.</p>
         <LogoSteps />
         <p>In caso di dubbi, chiedi a un farmacista o al medico. Per segnalazioni sulla vendita online, consulta le indicazioni di AIFA.</p>
-        <div className="sources"><Source id="ministry" /><Source id="emaRetailers" /><Source id="reportOnlineMedicines" /></div>
+        <div className="sources"><p className="sources-title">Fonti dei dati</p><Source id="ministry" /><Source id="emaRetailers" /><Source id="reportOnlineMedicines" /></div>
       </section>
     )
   }
@@ -97,7 +97,7 @@ export default function SiteChecker() {
         </form>
         <div aria-live="polite">{result && result.status !== "INPUT_NON_VALIDO" && <SiteResult result={result} />}</div>
       </section>
-      <div className="sources"><Source id="logo" /><Source id="falsifiedMedicinesDirective" /><Source id="dlgs17" /></div>
+      <div className="sources"><p className="sources-title">Fonti dei dati</p><Source id="logo" /><Source id="falsifiedMedicinesDirective" /><Source id="dlgs17" /></div>
     </div>
   )
 }

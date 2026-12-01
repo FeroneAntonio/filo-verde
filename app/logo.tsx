@@ -1,20 +1,23 @@
 /**
- * Il marchio di Filo Verde: un filo che entra da fuori e percorre il perimetro di una croce.
- * La croce non è piena: è il percorso che la disegna. Si traccia una volta all'apertura.
+ * Il marchio di Filo Verde: solo il filo che disegna il perimetro di una croce.
+ * «white» sulle superfici verdi o scure, «gradient» (verde farmacia sfumato) sugli sfondi chiari.
  */
-export function Logo({ size = 28, className = "logo" }: { size?: number; className?: string }) {
+const cross = "M12 4.5 Q12 3 13.5 3 L18.5 3 Q20 3 20 4.5 L20 12 L27.5 12 Q29 12 29 13.5 L29 18.5 Q29 20 27.5 20 L20 20 L20 27.5 Q20 29 18.5 29 L13.5 29 Q12 29 12 27.5 L12 20 L4.5 20 Q3 20 3 18.5 L3 13.5 Q3 12 4.5 12 L12 12 Z"
+
+export function Logo({ size = 36, tone = "gradient" }: { size?: number; tone?: "white" | "gradient" }) {
   return (
-    <svg className={className} width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <path
-        className="logo-thread"
-        pathLength={1}
-        d="M1.5 30.5 C 5 29, 8.5 27, 11 24.5 L11 21 L4 21 Q3 21 3 20 L3 12 Q3 11 4 11 L11 11 L11 4 Q11 3 12 3 L20 3 Q21 3 21 4 L21 11 L28 11 Q29 11 29 12 L29 20 Q29 21 28 21 L21 21 L21 28 Q21 29 20 29 L12 29 Q11 29 11 28 L11 24.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+    <svg className="logo" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      {tone === "gradient" && (
+        <defs>
+          <linearGradient id="filo-verde-gradiente" x1="3" y1="29" x2="29" y2="3" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#005f3c" />
+            <stop offset=".55" stopColor="#00a86b" />
+            <stop offset="1" stopColor="#7ee2b8" />
+          </linearGradient>
+        </defs>
+      )}
+      <path d={cross} fill="none" stroke={tone === "white" ? "#fff" : "url(#filo-verde-gradiente)"}
+        strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   )
 }

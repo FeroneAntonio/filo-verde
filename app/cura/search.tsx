@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { ArrowRight, Search } from "lucide-react"
-import { catalogKinds, kinds, type CatalogKind, type SearchResult } from "@/lib/catalog-types"
+import { catalogKinds, kinds, sourceLabels, type CatalogKind, type SearchResult } from "@/lib/catalog-types"
 
 type Filter = CatalogKind | ""
 type Result = SearchResult & { query: string; filter: Filter }
@@ -59,10 +59,10 @@ export default function CatalogSearch() {
   return (
     <section className="catalog-search stack" aria-labelledby="titolo-cerca">
       <form className="catalog-form" onSubmit={submit} autoComplete="off">
-        <label id="titolo-cerca" htmlFor="cerca-catalogo">Nome, sigla o codice</label>
+        <label id="titolo-cerca" htmlFor="cerca-catalogo">Nome della patologia, sigla o codice</label>
         <div className="catalog-input">
           <input id="cerca-catalogo" ref={field} type="search" autoComplete="off" maxLength={120} required
-            placeholder="Es. diabete tipo 1" value={query} onChange={(event) => setQuery(event.target.value)} />
+            placeholder="Per esempio: diabete tipo 1, SLA, 5A10" value={query} onChange={(event) => setQuery(event.target.value)} />
           <button type="submit" className="button primary"><Search aria-hidden="true" size={20} />Cerca</button>
         </div>
       </form>
@@ -87,7 +87,14 @@ export default function CatalogSearch() {
             {result.results.map((entry) => (
               <li key={entry.id}>
                 <Link prefetch={false} href={`/voce/${encodeURIComponent(entry.id)}`}>
-                  <span><strong>{entry.title}</strong><small>{catalogKinds[entry.kind]}{entry.code ? ` · ${entry.code}` : ""}</small></span>
+                  <span className="result-text">
+                    <strong>{entry.title}</strong>
+                    <span className="result-meta">
+                      <span className="badge">{catalogKinds[entry.kind]}</span>
+                      {entry.code && <small>Codice {entry.code}</small>}
+                      <small>Fonte: {sourceLabels[entry.src] ?? "catalogo delle fonti ufficiali"}</small>
+                    </span>
+                  </span>
                   <ArrowRight aria-hidden="true" size={20} />
                 </Link>
               </li>

@@ -8,6 +8,8 @@ import { CircleCheck } from "lucide-react"
  * Chiudendo la pagina, preferenze e scheda spariscono (privacy by default).
  */
 export type SheetItem = { id: string; label: string; question: string }
+/** Profilo dell'accesso simulato: solo in memoria, sparisce chiudendo la pagina. */
+export type Profile = { kind: "cittadino"; name: string; city: string; region: string } | { kind: "professionista"; order: string; number: string }
 type App = {
   easy: boolean
   setEasy: (value: boolean) => void
@@ -16,12 +18,15 @@ type App = {
   removeSheet: (id: string) => void
   inSheet: (id: string) => boolean
   notify: (text: string) => void
+  profile: Profile | null
+  setProfile: (profile: Profile | null) => void
 }
 const AppContext = createContext<App | null>(null)
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [easy, setEasy] = useState(false)
   const [sheet, setSheet] = useState<SheetItem[]>([])
+  const [profile, setProfile] = useState<Profile | null>(null)
   const [toast, setToast] = useState({ text: "", key: 0 })
   const timer = useRef<number>(undefined)
 
@@ -46,6 +51,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
     },
     removeSheet: (id) => setSheet(sheet.filter((s) => s.id !== id)),
     notify,
+    profile,
+    setProfile,
   }
 
   return (

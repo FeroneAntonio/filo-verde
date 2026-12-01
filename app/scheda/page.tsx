@@ -6,6 +6,7 @@ import { consulted } from "@/lib/sources"
 import { Logo } from "../logo"
 import { useApp } from "../providers"
 import { Listen } from "../ui"
+import { PageHead } from "../page-head"
 
 const base = [
   "Quali documenti devo preparare per la prossima visita?",
@@ -17,15 +18,17 @@ export default function Sheet() {
   const all = [...sheet.map((s) => s.question), ...base]
   return (
     <div className="shell page">
+      <div className="print-hide"><PageHead current="La tua scheda per il medico" title="La tua scheda per il medico"
+        lead="Le domande che hai scelto, pronte da stampare o da leggere al medico. La scheda resta solo su questo dispositivo." /></div>
       <div className="print-hide row-between">
         <Link className="back" href="/cura"><ArrowLeft aria-hidden="true" size={18} />Aggiungi altre domande</Link>
         <div className="row wrap"><Listen text={all.join(" ")} label="Ascolta le domande" /><button type="button" className="button primary" onClick={() => window.print()}><Printer aria-hidden="true" size={20} />Stampa</button></div>
       </div>
       <article className="sheet">
-        <header className="sheet-head"><span><Logo size={24} />Filo Verde</span><span>Scheda per il medico</span></header>
+        <header className="sheet-head"><span><Logo size={24} tone="white" />Filo Verde</span><span>Scheda per il medico</span></header>
         <div className="sheet-body">
-          <h1>Domande da fare alla prossima visita</h1>
-          {sheet.length === 0 && <p className="hint print-hide">Non hai ancora scelto domande. Vai su «Arrivare alla cura» e tocca «Chiedi al medico».</p>}
+          <h2>Domande da fare alla prossima visita</h2>
+          {sheet.length === 0 && <p className="hint print-hide">Non hai ancora scelto domande. Vai su «Cerca una cura» e tocca «Chiedi al medico».</p>}
           <ol className="questions">
             {sheet.map((s) => (
               <li key={s.id}><span>{s.question}<small>{s.label}</small></span>

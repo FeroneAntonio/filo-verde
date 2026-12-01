@@ -3,6 +3,7 @@
 import { useEffect, useState, type CSSProperties } from "react"
 import { Check, LoaderCircle, X } from "lucide-react"
 import { Source } from "../ui"
+import { PageHead } from "../page-head"
 
 type Result = { label: string; ok: boolean; detail: string }
 
@@ -30,9 +31,8 @@ export default function Privacy() {
   useEffect(() => { runChecks().then(setResults) }, [])
   return (
     <div className="shell page">
-      <p className="kicker">Privacy e sicurezza</p>
-      <h1>Il dato più protetto <em>è quello che non raccogliamo.</em></h1>
-      <p className="lead">Niente registrazione, niente cookie, niente tracciamento. Le ricerche nel catalogo e dei comuni passano al server di Filo Verde e non vengono salvate dall’app. La regione scelta, le domande per il medico e gli annunci restano sul dispositivo. Gli indirizzi delle schede identificano voci pubbliche del catalogo. Il testo cercato non compare negli indirizzi. Al registro pubblico degli studi arriva solo un termine predefinito.</p>
+      <PageHead current="Privacy" title={<>Il dato più protetto <em>è quello che non raccogliamo.</em></>}
+        lead="Niente registrazione, niente cookie, niente tracciamento. Le ricerche nel catalogo e dei comuni passano al server di Filo Verde e non vengono salvate dall’app. La regione scelta, le domande per il medico e gli annunci restano sul dispositivo. Gli indirizzi delle schede identificano voci pubbliche del catalogo. Il testo cercato non compare negli indirizzi. Al registro pubblico degli studi arriva solo un termine predefinito." />
       <section className="live" aria-labelledby="titolo-live">
         <h2 id="titolo-live">Controlli dal vivo, nel tuo browser</h2>
         <p role="status" className="live-score">{results ? `${results.filter((r) => r.ok).length} di ${results.length} superati` : <><LoaderCircle className="spin" aria-hidden="true" size={18} />Controllo in corso…</>}</p>

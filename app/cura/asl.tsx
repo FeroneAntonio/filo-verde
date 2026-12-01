@@ -75,7 +75,7 @@ export default function AslFinder({ sources }: { sources: CatalogSource[] }) {
           </li>
         ))}
       </ul>}
-      <div className="sources">
+      <div className="sources"><p className="sources-title">Fonti dei dati</p>
         {links.map(({ id, ente, titolo, url, consultato_il }) => (
           <span key={id} className="source"><a href={url}>{ente} · {titolo}</a><small>Consultata il {consultato_il}</small></span>
         ))}

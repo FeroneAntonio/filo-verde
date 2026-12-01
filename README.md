@@ -63,7 +63,7 @@ npm run build && npm start # http://127.0.0.1:3000
 
 In produzione, `npm start` ascolta sulla porta `PORT` se definita, altrimenti sulla 3000. Dietro un reverse proxy, configura TLS sulla URL pubblica. Il progetto usa le API server di Next.js e richiede un runtime Node.js.
 
-Atkinson Hyperlegible e Instrument Serif sono inclusi con le rispettive licenze SIL Open Font License in `app/fonts/`, così la build non deve contattare Google Fonts.
+Atkinson Hyperlegible è incluso in `app/fonts/` con licenza SIL Open Font License. Next.js scarica Bricolage Grotesque da Google Fonts durante la build e lo serve dal dominio del sito.
 
 Gli indici locali vengono generati da `data/fonte/` prima di avvio in sviluppo, build e test. Per rigenerarli a mano, esegui `npm run catalog`. I dati mantengono le condizioni delle singole fonti.
 

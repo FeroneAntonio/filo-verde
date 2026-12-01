@@ -1,12 +1,13 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft, ArrowUpRight } from "lucide-react"
+import { ArrowUpRight } from "lucide-react"
 import { catalogDetail, catalogEditorial, searchCatalog, studiesForEntry } from "@/lib/catalog"
 import { catalogKinds, normalizeCatalog, type CatalogSource, type CatalogTrial } from "@/lib/catalog-types"
 import { cityName, locationStatus, phaseInfo, type Phase } from "@/lib/trials"
 import { Ask, Listen, SheetBar } from "@/app/ui"
 import styles from "./page.module.css"
+import { PageHead } from "@/app/page-head"
 
 type DetailPageProps = { params: Promise<{ id: string }> }
 
@@ -96,17 +97,17 @@ export default async function CatalogEntryPage({ params }: DetailPageProps) {
 
   return (
     <article className={`shell page ${styles.entry}`}>
-      <Link href="/cura#cerca-catalogo" className="back"><ArrowLeft aria-hidden="true" size={18} /> Torna alla ricerca</Link>
-      <header className={styles.entryHeader}>
-        <p className="kicker">{catalogKinds[entry.kind]}</p>
-        <h1>{entry.title}</h1>
+      <PageHead crumbs={[{ href: "/cura", label: "Cerca una cura" }]} current={entry.title} title={entry.title}>
+        <p><span className="badge">{catalogKinds[entry.kind]}</span></p>
         {codes.length > 0 && (
           <p className="fine">
             {isNomenclature ? "Codici ATC" : entry.kind === "orphanet" ? "Codice ORPHA" : codes.length === 1 ? "Codice" : "Codici"} · {codes.join(", ")}
           </p>
         )}
         {entry.status && <p className="fine">Stato nel catalogo · {entry.status}</p>}
-      </header>
+      </PageHead>
+      <div className="with-aside">
+      <div className="stack">
 
       {introduction && (
         <section className="card" aria-labelledby="voce-in-breve">
@@ -132,7 +133,7 @@ export default async function CatalogEntryPage({ params }: DetailPageProps) {
       )}
 
       <section className="card" aria-labelledby="voce-fonti">
-        <h2 id="voce-fonti">Fonti ufficiali</h2>
+        <h2 id="voce-fonti">Da dove viene questa voce</h2>
         <ul className="stack">
           {sources.map((source) => <Attribution key={source.id} source={source} />)}
         </ul>
@@ -171,8 +172,16 @@ export default async function CatalogEntryPage({ params }: DetailPageProps) {
         </section>
       )}
 
-      <Ask item={{ id: `voce-${entry.id}`, label: entry.title, question }} />
-      <SheetBar />
+      </div>
+      <aside aria-label="La tua scheda">
+        <SheetBar />
+        <section className="card" aria-labelledby="voce-domanda">
+          <h2 id="voce-domanda" className="aside-title">Una domanda per il medico</h2>
+          <p>{question}</p>
+          <Ask item={{ id: `voce-${entry.id}`, label: entry.title, question }} />
+        </section>
+      </aside>
+      </div>
     </article>
   )
 }

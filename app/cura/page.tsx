@@ -5,8 +5,9 @@ import { ArrowRight, Droplet } from "lucide-react"
 import { catalogEditorial } from "@/lib/catalog"
 import CureFlow from "./flow"
 import CatalogSearch from "./search"
+import { PageHead } from "../page-head"
 
-export const metadata: Metadata = { title: "Arrivare alla cura" }
+export const metadata: Metadata = { title: "Cerca una cura" }
 
 const featuredIds = ["diabete-1", "sla", "sclerosi-multipla", "fibrosi-polmonare", "fibrosi-cistica", "huntington"]
 
@@ -24,35 +25,44 @@ export default async function Cure({ searchParams }: { searchParams: Promise<{ s
 
   const featured = featuredIds.flatMap((id) => schede.filter((sheet) => sheet.id === id))
   const [first, ...others] = featured
+  const datasets = ["iss-az", "orphadata", "who-icd11", "istat-icd10-2005", "aifa-pa", "ema-medicines", "ctgov-italia"]
+    .flatMap((id) => fonti.filter((source) => source.id === id))
   return (
     <div className="shell page">
-      <header className="catalog-heading">
-        <p className="kicker">Arrivare alla cura</p>
-        <h1>Cerca nel catalogo delle fonti sanitarie</h1>
-        <p className="lead">Trova schede, classificazioni e riferimenti ufficiali per capire da dove partire.</p>
-      </header>
-      <CatalogSearch />
-      <section className="stack" aria-labelledby="in-evidenza">
-        <h2 className="section-h" id="in-evidenza">In evidenza</h2>
-        <article className="catalog-feature">
-          <Droplet size={30} aria-hidden="true" />
-          <div className="catalog-feature-text">
-            <h3>{first.name}</h3>
+      <PageHead current="Cerca una cura" title="Cerca una cura"
+        lead="Scrivi il nome di una malattia, una sigla o un codice. Trovi schede in parole semplici, classificazioni ufficiali e studi clinici aperti in Italia." />
+      <div className="with-aside">
+        <div className="stack">
+          <CatalogSearch />
+        </div>
+        <aside aria-label="Approfondimenti">
+          <section className="catalog-feature" aria-labelledby="in-evidenza">
+            <h2 className="aside-title" id="in-evidenza"><Droplet size={22} aria-hidden="true" />{first.name}</h2>
             <p>{first.plain}</p>
-            <div className="row wrap">
-              <Link className="button primary" href="/cura?scheda=diabete-1&sezione=viaggio">
-                Trova il riferimento per il tuo percorso <ArrowRight aria-hidden="true" size={18} />
-              </Link>
-              <Link className="link" href="/voce/diabete-1">Leggi la scheda</Link>
-            </div>
-          </div>
-        </article>
-        <ul className="catalog-feature-list">
-          {others.map((sheet) => (
-            <li key={sheet.id}><Link href={`/voce/${sheet.id}`}>{sheet.name}<ArrowRight aria-hidden="true" size={18} /></Link></li>
-          ))}
-        </ul>
-      </section>
+            <Link className="button primary" href="/cura?scheda=diabete-1&sezione=viaggio">
+              Trova il riferimento per il tuo percorso <ArrowRight aria-hidden="true" size={18} />
+            </Link>
+            <Link className="link" href="/voce/diabete-1">Leggi la scheda</Link>
+          </section>
+          <section className="stack" aria-labelledby="altre-schede">
+            <h2 className="aside-title" id="altre-schede">Altre schede guidate</h2>
+            <ul className="catalog-feature-list">
+              {others.map((sheet) => (
+                <li key={sheet.id}><Link href={`/voce/${sheet.id}`}>{sheet.name}<ArrowRight aria-hidden="true" size={18} /></Link></li>
+              ))}
+            </ul>
+          </section>
+          <section className="sources" aria-labelledby="da-dove">
+            <h2 className="sources-title" id="da-dove">Da dove vengono i dati</h2>
+            <ul className="stack">
+              {datasets.map(({ id, ente, titolo, url, consultato_il }) => (
+                <li key={id} className="source"><a href={url} target="_blank" rel="noopener noreferrer">{ente}</a><small>{titolo} · consultata il {consultato_il.split("-").reverse().join("/")}</small></li>
+              ))}
+            </ul>
+            <Link className="link" href="/fonti">Tutte le fonti dei dati</Link>
+          </section>
+        </aside>
+      </div>
     </div>
   )
 }

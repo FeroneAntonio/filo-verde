@@ -8,6 +8,7 @@ import type { SourceId } from "@/lib/sources"
 import { Listen, Source, Term } from "../ui"
 import { Tabs } from "../tabs"
 import SiteChecker from "./site-checker"
+import { PageHead } from "../page-head"
 
 const tabs = [
   { id: "annuncio", label: "Controlla un annuncio", icon: <MessageSquareWarning aria-hidden="true" size={20} /> },
@@ -20,9 +21,8 @@ export default function Online() {
   const [tab, setTab] = useState<Tab>("annuncio")
   return (
     <div className="shell page">
-      <p className="kicker">Comprare sicuro online</p>
-      <h1>Prima di comprare, <em>un controllo.</em></h1>
-      <p className="lead">In Italia i venditori autorizzati possono vendere online solo <Term name="Farmaco SOP/OTC">medicinali senza ricetta</Term>. Gli integratori alimentari seguono regole diverse. Qui puoi riconoscere segnali da verificare prima di acquistare.</p>
+      <PageHead current="Acquisti sicuri" title={<>Prima di comprare, <em>un controllo.</em></>}
+        lead={<>In Italia i venditori autorizzati possono vendere online solo <Term name="Farmaco SOP/OTC">medicinali senza ricetta</Term>. Gli integratori alimentari seguono regole diverse. Qui puoi riconoscere segnali da verificare prima di acquistare.</>} />
 
       <Tabs label="Strumenti" items={tabs} active={tab} onSelect={setTab}>
         {(id, active) => active && (id === "annuncio" ? <AdChecker /> : id === "sito" ? <SiteChecker /> : <Training />)}
@@ -109,7 +109,7 @@ function AdChecker() {
               </ul>
             ) : <p>Il testo non contiene i segnali cercati. Prima di acquistare, verifica il prodotto e il venditore.</p>}
             <p className="next">{guidance.next}</p>
-            <div className="sources">{guidance.sources.map((id) => <Source key={id} id={id} />)}</div>
+            <div className="sources"><p className="sources-title">Fonti dei dati</p>{guidance.sources.map((id) => <Source key={id} id={id} />)}</div>
           </section>
         )}
       </div>
@@ -145,7 +145,7 @@ function Training() {
         <h2 ref={(node) => { heading.current = node }} tabIndex={-1}><BadgeCheck aria-hidden="true" size={28} />Hai riconosciuto {score} annunci su {quiz.length}</h2>
         <p>{score >= 5 ? "Ottimo occhio. Condividi l’allenamento con chi in famiglia compra online." : "I segnali sono facili da non vedere: per questo esiste questo allenamento. Riprova!"}</p>
         <button type="button" className="button primary" onClick={() => { focusOnUpdate.current = true; setIndex(0); setScore(0); setAnswer(null) }}><RotateCcw aria-hidden="true" size={20} />Ricomincia</button>
-        <div className="sources"><Source id="fakes" /></div>
+        <div className="sources"><p className="sources-title">Fonti dei dati</p><Source id="fakes" /></div>
       </section>
     )
   }
@@ -154,7 +154,7 @@ function Training() {
   const signals = checkAd(item.text, item.kind).signals
   return (
     <div className="stack">
-      <p className="row-between" ref={answer === null ? (node) => { heading.current = node } : undefined} tabIndex={-1}><span className="kicker">Annuncio {index + 1} di {quiz.length} · simulato</span><span className="progress-pill">Punteggio {score}</span></p>
+      <p className="row-between" ref={answer === null ? (node) => { heading.current = node } : undefined} tabIndex={-1}><span className="quiz-count">Annuncio {index + 1} di {quiz.length} · simulato</span><span className="progress-pill">Punteggio {score}</span></p>
       <article className="ad" aria-label={`Annuncio simulato: ${item.channel}`}>
         <span className="ad-channel">{item.channel} · {productLabels[item.kind]}</span>
         <p>{item.text}</p>

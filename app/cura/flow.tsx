@@ -1,9 +1,8 @@
 "use client"
 
-import Link from "next/link"
-import { useEffect, useState } from "react"
+import { useEffect, useState, type CSSProperties } from "react"
 import {
-  ArrowLeft, Building2, CalendarPlus, Check, Clock, ExternalLink, FileText, Globe2, Hourglass, Landmark,
+  Building2, CalendarPlus, Check, Clock, ExternalLink, FileText, Globe2, Hourglass, Landmark,
   LoaderCircle, MapPin, Microscope, Route, Luggage,
 } from "lucide-react"
 import { cityInRegion, regions, type Region } from "@/lib/conditions"
@@ -15,6 +14,8 @@ import { Ask, Listen, SheetBar, Source } from "../ui"
 import { useApp } from "../providers"
 import { Tabs } from "../tabs"
 import AslFinder from "./asl"
+import { PageHead } from "../page-head"
+import { DataSource } from "../data-source"
 import styles from "./flow.module.css"
 
 const tabs = [
@@ -38,24 +39,19 @@ export default function CureFlow({ sheet, paths, sources, initialTab = "studi" }
 
   return (
     <div className={`shell page ${styles.guided}`}>
-      <Link href="/cura#cerca-catalogo" className="back"><ArrowLeft aria-hidden="true" size={18} />Torna alla ricerca</Link>
-      <header className={`result-title ${styles.heading}`}>
-        <span className="tile-icon big" aria-hidden="true"><Route size={32} strokeWidth={1.7} /></span>
-        <div>
-          <p className="kicker">Scheda guidata</p>
-          <h1>{sheet.name}</h1>
-          <p className="lead">{sheet.plain}</p>
+      <PageHead crumbs={[{ href: "/cura", label: "Cerca una cura" }]} current={sheet.name}
+        title={sheet.name} lead={sheet.plain}>
+        <div className="row wrap">
           <Listen text={`${sheet.name}. ${sheet.plain}`} />
+          {sheet.id === "diabete-1" && tab !== "viaggio" && <button type="button" className="button primary" onClick={() => {
+            setTab("viaggio")
+            document.getElementById("cura-tab-viaggio")?.focus()
+          }}>Trova il riferimento per il tuo percorso</button>}
         </div>
-      </header>
+      </PageHead>
 
-      {sheet.id === "diabete-1" && tab !== "viaggio" && <div>
-        <button type="button" className="button primary" onClick={() => {
-          setTab("viaggio")
-          document.getElementById("cura-tab-viaggio")?.focus()
-        }}>Trova il riferimento per il tuo percorso</button>
-      </div>}
-
+      <div className="with-aside">
+      <div className="stack">
       <Tabs label="Sezioni della scheda" items={tabs} active={tab} onSelect={setTab} idPrefix="cura">
         {(id, active) => {
           if (id === "viaggio") return <Travel condition={sheet} paths={paths} sources={sources} />
@@ -85,8 +81,12 @@ export default function CureFlow({ sheet, paths, sources, initialTab = "studi" }
           ))}
         </ul>
       </section>}
-      <CatalogSources ids={sheet.source_ids} sources={sources} />
-      <SheetBar />
+      </div>
+      <aside aria-label="La tua scheda e le fonti">
+        <SheetBar />
+        <CatalogSources ids={sheet.source_ids} sources={sources} />
+      </aside>
+      </div>
     </div>
   )
 }
@@ -94,8 +94,8 @@ export default function CureFlow({ sheet, paths, sources, initialTab = "studi" }
 function CatalogSources({ ids, sources }: { ids: string[]; sources: CatalogSource[] }) {
   const show = ids.flatMap((id) => sources.filter((source) => source.id === id))
   if (!show.length) return null
-  return <div className="sources">{show.map(({ id, ente, titolo, url, consultato_il }) => (
-    <span key={id} className="source"><a href={url}>{ente} · {titolo}</a><small>Consultata il {consultato_il}</small></span>
+  return <div className="sources"><p className="sources-title">Fonti dei dati</p>{show.map(({ id, ente, titolo, url, consultato_il }) => (
+    <span key={id} className="source"><a href={url} target="_blank" rel="noopener noreferrer">{ente} · {titolo}</a><small>Consultata il {consultato_il}</small></span>
   ))}</div>
 }
 
@@ -140,10 +140,8 @@ function Trials({ condition, region }: { condition: CatalogSheet; region: Region
 
   return (
     <div className="stack">
-      <p className={report.live ? "data-badge is-live" : "data-badge"}>
-        <span aria-hidden="true" />{report.live ? "ClinicalTrials.gov · risposta conservata fino a un’ora" : `Dati dell’istantanea del ${date} · Fonte: ClinicalTrials.gov`}
-      </p>
-
+      <DataSource name="ClinicalTrials.gov, registro pubblico degli studi clinici" href="https://clinicaltrials.gov/"
+        date={report.live ? "dati letti dal registro, conservati al massimo un’ora" : `istantanea del ${date}`} />
       <div className="summary">
         <p className="summary-main"><strong>{report.italyTotal}</strong><span>{countLabel}</span></p>
         {region && <p className="summary-main"><strong>{near.length}</strong><span>tra quelli elencati, con una sede in {region}</span></p>}
@@ -172,7 +170,7 @@ function Trials({ condition, region }: { condition: CatalogSheet; region: Region
         {shown.map((study) => <StudyCard key={study.id} study={study} region={region} />)}
       </ul>}
       {!all && sorted.length > 6 && <button type="button" className="button" onClick={() => setAll(true)}>Mostra tutti i {sorted.length} studi</button>}
-      <div className="sources"><Source id="ctgov" /><Source id="ctis" /><Source id="ricerca" /></div>
+      <div className="sources"><p className="sources-title">Fonti dei dati</p><Source id="ctgov" /><Source id="ctis" /><Source id="ricerca" /></div>
     </div>
   )
 }
@@ -220,7 +218,7 @@ function Journey({ condition }: { condition: CatalogSheet }) {
       <div className="row-between"><h2 className="section-h">Come una nuova cura arriva fino a te</h2><Listen text={all} label="Ascolta tutte le tappe" /></div>
       <ol className="stages">
         {stages.map(({ icon: Icon, title, text }, i) => (
-          <li key={title}>
+          <li key={title} style={{ "--i": i } as CSSProperties}>
             <span className="stage-dot" aria-hidden="true"><Icon size={22} strokeWidth={1.8} /></span>
             <div><h3>{i + 1}. {title}</h3><p>{text}</p></div>
           </li>
@@ -231,7 +229,7 @@ function Journey({ condition }: { condition: CatalogSheet }) {
         <p>La legge prevede canali di accesso anticipato (Legge 648/1996, uso compassionevole, Fondo AIFA). Non si chiedono da soli: li valuta e li attiva il medico.</p>
         <Ask item={{ id: `precoce-${condition.id}`, label: "Accesso anticipato", question: `Per la mia ${condition.name.toLowerCase()} esistono terapie approvate in Europa ma non ancora disponibili in Italia, e canali di accesso anticipato applicabili al mio caso?` }} />
       </div>
-      <div className="sources"><Source id="ema" /><Source id="aifa" /><Source id="efpia" /><Source id="early" /></div>
+      <div className="sources"><p className="sources-title">Fonti dei dati</p><Source id="ema" /><Source id="aifa" /><Source id="efpia" /><Source id="early" /></div>
     </div>
   )
 }
@@ -303,7 +301,7 @@ function Travel({ condition, paths, sources }: { condition: CatalogSheet; paths:
         ))}
       </section>
       <Ask item={{ id: `viaggio-${condition.id}`, label: "Curarmi fuori regione", question: "Se devo curarmi fuori regione o all’estero, quali autorizzazioni e rimborsi posso chiedere alla mia ASL?" }} />
-      <div className="sources"><Source id="team" /></div>
+      <div className="sources"><p className="sources-title">Fonti dei dati</p><Source id="team" /></div>
     </div>
   )
 }
