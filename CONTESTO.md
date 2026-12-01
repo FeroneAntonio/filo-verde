@@ -3,9 +3,11 @@
 Questo file è la fonte unica di contesto per **tutte le AI** che lavorano qui (Claude, Codex, Cursor, Copilot, Gemini, ecc.) e per le persone. Se qualcosa qui dentro è in conflitto con ciò che intuisci dal codice, vale questo file; se è superato, aggiornalo (vedi «Come si mantiene»).
 
 ## Cos'è
-**FiloVerde** (nome precedente: *VIA CURA*): web app italiana per **Beautiful Hack 2026 · Hackathon 1 «Cure più veloci e sicure»**. Risponde a due challenge:
+**Filo Verde** (nome precedente: *VIA CURA*; payoff «Il filo che ti accompagna fino alla cura»): web app italiana per **Beautiful Hack 2026 · Hackathon 1 «Cure più veloci e sicure»**. Risponde a due challenge:
 - **Ultimo Miglio**: studi clinici in reclutamento (dati live da ClinicalTrials.gov), tappe di una cura, curarsi lontano da casa, promemoria `.ics`, scheda di domande per il medico, area medici (accesso precoce: L. 648/1996, uso compassionevole, Fondo AIFA 5%).
 - **Farmaci Online Sicuri**: controllo di annunci (segnali d'allarme), verifica sito (elenco simulato), allenamento con annunci simulati.
+
+Hackathon del 1° dicembre 2026 (MAXXI, Roma): consegna entro le 16:00 su piattaforma Codemotion, pitch da 3 minuti con demo live. Il codice deve essere scritto durante l'hackathon: **non importare nulla dal vecchio prototipo «VIA CURA» della notte prima**.
 
 Pubblico: persone con poca dimestichezza digitale, anziani, famiglie, giovani. Tono: parole semplici, mai paternalistico. «Accanto al medico, mai al suo posto.»
 
@@ -22,6 +24,8 @@ Pubblico: persone con poca dimestichezza digitale, anziani, famiglie, giovani. T
 ## Stack
 Next.js 16 (App Router) · React 19 · TypeScript · CSS a mano (`app/globals.css`, nessun framework) · icone `lucide-react` · test con `node:test`.
 
+> **Due file di contesto, due ruoli.** Questo file (`CONTESTO.md`, radice) contiene regole stabili, mappa e procedura: lo leggono tutte le AI. `docs/CONTESTO.md` è il passaggio di consegne di Antonio: regole del bando in extenso, decisioni sul catalogo dati, **lista operativa «COSA FARE ADESSO»**, struttura del pitch. Leggi entrambi. In caso di conflitto sulle regole, vale il più restrittivo.
+
 > **Next.js 16 ha breaking changes rispetto a ciò che conosci.** Prima di scrivere codice Next leggi la guida pertinente in `node_modules/next/dist/docs/` (vedi `AGENTS.md`). Esempio già incontrato: il middleware si chiama `proxy.ts`, non `middleware.ts`.
 
 ## Mappa del codice
@@ -33,6 +37,8 @@ Next.js 16 (App Router) · React 19 · TypeScript · CSS a mano (`app/globals.cs
 | `lib/content.ts` | Testi: documenti di viaggio, glossario, quiz simulato, domini demo, canali di accesso precoce |
 | `lib/calendar.ts` | Generatore `.ics` (RFC 5545) lato browser |
 | `lib/sources.ts` | Fonti istituzionali + data di consultazione |
+| `app/logo.tsx` · `app/icon.svg` | Logo a filo (perimetro di una croce, tracciato all'apertura) |
+| `data/fonte/` | Catalogo dati di Codex compresso (`.json.gz`) + note di integrazione. **Non importarlo nel bundle del browser**; ricerca lato server via POST |
 | `app/api/studi/route.ts` | Studi live (cache 1 h); se il registro non risponde usa `data/snapshot.json` (datato) |
 | `app/cura/` · `app/online/` · `app/medico/` · `app/scheda/` · `app/privacy/` | Le pagine. `/privacy` esegue controlli dal vivo nel browser |
 | `app/providers.tsx` · `app/ui.tsx` | Stato condiviso in memoria; componenti `Listen`, `Term`, `Source`, `Ask`, `SheetBar` |
@@ -68,9 +74,11 @@ Prima di dichiarare finito un lavoro: `npm run check` e `npm test` verdi.
 Non rimandare: un contesto non pushato è un contesto che le altre AI non vedono. Non metterci cronaca di lavoro né cose già ovvie dal codice: solo ciò che cambia il modo di lavorare.
 
 ## Stato noto e debiti
-- **Nome**: il progetto è stato rinominato in FiloVerde, ma il rename è finito solo nel titolo del README. Nel codice e nei testi compare ancora «VIA CURA» (`app/layout.tsx`, `app/header.tsx`, `app/page.tsx`, `lib/calendar.ts` → `PRODID`, ecc.) e `package.json` ha ancora `via-cura`. Da completare in un commit dedicato; fino ad allora non mescolare i due nomi in testi nuovi senza deciderlo.
-- Il repository remoto è `FeroneAntonio/via-cura` (nome ancora vecchio).
-- Le patologie coperte sono 6 (demo). Aggiungerne richiede `lib/conditions.ts` + rigenerare lo snapshot.
+- Il rename a Filo Verde è completo nel codice. Restano il nome della cartella locale e `name` in `package.json` (`via-cura`), voluti. Il repository GitHub è `FeroneAntonio/filo-verde` (GitHub reindirizza il vecchio `via-cura`).
+- Il catalogo dati è stato consegnato ma **non ancora integrato**: gli indici, la ricerca `/api/cerca`, le pagine voce e «Trova la tua ASL» sono nella lista operativa di `docs/CONTESTO.md`.
+- Dal catalogo **non mostrare** i 2 indicatori sugli screening oncologici (verifica pendente) né liste di principi attivi per il diabete di tipo 2 (sembrerebbe terapia suggerita).
+- Le patologie guidate oggi sono 6 (demo). Aggiungerne richiede `lib/conditions.ts` + rigenerare lo snapshot.
+- **Niente co-autore dell'assistente nei commit** (richiesta di Antonio): nessuna riga `Co-Authored-By`.
 
 ## Registro
-- 2026-12-01 — Creato questo file. La storia git è stata riscritta in commit tematici su un branch destinato a diventare il nuovo `main`.
+- 2026-12-01 — Creato questo file. La storia git è stata riscritta in commit tematici su un branch destinato a diventare il nuovo `main`, poi riallineata con il lavoro di Antonio (rename, logo, catalogo, `docs/CONTESTO.md`).
