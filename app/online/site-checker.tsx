@@ -13,7 +13,7 @@ const registries = {
   UE: { label: "Altro Paese UE", name: "EMA · Elenco dei registri nazionali", href: europeanRegistryUrl },
 } as const
 
-type Result = RegistryResult & { domain: string; demo?: boolean; countryName?: string }
+type Result = RegistryResult & { domain: string; demo?: boolean; countryName?: string; scope?: "IT" | "UE" }
 const dateFormatter = new Intl.DateTimeFormat("it-IT", { dateStyle: "long", timeZone: "Europe/Rome" })
 
 const outcomes = {
@@ -48,7 +48,7 @@ export default function SiteChecker() {
       if (match.status === "INPUT_NON_VALIDO") return
       setResult(match.status === "NON_PRESENTE"
         ? { domain, status: "NON_PRESENTE", demo: true }
-        : { domain, status: "PRESENTE", demo: true, countryName: match.entry.countryName })
+        : { domain, status: "PRESENTE", demo: true, countryName: match.entry.countryName, scope: match.entry.scope })
       return
     }
 
@@ -60,7 +60,7 @@ export default function SiteChecker() {
       const data = await response.json() as RegistryResult
       const status = response.ok && Object.hasOwn(outcomes, data.status)
         ? data.status : "NON_DISPONIBILE"
-      setResult({ domain, status, checkedAt: data.checkedAt })
+      setResult({ domain, status, checkedAt: data.checkedAt, countryName: registries[country].label, scope: country === "IT" ? "IT" : "UE" })
     } catch {
       setResult({ domain, status: "NON_DISPONIBILE" })
     } finally {
@@ -71,6 +71,7 @@ export default function SiteChecker() {
   const registry = registries[country]
   const outcome = result && outcomes[result.status]
   const OutcomeIcon = outcome?.icon
+  const europeanMatch = result?.status === "PRESENTE" && result.scope === "UE"
 
   return (
     <div className="stack">
@@ -110,11 +111,11 @@ export default function SiteChecker() {
 
       <div className={styles.resultStatus} role="status" aria-atomic="true">
         {busy && <p className="notice">Ricerca in corso…</p>}
-        {result && outcome && OutcomeIcon && <section className="result" data-tone={outcome.tone} aria-labelledby="titolo-esito-sito">
+        {result && outcome && OutcomeIcon && <section className="result" data-tone={europeanMatch ? "info" : outcome.tone} aria-labelledby="titolo-esito-sito">
           <h2 className={styles.resultTitle} id="titolo-esito-sito"><OutcomeIcon aria-hidden="true" />
             {result.demo ? outcome.demoTitle : outcome.title}
           </h2>
-          <p><strong>{result.domain}</strong>{result.countryName && " · " + result.countryName}</p>
+          <p><strong>{result.domain}</strong>{europeanMatch && " · Registro UE"}{result.countryName && " · " + result.countryName}</p>
           {result.demo ? <p>Esito simulato su un dominio fittizio.</p> : <>
             {result.status === "PRESENTE" && <p>Il dominio coincide con una voce del registro consultato. Controlla che il Logo Comune del sito apra la scheda corrispondente.</p>}
             {result.status === "NON_PRESENTE" && <p>Il dominio non compare nell’elenco consultato. Verifica il Paese del Logo Comune e l’indirizzo riportato sulla sua scheda.</p>}
