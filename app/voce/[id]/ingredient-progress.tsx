@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useId, useState, type ReactNode } from "react"
 import { ArrowUpRight, Check } from "lucide-react"
+import { Tabs } from "@/app/tabs"
 import { Ask, Source } from "@/app/ui"
 import { displayTitle } from "@/lib/catalog-types"
 import {
@@ -218,17 +219,15 @@ function badge(item: IngredientTimeline) {
   return statusNames[item.status]
 }
 
-function IngredientCard({ item, specialist, origin, checklist, checklistHref, grouped }: {
+function IngredientCard({ item, specialist, origin, checklist, checklistHref }: {
   item: IngredientTimeline
   specialist: boolean
   origin?: [number, number]
   checklist?: ReactNode
   checklistHref?: string
-  grouped: boolean
 }) {
   const titleId = useId()
   const title = displayTitle(item.inn)
-  const Heading = grouped ? "h4" : "h3"
   const waiting = item.status === "EMA_APPROVED_PENDING_IT"
   const clinical = item.status === "CLINICAL_TRIAL_ONLY"
 
@@ -236,7 +235,7 @@ function IngredientCard({ item, specialist, origin, checklist, checklistHref, gr
     <article className={`card ${styles.ingredient}`} aria-labelledby={titleId}>
       <header className={styles.ingredientHead}>
         <div>
-          <Heading id={titleId}>{title}</Heading>
+          <h3 id={titleId}>{title}</h3>
           {item.indication && <p className="fine">{item.indication}</p>}
         </div>
         <span className={styles.badge} data-status={item.status}>{badge(item)}</span>
@@ -286,27 +285,33 @@ export default function IngredientProgressSection({ items, specialist, origin, h
   checklistHref?: string
 }) {
   const titleId = useId()
+  const [selectedId, setSelectedId] = useState<string>()
   const groups = buildIngredientProgress(items)
-  const grouped = groups.length > 1
-  if (!groups.length) return null
+  const molecules = groups.flatMap(({ subgroups }) => subgroups.flatMap(({ molecules }) => molecules))
+  const tabs = molecules.map((item) => ({
+    id: encodeURIComponent(JSON.stringify([item.inn, item.indication])),
+    label: displayTitle(item.inn),
+    caption: groups.length > 1 ? badge(item) : undefined,
+    item,
+  }))
+  const first = tabs[0]
+  if (!first) return null
+
+  const active = tabs.find(({ id }) => id === selectedId) ?? first
+  const card = <IngredientCard key={active.id} item={active.item} specialist={specialist} origin={origin}
+    checklist={checklist} checklistHref={checklistHref} />
 
   return (
     <section className="stack" aria-labelledby={titleId}>
       <h2 id={titleId}>{heading}</h2>
       <p className="fine">{disclaimer}</p>
-      {groups.map((group) => (
-        <div className={styles.group} key={group.status}>
-          {grouped && <h3>{statusNames[group.status]}</h3>}
-          <ul className={styles.ingredients} role="list">
-            {group.subgroups.flatMap(({ molecules }) => molecules.map((item) => (
-              <li key={`${item.inn}-${item.indication ?? ""}`}>
-                <IngredientCard item={item} specialist={specialist} origin={origin}
-                  checklist={checklist} checklistHref={checklistHref} grouped={grouped} />
-              </li>
-            )))}
-          </ul>
+      {tabs.length === 1 ? card : (
+        <div className={styles.picker}>
+          <Tabs label="Scegli un principio attivo" items={tabs} active={active.id} onSelect={setSelectedId}>
+            {(_, isActive) => isActive ? card : null}
+          </Tabs>
         </div>
-      ))}
+      )}
     </section>
   )
 }

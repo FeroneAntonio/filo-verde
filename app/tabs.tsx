@@ -2,7 +2,7 @@
 
 import { useId, type KeyboardEvent, type ReactNode } from "react"
 
-type TabItem<Id extends string> = { id: Id; label: string; icon: ReactNode }
+type TabItem<Id extends string> = { id: Id; label: string; icon?: ReactNode; caption?: string }
 type Props<Id extends string> = {
   label: string
   items: readonly TabItem<Id>[]
@@ -35,11 +35,11 @@ export function Tabs<Id extends string>({ label, items, active, idPrefix, onSele
   return (
     <>
       <div className="tabs" role="tablist" aria-label={label}>
-        {items.map(({ id, label: title, icon }, index) => (
+        {items.map(({ id, label: title, icon, caption }, index) => (
           <button key={id} type="button" role="tab" id={tabId(id)} aria-controls={panelId(id)}
             aria-selected={id === active} tabIndex={id === active ? 0 : -1}
             onClick={() => onSelect(id)} onKeyDown={(event) => moveFocus(event, index)}>
-            {icon}{title}
+            {icon}{caption ? <span>{title}<small>{caption}</small></span> : title}
           </button>
         ))}
       </div>
