@@ -24,8 +24,6 @@ Pubblico: persone con poca dimestichezza digitale, anziani, famiglie, giovani. T
 ## Stack
 Next.js 16 (App Router) · React 19 · TypeScript · CSS a mano (`app/globals.css`, nessun framework) · icone `lucide-react` · test con `node:test`.
 
-> **Due file di contesto, due ruoli.** Questo file (`CONTESTO.md`, radice) contiene regole stabili, mappa e procedura: lo leggono tutte le AI. `docs/CONTESTO.md` è il passaggio di consegne di Antonio: regole del bando in extenso, decisioni sul catalogo dati, **lista operativa «COSA FARE ADESSO»**, struttura del pitch. Leggi entrambi. In caso di conflitto sulle regole, vale il più restrittivo.
-
 > **Next.js 16 ha breaking changes rispetto a ciò che conosci.** Prima di scrivere codice Next leggi la guida pertinente in `node_modules/next/dist/docs/` (vedi `AGENTS.md`). Esempio già incontrato: il middleware si chiama `proxy.ts`, non `middleware.ts`.
 
 ## Mappa del codice
@@ -50,6 +48,26 @@ Next.js 16 (App Router) · React 19 · TypeScript · CSS a mano (`app/globals.cs
 | `tests/logic.test.ts` | Test di logica: segnali, calendario, domini, studi, coerenza quiz↔motore |
 
 Invarianti da non rompere: ogni annuncio del quiz con `risky: true` deve produrre almeno un segnale in `checkAd` (c'è un test); il layout legge `headers()` perché Next applichi il nonce CSP; non aggiungere script o stili esterni (la CSP li blocca).
+
+## Cosa fa ogni pagina
+| Pagina | Funzione |
+|---|---|
+| `/cura` | Ricerca nel catalogo per nome, codice, sinonimo o sigla. Il diabete di tipo 1 apre il percorso in evidenza. `/cura?scheda=diabete-1` apre la scheda guidata: studi dal registro, regione facoltativa, ASL, documenti, promemoria, domande per il medico. |
+| `/voce/[id]` | Fonte, data, eventuale definizione e studi associati da uno snapshot datato. Principi attivi ed EMA sono solo nomenclatura. |
+| `/online` | Controllo locale degli annunci (medicinali, integratori o categoria non chiara), verifica dei siti nel registro del Ministero o nei registri UE con domini fittizi per la demo, quiz sui segnali d'allarme. |
+| `/medico` | Anteprima delle checklist di accesso precoce. Gli accessi differenziati per ruolo non esistono ancora. |
+| `/privacy` | Verifiche nel browser e descrizione di cosa resta sul dispositivo e cosa arriva al server. |
+
+## Regole sui dati
+- Gli indici in `data/derived/` si generano con `npm run catalog` (lo fanno da soli dev, build e test) e restano sul server.
+- Le API `/api/cerca`, `/api/asl`, `/api/studi` usano POST: il testo cercato non entra negli URL né nei log. Al registro esterno vanno solo termini predefiniti. Se il registro non risponde si mostra l'istantanea con la sua data.
+- Studi: distingui lo stato complessivo dallo stato della sede; se quello della sede manca, dillo. I riferimenti AIFA sono documentazione: mai elenchi di trattamenti suggeriti.
+- ASL: separa l'anno della corrispondenza comune-ASL dall'anno dei recapiti. Un comune può avere più ASL (Roma).
+- Testo degli annunci, domande della scheda e promemoria restano nel browser. Modalità facile e scheda sono solo in memoria.
+- Gli indicatori di screening con verifica primaria pendente non vanno nelle schermate pubbliche.
+
+## Demo (pitch da 3 minuti)
+Cerca «diabete tipo 1», apri studi e riferimenti ASL, crea un promemoria, aggiungi una domanda alla scheda. Cerca «Malattia di Alexander» per mostrare una voce senza percorso editoriale. Chiudi con un annuncio sintetico, il quiz e i controlli privacy. Verifica sempre tastiera, schermi stretti e modalità facile.
 
 ## Comandi
 ```sh
@@ -85,4 +103,5 @@ Aggiorna questo file quando cambia una decisione, un vincolo, la struttura o un 
 ## Registro
 - 2026-12-01 — Integrati il catalogo, i percorsi ASL e gli studi. Aggiornati privacy, accessibilità e comando di produzione.
 - 2026-12-01 — Cronologia organizzata in commit tematici. Aggiunto l’hook che rimuove le attribuzioni automatiche ad assistenti.
-- 2026-12-01 — Creato questo file. La storia git è stata riscritta in commit tematici su un branch destinato a diventare il nuovo `main`, poi riallineata con il lavoro di Antonio (rename, logo, catalogo, `docs/CONTESTO.md`).
+- 2026-12-01 — Creato questo file. La storia git è stata riscritta in commit tematici su un branch destinato a diventare il nuovo `main`, poi riallineata con il lavoro di Antonio (rename, logo, catalogo).
+- 2026-12-01 — Eliminata la cartella `docs/`: `docs/CONTESTO.md` è confluito in questo file, che è l'unico file di contesto.
