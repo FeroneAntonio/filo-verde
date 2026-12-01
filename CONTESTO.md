@@ -16,9 +16,9 @@ Pubblico: persone con poca dimestichezza digitale, anziani, famiglie, giovani. T
 2. **Nessuna diagnosi.** I sintomi non vengono interpretati. Nessun consiglio su farmaci o dosaggi. Rimandi a medico, farmacista, SSN e 112 in ogni pagina.
 3. **Solo dati aperti o sintetici**, dichiarati come tali. Gli annunci del quiz e i domini `*-demo.test` sono inventati: nessun venditore o sito reale viene giudicato.
 4. **Privacy by default.** Nessuna registrazione, nessun cookie, nessun `localStorage`, nessun tracciamento. Lo stato (modalità facile, scheda del medico) vive solo in memoria (`app/providers.tsx`) e sparisce chiudendo la pagina. Il testo che l'utente incolla per il controllo annunci **non lascia mai il browser**.
-5. **Al registro esterno arriva solo un termine scelto da un elenco chiuso** (`lib/conditions.ts`, campo `query`). Mai testo libero. L'API `/api/studi` accetta solo `id` noti.
+5. **Al registro esterno arriva solo un termine scelto da un elenco chiuso** (schede del catalogo, campo `trial_query_en`). L’API `/api/studi` accetta via POST soltanto identificativi noti e risponde con `no-store`.
 6. **Il motore dei segnali non giudica il venditore**: elenca segnali, spiega perché, rimanda alle fonti ufficiali (`lib/ad-check.ts`). Regole deterministiche e spiegabili, niente LLM a runtime.
-7. **Accessibilità** è una funzione, non un extra: modalità facile (testo +40%), «Ascolta» (sintesi vocale del browser), glossario, Atkinson Hyperlegible, target ≥ 48 px, tastiera, `prefers-reduced-motion`.
+7. **Accessibilità** è una funzione, non un extra: modalità facile (testo più grande), «Ascolta» (sintesi vocale del browser), glossario, Atkinson Hyperlegible, target ≥ 48 px, tastiera, `prefers-reduced-motion`.
 8. **Ogni affermazione ha una fonte** (`lib/sources.ts`, mostrata con data di consultazione tramite il componente `Source`).
 
 ## Stack
@@ -31,7 +31,7 @@ Next.js 16 (App Router) · React 19 · TypeScript · CSS a mano (`app/globals.cs
 ## Mappa del codice
 | Percorso | Ruolo |
 |---|---|
-| `lib/conditions.ts` | Elenco chiuso di patologie (id, nome, query inglese per il registro), regioni e città dei centri |
+| `lib/conditions.ts` | Regioni e corrispondenze con le città dei centri |
 | `lib/trials.ts` | Adattatore ClinicalTrials.gov API v2, normalizzazione studi, fasi spiegate, confronto con 5 paesi UE |
 | `lib/ad-check.ts` | Regole dei segnali d'allarme per annunci (livelli alto/medio/basso) |
 | `lib/content.ts` | Testi: documenti di viaggio, glossario, quiz simulato, domini demo, canali di accesso precoce |
@@ -39,7 +39,10 @@ Next.js 16 (App Router) · React 19 · TypeScript · CSS a mano (`app/globals.cs
 | `lib/sources.ts` | Fonti istituzionali + data di consultazione |
 | `app/logo.tsx` · `app/icon.svg` | Logo a filo (perimetro di una croce, tracciato all'apertura) |
 | `data/fonte/` | Catalogo dati di Codex compresso (`.json.gz`) + note di integrazione. **Non importarlo nel bundle del browser**; ricerca lato server via POST |
-| `app/api/studi/route.ts` | Studi live (cache 1 h); se il registro non risponde usa `data/snapshot.json` (datato) |
+| `scripts/build-catalog.ts` · `lib/catalog.ts` | Generazione degli indici, ricerca sul server, dettaglio, dati ASL e studi da snapshot |
+| `app/api/cerca/` · `app/api/asl/` · `app/api/studi/` | POST per catalogo, comuni e studi. Lo scambio con il registro può usare una cache server di un’ora e uno snapshot datato. |
+| `app/voce/[id]/` | Voci del catalogo e fonti |
+| `app/tabs.tsx` | Navigazione a tab condivisa, con frecce e pannelli associati |
 | `app/cura/` · `app/online/` · `app/medico/` · `app/scheda/` · `app/privacy/` | Le pagine. `/privacy` esegue controlli dal vivo nel browser |
 | `app/providers.tsx` · `app/ui.tsx` | Stato condiviso in memoria; componenti `Listen`, `Term`, `Source`, `Ask`, `SheetBar` |
 | `proxy.ts` · `next.config.ts` | CSP con nonce per richiesta, anti-iframe, nosniff, no-referrer, HSTS, permessi disattivati |
@@ -50,12 +53,13 @@ Invarianti da non rompere: ogni annuncio del quiz con `risky: true` deve produrr
 
 ## Comandi
 ```sh
-npm install
+# Node.js 24
+npm ci
 npm run dev      # http://127.0.0.1:3200
 npm test         # test di logica
 npm run check    # tsc --noEmit
-npm run build && npm start
-node --experimental-strip-types scripts/snapshot.ts   # aggiorna l'istantanea
+npm run build && npm start  # usa PORT oppure 3000
+npm run snapshot           # aggiorna l’istantanea dal registro
 ```
 Prima di dichiarare finito un lavoro: `npm run check` e `npm test` verdi.
 
@@ -68,19 +72,17 @@ Prima di dichiarare finito un lavoro: `npm run check` e `npm test` verdi.
 - `AGENTS.md` contiene un blocco gestito da `next dev` (tra i marcatori `BEGIN/END:nextjs-agent-rules`): non modificarlo, scrivi fuori dai marcatori.
 
 ## Come si mantiene questo file
-**Ogni volta che cambia qualcosa che le altre AI devono sapere** (una decisione, un vincolo, una regola, la struttura, un comando, un debito noto) **aggiorna questo file nello stesso lavoro, poi committa e pusha subito**:
-1. modifica la sezione pertinente e aggiungi una riga in «Registro» (data in cima, voce breve);
-2. `git add CONTESTO.md && git commit -m "docs: contesto — <cosa è cambiato>"`;
-3. `git push`.
-Non rimandare: un contesto non pushato è un contesto che le altre AI non vedono. Non metterci cronaca di lavoro né cose già ovvie dal codice: solo ciò che cambia il modo di lavorare.
 
-## Stato noto e debiti
-- Il rename a Filo Verde è completo nel codice. Resta solo il nome della cartella locale (`via-cura`), voluto. `package.json` e `package-lock.json` si chiamano `filo-verde`. Il repository GitHub è `FeroneAntonio/filo-verde` (il vecchio `via-cura` viene reindirizzato): usa questo URL come `origin`.
-- Il catalogo dati è stato consegnato ma **non ancora integrato**: gli indici, la ricerca `/api/cerca`, le pagine voce e «Trova la tua ASL» sono nella lista operativa di `docs/CONTESTO.md`.
-- Dal catalogo **non mostrare** i 2 indicatori sugli screening oncologici (verifica pendente) né liste di principi attivi per il diabete di tipo 2 (sembrerebbe terapia suggerita).
-- Le patologie guidate oggi sono 6 (demo). Aggiungerne richiede `lib/conditions.ts` + rigenerare lo snapshot.
-- **Niente co-autore dell'assistente nei commit** (richiesta di Antonio): garantito dall'hook `.githooks/commit-msg` (vedi Convenzioni).
+Aggiorna questo file quando cambia una decisione, un vincolo, la struttura o un comando importante. Registra la modifica in una riga qui sotto e segui le indicazioni della sessione su commit e push. Conserva solo informazioni pubbliche rilevanti per il progetto.
+
+## Stato
+
+- Il nome pubblico è Filo Verde. `package.json` e `package-lock.json` usano `filo-verde`. Come `origin` usa il repository `FeroneAntonio/filo-verde`.
+- Sono disponibili indice, ricerca filtrabile, pagine voce, nove schede guidate e ricerca ASL. Il percorso in evidenza parte dal diabete di tipo 1.
+- Gli indicatori sugli screening ancora da verificare restano fuori dalle schermate pubbliche. I riferimenti AIFA sono documentali e il prodotto evita di presentare elenchi di trattamenti suggeriti.
+- La vista pazienti e caregiver è pubblica. L’area specialistica è oggi un’anteprima. In un servizio operativo i permessi e i livelli di dettaglio saranno definiti per ruolo in base alla normativa vigente.
 
 ## Registro
-- 2026-12-01 — `nuovo-main` è diventato `main` (force-push); la vecchia storia resta nel branch locale `backup-main-prima-riscrittura` di chi l'ha creato. Chi aveva cloni: `git fetch && git reset --hard origin/main`. Aggiunto l'hook anti co-autore AI.
+- 2026-12-01 — Integrati il catalogo, i percorsi ASL e gli studi. Aggiornati privacy, accessibilità e comando di produzione.
+- 2026-12-01 — Cronologia organizzata in commit tematici. Aggiunto l’hook che rimuove le attribuzioni automatiche ad assistenti.
 - 2026-12-01 — Creato questo file. La storia git è stata riscritta in commit tematici su un branch destinato a diventare il nuovo `main`, poi riallineata con il lavoro di Antonio (rename, logo, catalogo, `docs/CONTESTO.md`).

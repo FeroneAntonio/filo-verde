@@ -10,4 +10,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Contesto del progetto
 
-Prima di qualsiasi lavoro leggi [CONTESTO.md](CONTESTO.md): regole non negoziabili, mappa del codice, convenzioni. Se cambi qualcosa che le altre AI devono sapere, aggiornalo, committa e pusha subito (procedura nel file).
+Prima di qualsiasi lavoro leggi [CONTESTO.md](CONTESTO.md): regole non negoziabili, mappa del codice, convenzioni. Se cambi qualcosa che le altre AI devono sapere, aggiornalo e segui le indicazioni della sessione su commit e push.
