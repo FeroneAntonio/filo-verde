@@ -87,9 +87,9 @@ function ReferenceLink({ reference }: { reference: Reference }) {
   )
 }
 
-function ReferenceCentres({ heading, centres, origin, city, note, trialSites, associations, associationsLabel, associationsNote }: {
+function ReferenceCentres({ heading, centres, origin, city, note, trialSites, associations, associationsLabel, associationsNote, priorityRegions }: {
   heading: string; centres: readonly ReferenceCentre[]; origin?: [number, number]; city?: string; note: string
-  trialSites?: MapCentre[]; associations?: readonly MapCentre[]; associationsLabel?: string; associationsNote?: ReactNode
+  trialSites?: MapCentre[]; associations?: readonly MapCentre[]; associationsLabel?: string; associationsNote?: ReactNode; priorityRegions?: readonly string[]
 }) {
   type View = "ssn" | "associations" | "trial"
   const [view, setView] = useState<View>("ssn")
@@ -118,7 +118,7 @@ function ReferenceCentres({ heading, centres, origin, city, note, trialSites, as
   return (
     <div id="scenario-map">
       <CentresMap id="scenario-centri" controls={controls} heading={active.heading} origin={origin} city={city}
-        note={active.note} centres={active.centres} />
+        note={active.note} centres={active.centres} priorityRegions={active.id === "ssn" ? priorityRegions : undefined} />
     </div>
   )
 }
@@ -275,8 +275,8 @@ export default function ScenarioPage({ scenario, items, trialArchiveDate }: {
           origin={origin} city={city} note="Selezione di ambulatori per le cefalee verificati sulle fonti pubbliche degli ospedali." />
       )}
       {sla && (
-        <ReferenceCentres heading="Centri SSN di riferimento per la SLA" centres={scenarioReferences.slaCentres}
-          origin={origin} city={city} trialSites={trialSites} associations={slaAssociations} note="Selezione dall’elenco del Ministero della Salute e dell’Istituto Superiore di Sanità." />
+        <ReferenceCentres heading="Centri SSN di riferimento per la SLA" centres={scenarioReferences.slaCentres} priorityRegions={["Lazio", "Campania"]}
+          origin={origin} city={city} trialSites={trialSites} associations={slaAssociations} note="Selezione dall’elenco del Ministero della Salute e dell’Istituto Superiore di Sanità. Lazio e Campania in cima all’elenco." />
       )}
       {scenario.key === "brentuximab-vedotin" && (
         <>

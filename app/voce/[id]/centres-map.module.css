@@ -131,6 +131,19 @@
   pointer-events: none;
 }
 
+.googleMap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.googleMap[data-ready] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 .stage:not([data-dragging]) .terrain,
 .stage:not([data-dragging]) .marker {
   transition: transform .6s var(--ease), left .6s var(--ease), top .6s var(--ease);

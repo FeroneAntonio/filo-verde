@@ -1,10 +1,11 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react"
 import Link from "next/link"
 import { ArrowUpRight, ChevronLeft, ChevronRight, MapPin, Minus, Plus, Search } from "lucide-react"
 import { normalizeCatalog } from "@/lib/catalog-types"
 import { cityCoordinates, distanceKm } from "@/lib/geo"
+import GoogleCentresMap, { type GoogleViewport } from "./google-centres-map"
 import styles from "./centres-map.module.css"
 
 export type MapCentre = {
@@ -28,11 +29,12 @@ type CentresMapProps = {
   city?: string
   note?: ReactNode
   controls?: ReactNode
+  priorityRegions?: readonly string[]
   id: string
 }
 
 type Point = { x: number; y: number }
-type MapRow = MapCentre & { point?: Point; km?: number }
+type MapRow = MapCentre & { position?: [number, number]; point?: Point; km?: number }
 type Marker = Point & { rows: MapRow[] }
 type Camera = Point & { zoom: number }
 type Drag = { pointerId: number; x: number; y: number; camera: Camera }
@@ -41,6 +43,7 @@ const extent = { width: 426, height: 540, west: 6, south: 35.3, east: 19.1, nort
 const italy: Camera = { x: extent.width / 2, y: extent.height / 2, zoom: 1 }
 const cityZoom = 7
 const maxZoom = 20
+const googleMapsKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY?.trim()
 
 function project([lat, lon]: [number, number]): Point {
   return {
@@ -81,9 +84,11 @@ function withinMap(x: number, y: number) {
   return { x: Math.max(0, Math.min(extent.width, x)), y: Math.max(0, Math.min(extent.height, y)) }
 }
 
-export default function CentresMap({ heading, centres, origin, city, note, controls, id }: CentresMapProps) {
+export default function CentresMap({ heading, centres, origin, city, note, controls, priorityRegions, id }: CentresMapProps) {
   const stage = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag>(null)
+  const googleViewport = useRef<GoogleViewport>(null)
+  const [googleReady, setGoogleReady] = useState(false)
   const [size, setSize] = useState({ width: 440, height: 360 })
   const [query, setQuery] = useState("")
   const [page, setPage] = useState(0)
@@ -92,20 +97,27 @@ export default function CentresMap({ heading, centres, origin, city, note, contr
   const [selectedId, setSelectedId] = useState<string>()
   const [camera, setCamera] = useState<Camera>(italy)
   const [dragging, setDragging] = useState(false)
-  const terms = normalizeCatalog(query).split(" ").filter(Boolean)
-  const rows: MapRow[] = centres.filter((centre) => {
-    if (!terms.length) return true
-    const text = normalizeCatalog([centre.name, centre.city, centre.region, centre.address].join(" "))
-    return terms.every((term) => text.includes(term))
-  }).map((centre) => {
-    const coordinates = centre.coordinates ?? cityCoordinates(centre.city)
-    return {
-      ...centre,
-      point: coordinates ? project(coordinates) : undefined,
-      km: origin && coordinates ? distanceKm(origin, coordinates) : undefined,
-    }
-  }).sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity)
-    || a.city.localeCompare(b.city, "it") || a.name.localeCompare(b.name, "it"))
+  const rows: MapRow[] = useMemo(() => {
+    const terms = normalizeCatalog(query).split(" ").filter(Boolean)
+    const order = new Map(priorityRegions?.map((region, index) => [normalizeCatalog(region), index]))
+    const rank = (region?: string) => order.get(normalizeCatalog(region ?? "")) ?? order.size
+    return centres.filter((centre) => {
+      if (!terms.length) return true
+      const text = normalizeCatalog([centre.name, centre.city, centre.region, centre.address].join(" "))
+      return terms.every((term) => text.includes(term))
+    }).map((centre) => {
+      const position = centre.coordinates ?? cityCoordinates(centre.city)
+      return {
+        ...centre, position,
+        point: position ? project(position) : undefined,
+        km: origin && position ? distanceKm(origin, position) : undefined,
+      }
+    }).sort((a, b) => rank(a.region) - rank(b.region)
+      || (a.km ?? Infinity) - (b.km ?? Infinity)
+      || a.city.localeCompare(b.city, "it") || a.name.localeCompare(b.name, "it"))
+  }, [centres, origin, priorityRegions, query])
+  const googleCentres = useMemo(() => rows.flatMap(({ id, name, city, position }) =>
+    position ? [{ id, name, city, position }] : []), [rows])
   const rowId = (centreId: string) => `${id}-centro-${encodeURIComponent(centreId)}`
   const selected = rows.find((row) => row.id === selectedId)
   const hasOtherCityCentres = selected && rows.some((row) => row.id !== selected.id && row.city === selected.city)
@@ -115,7 +127,7 @@ export default function CentresMap({ heading, centres, origin, city, note, contr
   const visibleRows = rows.slice(firstIndex, firstIndex + centresPerPage)
   const scale = Math.min(size.width / extent.width, size.height / extent.height) * camera.zoom
   const offset = { x: size.width / 2 - camera.x * scale, y: size.height / 2 - camera.y * scale }
-  const markers = markersFor(rows, selectedId, scale)
+  const markers = googleReady ? [] : markersFor(rows, selectedId, scale)
   const centred = selected?.point && Math.hypot(camera.x - selected.point.x, camera.y - selected.point.y) < 1
 
   useEffect(() => {
@@ -151,6 +163,7 @@ export default function CentresMap({ heading, centres, origin, city, note, contr
     setPage(0)
     setSelectedId(undefined)
     setCamera(italy)
+    googleViewport.current?.reset()
   }, [heading])
 
   function searchCentres(value: string, keepSelection = false) {
@@ -160,6 +173,7 @@ export default function CentresMap({ heading, centres, origin, city, note, contr
   }
 
   function activate(row: MapRow, revealInList = false) {
+    if (row.id === selectedId && row.position) googleViewport.current?.centre(row.position)
     setSelectedId(row.id)
     if (row.point) {
       const point = row.point
@@ -177,6 +191,10 @@ export default function CentresMap({ heading, centres, origin, city, note, contr
   }
 
   function adjustZoom(factor: number) {
+    if (googleReady) {
+      googleViewport.current?.zoomBy(factor > 1 ? 1 : -1)
+      return
+    }
     setCamera((current) => {
       const zoom = Math.max(1, Math.min(maxZoom, current.zoom * factor))
       return zoom === 1 ? italy : { ...current, zoom }
@@ -186,10 +204,11 @@ export default function CentresMap({ heading, centres, origin, city, note, contr
   function reset() {
     setSelectedId(undefined)
     setCamera(italy)
+    googleViewport.current?.reset()
   }
 
   function moveMap(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.target !== event.currentTarget) return
+    if (googleReady || event.target !== event.currentTarget) return
     if (event.key === "Home") reset()
     else if (event.key === "+" || event.key === "=") adjustZoom(1.7)
     else if (event.key === "-") adjustZoom(1 / 1.7)
@@ -204,7 +223,7 @@ export default function CentresMap({ heading, centres, origin, city, note, contr
   }
 
   function startDrag(event: PointerEvent<HTMLDivElement>) {
-    if (camera.zoom === 1 || event.button !== 0 || (event.target as Element).closest("button")) return
+    if (googleReady || camera.zoom === 1 || event.button !== 0 || (event.target as Element).closest("button")) return
     drag.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, camera }
     event.currentTarget.setPointerCapture(event.pointerId)
     setDragging(true)
@@ -229,13 +248,13 @@ export default function CentresMap({ heading, centres, origin, city, note, contr
       <div className={styles.controls}>
         {controls}
         <div className={styles.mapActions} role="group" aria-label="Comandi della mappa">
-          <button type="button" aria-label="Riduci lo zoom" disabled={camera.zoom === 1} onClick={() => adjustZoom(1 / 1.7)}>
+          <button type="button" aria-label="Riduci lo zoom" disabled={!googleReady && camera.zoom === 1} onClick={() => adjustZoom(1 / 1.7)}>
             <Minus size={20} aria-hidden="true" />
           </button>
-          <button type="button" aria-label="Aumenta lo zoom" disabled={camera.zoom === maxZoom} onClick={() => adjustZoom(1.7)}>
+          <button type="button" aria-label="Aumenta lo zoom" disabled={!googleReady && camera.zoom === maxZoom} onClick={() => adjustZoom(1.7)}>
             <Plus size={20} aria-hidden="true" />
           </button>
-          <button type="button" onClick={reset} disabled={camera.zoom === 1 && !selected}>Vista Italia</button>
+          <button type="button" onClick={reset} disabled={!googleReady && camera.zoom === 1 && !selected}>Vista Italia</button>
         </div>
       </div>
       <div className={styles.layout}>
@@ -302,7 +321,7 @@ export default function CentresMap({ heading, centres, origin, city, note, contr
         <figure className={styles.figure} aria-label="Mappa dei centri in Italia">
           <div className={styles.stageFrame}>
             <p className={styles.mapStatus} role="status">
-              {centred && selected ? selected.city : camera.zoom === 1 ? "Italia" : "Vista ingrandita"}
+              {centred && selected ? selected.city : googleReady ? "Italia" : camera.zoom === 1 ? "Italia" : "Vista ingrandita"}
             </p>
             <div
               ref={stage}
@@ -311,8 +330,8 @@ export default function CentresMap({ heading, centres, origin, city, note, contr
               role="region"
               aria-label="Mappa geografica interattiva"
               aria-describedby={`${id}-mappa-istruzioni`}
-              tabIndex={0}
-              data-zoomed={camera.zoom > 1 || undefined}
+              tabIndex={googleReady ? undefined : 0}
+              data-zoomed={!googleReady && camera.zoom > 1 || undefined}
               data-dragging={dragging || undefined}
               onKeyDown={moveMap}
               onPointerDown={startDrag}
@@ -321,7 +340,7 @@ export default function CentresMap({ heading, centres, origin, city, note, contr
               onPointerCancel={endDrag}
               onLostPointerCapture={endDrag}
             >
-              <div
+              {!googleReady && <div
                 className={styles.terrain}
                 style={{
                   width: terrainBottomRight.x - terrainTopLeft.x,
@@ -329,7 +348,7 @@ export default function CentresMap({ heading, centres, origin, city, note, contr
                   transform: `translate(${offset.x + terrainTopLeft.x * scale}px, ${offset.y + terrainTopLeft.y * scale}px) scale(${scale})`,
                 }}
                 aria-hidden="true"
-              />
+              />}
               {markers.map((marker) => {
                 const [first] = marker.rows
                 const count = marker.rows.length
@@ -357,6 +376,13 @@ export default function CentresMap({ heading, centres, origin, city, note, contr
                   </button>
                 )
               })}
+              {googleMapsKey && (
+                <GoogleCentresMap apiKey={googleMapsKey} centres={googleCentres} selectedId={selectedId} ready={googleReady}
+                  ref={googleViewport} onReady={setGoogleReady} onChoose={(centreId) => {
+                    const row = rows.find(({ id }) => id === centreId)
+                    if (row) activate(row, true)
+                  }} />
+              )}
             </div>
 
           </div>
