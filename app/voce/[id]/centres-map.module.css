@@ -15,10 +15,16 @@
   gap: 1rem;
 }
 
-@container (min-width: 34rem) {
+@container (min-width: 32rem) {
   .layout {
-    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
     align-items: start;
+  }
+
+  .centres {
+    max-block-size: 32rem;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
   }
 }
 
@@ -28,26 +34,83 @@
   min-width: 0;
 }
 
+.toolbar,
+.mapActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem;
+}
+
+.toolbar {
+  justify-content: space-between;
+}
+
+.mapStatus {
+  color: var(--dark-2);
+  font-weight: 700;
+}
+
+.mapActions button,
+.selection button {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: .2rem .55rem;
+  border: 1px solid var(--field);
+  border-radius: .5rem;
+  background: var(--bg);
+  color: var(--dark-2);
+  font-weight: 700;
+}
+
+.mapActions button {
+  display: inline-grid;
+  place-items: center;
+}
+
+.mapActions button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
 .stage {
   position: relative;
   isolation: isolate;
   width: 100%;
-  max-width: 23rem;
-  margin-inline: auto;
+  aspect-ratio: 1.18;
+  min-block-size: 15rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: var(--bg);
+  background: #e7f2f4;
 }
 
-.stage > svg {
+.stage[data-zoomed] {
+  cursor: grab;
+}
+
+.stage[data-dragging] {
+  cursor: grabbing;
+}
+
+.geometry {
+  position: absolute;
+  inset: 0 auto auto 0;
   display: block;
-  width: 100%;
-  height: 100%;
+  max-width: none;
+  transform-origin: 0 0;
+  pointer-events: none;
 }
 
-.stage path {
-  fill: var(--tint);
-  stroke: var(--primary);
-  stroke-width: 1.15;
+.stage:not([data-dragging]) .geometry,
+.stage:not([data-dragging]) .marker {
+  transition: transform .6s var(--ease), left .6s var(--ease), top .6s var(--ease);
+}
+
+.geometry path {
+  fill: #f5faf2;
+  stroke: #51816d;
+  stroke-width: 1.4;
 }
 
 .marker {
@@ -63,13 +126,18 @@
   translate: -50% -50%;
 }
 
-.marker:focus-visible {
+.marker[aria-hidden="true"] {
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.marker:is(:focus-visible, [aria-pressed="true"]) {
   z-index: 1;
   outline-offset: -2px;
   border-radius: 50%;
 }
 
-.marker span {
+.pinFace {
   display: grid;
   place-items: center;
   min-inline-size: 1.6rem;
@@ -84,23 +152,41 @@
   font-weight: 700;
 }
 
-.marker:is(:hover, [aria-pressed="true"]) span {
+.marker:is(:hover, [aria-pressed="true"]) .pinFace {
   border-color: var(--dark);
   background: var(--lime);
   color: var(--dark);
+}
+
+.marker[aria-pressed="true"] .pinFace {
+  box-shadow: 0 0 0 5px rgb(3 43 29 / .18);
+}
+
+.pinLabel {
+  position: absolute;
+  inset-block-start: calc(100% - .25rem);
+  white-space: nowrap;
+  padding: .1rem .5rem;
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  background: var(--bg);
+  color: var(--dark);
+  font-size: .8rem;
+  font-weight: 700;
 }
 
 .centres {
   display: grid;
   gap: .55rem;
   min-width: 0;
+  padding: .2rem .35rem;
 }
 
 .centre {
   display: grid;
   justify-items: start;
   gap: .15rem;
-  padding: .65rem .8rem;
+  padding: .55rem .7rem;
   border: 1px solid var(--line);
   border-inline-start: 3px solid transparent;
   border-radius: var(--radius);
@@ -113,8 +199,62 @@
   background: var(--tint);
 }
 
+.centreButton {
+  display: flex;
+  align-items: flex-start;
+  align-self: stretch;
+  gap: .55rem;
+  width: 100%;
+  min-height: 2.65rem;
+  padding: .1rem 0;
+  text-align: start;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.centreButton:hover strong {
+  text-decoration: underline;
+}
+
+.centreButton > span {
+  display: grid;
+}
+
+.centrePin {
+  flex: none;
+  margin-top: .2rem;
+  color: var(--primary);
+}
+
 .links {
   display: flex;
   flex-wrap: wrap;
   gap: 0 1rem;
+}
+
+.selection {
+  display: grid;
+  gap: .35rem;
+  padding: .65rem .75rem;
+  border-inline-start: 3px solid var(--primary);
+  border-radius: .25rem;
+  background: var(--tint);
+}
+
+.selection ul {
+  display: grid;
+  gap: .35rem;
+}
+
+.selection button {
+  width: 100%;
+  text-align: start;
+}
+
+.selection button[aria-pressed="true"],
+.mapActions button:not(:disabled):hover,
+.selection button:hover {
+  border-color: var(--primary);
+  background: var(--tint-2);
 }

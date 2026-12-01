@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
 import Link from "next/link"
-import { ArrowUpRight, MapPin } from "lucide-react"
+import { ArrowUpRight, MapPin, Minus, Plus } from "lucide-react"
 import { cityCoordinates, distanceKm } from "@/lib/geo"
 import outline from "./italy-outline.json"
 import styles from "./centres-map.module.css"
@@ -14,6 +14,9 @@ export type MapCentre = {
   region?: string
   label?: string
   href?: string
+  address?: string
+  coordinates?: [number, number]
+  coordinateSource?: { label: string; href: string }
   source?: { label: string; href: string }
 }
 
@@ -29,6 +32,12 @@ type CentresMapProps = {
 type Point = { x: number; y: number }
 type MapRow = MapCentre & { point?: Point; km?: number }
 type Marker = Point & { rows: MapRow[] }
+type Camera = Point & { zoom: number }
+type Drag = { pointerId: number; x: number; y: number; camera: Camera }
+
+const italy: Camera = { x: outline.width / 2, y: outline.height / 2, zoom: 1 }
+const cityZoom = 7
+const maxZoom = 20
 
 function project([lat, lon]: [number, number]): Point {
   return {
@@ -37,14 +46,16 @@ function project([lat, lon]: [number, number]): Point {
   }
 }
 
-function markersFor(rows: MapRow[], stageWidth: number) {
-  // Raggruppa i punti più vicini della superficie tattile, anche a schermi stretti.
-  const separation = 50 * outline.width / stageWidth
+function markersFor(rows: MapRow[], selectedId: string | undefined, scale: number) {
+  // Il punto del centro selezionato ha precedenza quando più indicatori si sovrappongono.
+  const sorted = rows.some((row) => row.id === selectedId)
+    ? [...rows.filter((row) => row.id === selectedId), ...rows.filter((row) => row.id !== selectedId)]
+    : rows
   const markers: Marker[] = []
-  for (const row of rows) {
+  for (const row of sorted) {
     if (!row.point) continue
     const { x, y } = row.point
-    const nearby = markers.find((marker) => Math.hypot(marker.x - x, marker.y - y) < separation)
+    const nearby = markers.find((marker) => Math.hypot(marker.x - x, marker.y - y) * scale < 49)
     if (nearby) nearby.rows.push(row)
     else markers.push({ x, y, rows: [row] })
   }
@@ -54,16 +65,24 @@ function markersFor(rows: MapRow[], stageWidth: number) {
 function mapsHref(centre: MapCentre) {
   const name = centre.name.trim()
   const municipality = centre.city.trim()
-  const query = [name, ...(municipality && name.toLocaleLowerCase("it") !== municipality.toLocaleLowerCase("it") ? [municipality] : []), "Italia"]
+  const query = [name, centre.address, municipality, "Italia"].filter((term, index) =>
+    term && (index !== 2 || name.toLocaleLowerCase("it") !== municipality.toLocaleLowerCase("it")))
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query.join(", "))}`
+}
+
+function withinMap(x: number, y: number) {
+  return { x: Math.max(0, Math.min(outline.width, x)), y: Math.max(0, Math.min(outline.height, y)) }
 }
 
 export default function CentresMap({ heading, centres, origin, city, note, id }: CentresMapProps) {
   const stage = useRef<HTMLDivElement>(null)
-  const [stageWidth, setStageWidth] = useState(320)
+  const drag = useRef<Drag>(null)
+  const [size, setSize] = useState({ width: 440, height: 360 })
   const [selectedId, setSelectedId] = useState<string>()
-  const rows = centres.map((centre) => {
-    const coordinates = cityCoordinates(centre.city)
+  const [camera, setCamera] = useState<Camera>(italy)
+  const [dragging, setDragging] = useState(false)
+  const rows: MapRow[] = centres.map((centre) => {
+    const coordinates = centre.coordinates ?? cityCoordinates(centre.city)
     return {
       ...centre,
       point: coordinates ? project(coordinates) : undefined,
@@ -71,16 +90,20 @@ export default function CentresMap({ heading, centres, origin, city, note, id }:
     }
   }).sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity)
     || a.city.localeCompare(b.city, "it") || a.name.localeCompare(b.name, "it"))
-  const markers = markersFor(rows, stageWidth)
   const rowId = (centreId: string) => `${id}-centro-${encodeURIComponent(centreId)}`
-  const selectedMarker = markers.find((marker) => marker.rows.some((row) => row.id === selectedId))
-  const selectedRows = new Set(selectedMarker?.rows.map((row) => row.id))
+  const selected = rows.find((row) => row.id === selectedId)
+  const sameCity = selected?.point ? rows.filter((row) => row.point && row.city === selected.city) : []
+  const scale = Math.min(size.width / outline.width, size.height / outline.height) * camera.zoom
+  const offset = { x: size.width / 2 - camera.x * scale, y: size.height / 2 - camera.y * scale }
+  const markers = markersFor(rows, selectedId, scale)
+  const centred = selected?.point && Math.hypot(camera.x - selected.point.x, camera.y - selected.point.y) < 1
 
   useEffect(() => {
     const element = stage.current
     if (!element) return
     const measure = () => {
-      if (element.clientWidth) setStageWidth(element.clientWidth)
+      const { clientWidth: width, clientHeight: height } = element
+      if (width && height) setSize({ width, height })
     }
     const observer = new ResizeObserver(measure)
     observer.observe(element)
@@ -88,16 +111,64 @@ export default function CentresMap({ heading, centres, origin, city, note, id }:
     return () => observer.disconnect()
   }, [centres.length])
 
-  function showMarker(marker: Marker) {
-    if (marker === selectedMarker) {
-      setSelectedId(undefined)
-      return
+  function activate(row: MapRow, revealInList = false) {
+    setSelectedId(row.id)
+    if (row.point) {
+      const point = row.point
+      setCamera((current) => ({ ...point, zoom: Math.max(current.zoom, cityZoom) }))
     }
-    const first = marker.rows[0]
-    setSelectedId(first.id)
-    const row = document.getElementById(rowId(first.id))
-    row?.focus({ preventScroll: true })
-    row?.scrollIntoView({ block: "nearest", behavior: "instant" })
+    if (revealInList) {
+      const item = document.getElementById(rowId(row.id))
+      item?.focus({ preventScroll: true })
+      item?.scrollIntoView({ block: "nearest", behavior: "instant" })
+    }
+  }
+
+  function adjustZoom(factor: number) {
+    setCamera((current) => {
+      const zoom = Math.max(1, Math.min(maxZoom, current.zoom * factor))
+      return zoom === 1 ? italy : { ...current, zoom }
+    })
+  }
+
+  function reset() {
+    setSelectedId(undefined)
+    setCamera(italy)
+  }
+
+  function moveMap(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.target !== event.currentTarget) return
+    if (event.key === "Home") reset()
+    else if (event.key === "+" || event.key === "=") adjustZoom(1.7)
+    else if (event.key === "-") adjustZoom(1 / 1.7)
+    else {
+      const distance = 48 / scale
+      const x = event.key === "ArrowLeft" ? -distance : event.key === "ArrowRight" ? distance : 0
+      const y = event.key === "ArrowUp" ? -distance : event.key === "ArrowDown" ? distance : 0
+      if ((!x && !y) || camera.zoom === 1) return
+      setCamera((current) => ({ ...withinMap(current.x + x, current.y + y), zoom: current.zoom }))
+    }
+    event.preventDefault()
+  }
+
+  function startDrag(event: PointerEvent<HTMLDivElement>) {
+    if (camera.zoom === 1 || event.button !== 0 || (event.target as Element).closest("button")) return
+    drag.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, camera }
+    event.currentTarget.setPointerCapture(event.pointerId)
+    setDragging(true)
+  }
+
+  function moveDrag(event: PointerEvent<HTMLDivElement>) {
+    const start = drag.current
+    if (!start || start.pointerId !== event.pointerId) return
+    const { x, y, zoom } = start.camera
+    setCamera({ ...withinMap(x - (event.clientX - start.x) / scale, y - (event.clientY - start.y) / scale), zoom })
+  }
+
+  function endDrag(event: PointerEvent<HTMLDivElement>) {
+    if (drag.current?.pointerId !== event.pointerId) return
+    drag.current = null
+    setDragging(false)
   }
 
   return (
@@ -106,56 +177,30 @@ export default function CentresMap({ heading, centres, origin, city, note, id }:
       {note && <p className="fine">{note}</p>}
       {origin && (
         <p className="fine">
-          Distanze indicative in linea d’aria{city ? ` dal centro di ${city}` : " tra i centri dei comuni"}.
+          Distanze indicative in linea d’aria{city ? ` dal centro di ${city}` : ""}.
         </p>
       )}
       {rows.length ? (
         <div className={styles.layout}>
-          <figure className={styles.figure} aria-label="Mappa dell’Italia">
-            <div className={styles.stage} ref={stage} style={{ aspectRatio: `${outline.width} / ${outline.height}` }}>
-              <svg viewBox={`0 0 ${outline.width} ${outline.height}`} aria-hidden="true" focusable="false">
-                <path d={outline.path} fillRule="evenodd" vectorEffect="non-scaling-stroke" />
-              </svg>
-              {markers.map((marker) => {
-                const [first] = marker.rows
-                const count = marker.rows.length
-                const cities = [...new Set(marker.rows.map((row) => row.city))].join(", ")
-                const label = count === 1 ? `Mostra ${first.name} a ${first.city} nell’elenco` : `Mostra ${count} centri nell’elenco · ${cities}`
-                return (
-                  <button
-                    key={first.id}
-                    className={styles.marker}
-                    type="button"
-                    style={{ left: `${marker.x / outline.width * 100}%`, top: `${marker.y / outline.height * 100}%` }}
-                    aria-label={label}
-                    aria-controls={`${id}-elenco`}
-                    aria-pressed={marker === selectedMarker}
-                    onClick={() => showMarker(marker)}
-                  >
-                    <span aria-hidden="true">{count > 1 ? count : <MapPin size={17} />}</span>
-                  </button>
-                )
-              })}
-            </div>
-            <figcaption className="fine">
-              {markers.length ? "Seleziona un indicatore per trovare il centro nell’elenco. " : "Coordinate dei centri non disponibili. "}
-              <a href={outline.source} target="_blank" rel="noopener noreferrer">{outline.label}</a>
-              {" · "}<a href={outline.license} target="_blank" rel="noopener noreferrer">Pubblico dominio</a>
-            </figcaption>
-          </figure>
           <ul id={`${id}-elenco`} className={styles.centres} aria-label="Elenco dei centri">
             {rows.map((centre) => (
-              <li
-                key={centre.id}
-                id={rowId(centre.id)}
-                className={styles.centre}
-                tabIndex={-1}
-                data-active={selectedRows.has(centre.id) || undefined}
-              >
-                <strong>{centre.name}</strong>
-                <span className="fine">
-                  {[centre.city, centre.region, centre.label, centre.km !== undefined ? `circa ${centre.km} km` : undefined].filter(Boolean).join(" · ")}
-                </span>
+              <li key={centre.id} className={styles.centre} data-active={centre.id === selectedId || undefined}>
+                <button
+                  id={rowId(centre.id)}
+                  type="button"
+                  className={styles.centreButton}
+                  aria-controls={`${id}-mappa`}
+                  aria-pressed={centre.id === selectedId}
+                  onClick={() => activate(centre)}
+                >
+                  <MapPin size={19} aria-hidden="true" className={styles.centrePin} />
+                  <span>
+                    <strong>{centre.name}</strong>
+                    <span className="fine">
+                      {[centre.city, centre.region, centre.label, centre.km !== undefined ? `circa ${centre.km} km` : undefined].filter(Boolean).join(" · ")}
+                    </span>
+                  </span>
+                </button>
                 <div className={styles.links}>
                   <a
                     className="link"
@@ -177,6 +222,102 @@ export default function CentresMap({ heading, centres, origin, city, note, id }:
               </li>
             ))}
           </ul>
+
+          <figure className={styles.figure} aria-label="Mappa dei centri in Italia">
+            <div className={styles.toolbar}>
+              <p className={styles.mapStatus} role="status">
+                {centred && selected ? selected.city : camera.zoom === 1 ? "Italia" : "Vista ingrandita"}
+              </p>
+              <div className={styles.mapActions} role="group" aria-label="Comandi della mappa">
+                <button type="button" aria-label="Riduci lo zoom" disabled={camera.zoom === 1} onClick={() => adjustZoom(1 / 1.7)}>
+                  <Minus size={20} aria-hidden="true" />
+                </button>
+                <button type="button" aria-label="Aumenta lo zoom" disabled={camera.zoom === maxZoom} onClick={() => adjustZoom(1.7)}>
+                  <Plus size={20} aria-hidden="true" />
+                </button>
+                <button type="button" onClick={reset} disabled={camera.zoom === 1 && !selected}>Vista Italia</button>
+              </div>
+            </div>
+            <div
+              ref={stage}
+              id={`${id}-mappa`}
+              className={styles.stage}
+              role="region"
+              aria-label="Mappa geografica interattiva"
+              aria-describedby={`${id}-mappa-istruzioni`}
+              tabIndex={0}
+              data-zoomed={camera.zoom > 1 || undefined}
+              data-dragging={dragging || undefined}
+              onKeyDown={moveMap}
+              onPointerDown={startDrag}
+              onPointerMove={moveDrag}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+              onLostPointerCapture={endDrag}
+            >
+              <svg
+                className={styles.geometry}
+                width={outline.width}
+                height={outline.height}
+                viewBox={`0 0 ${outline.width} ${outline.height}`}
+                style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})` }}
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d={outline.path} fillRule="evenodd" vectorEffect="non-scaling-stroke" />
+              </svg>
+              {markers.map((marker) => {
+                const [first] = marker.rows
+                const count = marker.rows.length
+                const cities = [...new Set(marker.rows.map((row) => row.city))].join(", ")
+                const active = marker.rows.some((row) => row.id === selectedId)
+                const x = offset.x + marker.x * scale
+                const y = offset.y + marker.y * scale
+                const visible = x >= 18 && x <= size.width - 18 && y >= 18 && y <= size.height - 18
+                const label = count === 1 ? `Mostra ${first.name} a ${first.city} nell’elenco` : `Ingrandisci ${cities}, ${count} centri`
+                return (
+                  <button
+                    key={first.id}
+                    className={styles.marker}
+                    type="button"
+                    style={{ left: `${x}px`, top: `${y}px` }}
+                    aria-label={label}
+                    aria-controls={`${id}-elenco`}
+                    aria-pressed={active}
+                    aria-hidden={!visible}
+                    tabIndex={visible ? 0 : -1}
+                    onClick={() => activate(first, true)}
+                  >
+                    <span className={styles.pinFace} aria-hidden="true">{count > 1 ? count : <MapPin size={17} />}</span>
+                    {active && <span className={styles.pinLabel} aria-hidden="true">{first.city}</span>}
+                  </button>
+                )
+              })}
+            </div>
+
+            {selected && (
+              <div className={styles.selection}>
+                <p><strong>{selected.name}</strong> · {selected.city}</p>
+                {selected.address && <p className="fine">{selected.address}</p>}
+                {selected.coordinateSource && <a className="link" href={selected.coordinateSource.href} target="_blank" rel="noopener noreferrer">{selected.coordinateSource.label}</a>}
+                {!selected.point && <p className="fine">Posizione non disponibile in questa mappa.</p>}
+                {sameCity.length > 1 && (
+                  <ul aria-label={`Centri di ${selected.city}`}>
+                    {sameCity.map((row) => (
+                      <li key={row.id}><button type="button" aria-pressed={row.id === selectedId} onClick={() => activate(row, true)}>{row.name}</button></li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
+            <figcaption className="fine">
+              <p id={`${id}-mappa-istruzioni`}>Seleziona un centro per ingrandire la mappa. Per spostarti usa il mouse o le frecce quando la mappa è attiva.</p>
+              <p>Le posizioni senza coordinate del centro sono indicative e corrispondono al comune.</p>
+              <a href={outline.source} target="_blank" rel="noopener noreferrer">{outline.label}</a>
+              {" · "}<a href={outline.license} target="_blank" rel="noopener noreferrer">Pubblico dominio</a>
+            </figcaption>
+          </figure>
         </div>
       ) : <p>Nessun centro da mostrare per questa ricerca.</p>}
     </section>
